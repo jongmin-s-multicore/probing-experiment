@@ -1,0 +1,4 @@
+[2026-11-18 15:43:11] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/stage0_20261118-154311.log
+[2026-11-18 15:43:11] stage=stage0 dry_run=False smoke=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/tmp/claude-1000/-home-jaekyungkim-mylab/a407245b-31c4-483e-a549-1bf4fbb2e36d/scratchpad/res
+[2026-11-18 15:43:11] stage0: mask-feature-only table (no representation is opened). mask_feat present=True
+[2026-11-18 15:43:11] stage0 done; lock_sha256 2b0838ffd13999d4

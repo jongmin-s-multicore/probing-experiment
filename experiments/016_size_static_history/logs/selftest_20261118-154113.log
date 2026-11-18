@@ -1,0 +1,127 @@
+[2026-11-18 15:41:13] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/selftest_20261118-154113.log
+[2026-11-18 15:41:13] stage=selftest dry_run=False smoke=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/016_size_static_history/results
+A  verdict rules
+  [ok] config thresholds: S1 0.03, S2 0.03 (user-confirmed) 
+  [ok] all conditions met -> criterion_met, wording allowed 
+  [ok] D_S1 exactly at threshold is met (>=) 
+  [ok] D_S1 just below threshold is not met 
+  [ok] CI lower exactly 0 is not met (strict >) 
+  [ok] CI lower slightly above 0 is met 
+  [ok] one seed with D == 0 is not met (all seeds must be > 0) although the mean passes 
+  [ok] one seed negative -> not met 
+  [ok] threshold is an argument: D 0.04 passes at 0.03 and fails at 0.05 
+  [ok] seed 0 only -> not_evaluable, exploratory value kept 
+  [ok] NaN D -> not_evaluable 
+  [ok] NaN CI -> not_evaluable 
+  [ok] report-only baseline at the threshold (>= 0.03) -> still met but wording not allowed, reading has no detection word 
+  [ok] baseline just below the threshold -> wording allowed 
+  [ok] missing baseline (e.g. actions) is listed, does not block the verdict 
+  [ok] no reading of any S1 branch contains the detection word 
+  [ok] S2: D at threshold with CI lower > 0 -> met 
+  [ok] S2: D 0.0299 -> not met; CI lower 0 -> not met 
+  [ok] S2: threshold is an argument 
+  [ok] S2: random-init encoder analog >= threshold -> wording not allowed 
+  [ok] S2: NaN -> not_evaluable 
+B  numerics
+  [ok] ridge via sufficient statistics + eigh == direct solve (all alphas) 
+  [ok] Gram subtraction == fit on the remaining rows 
+  [ok] cross-fit == explicit leave-group-out loop; alpha = argmin out-of-group MSE 
+  [ok] poly2: 5 -> 20 columns, includes squares and all cross products 
+  [ok] poly2 columns: linear, then z_i z_j for i<=j 
+  [ok] mask5 == exp002.probes.mask_baseline_features (source copied, not imported) 
+  [ok] stratified bootstrap keeps 100 draws inside every level, deterministic 
+  [ok] R2 from per-episode SSE == direct R2 
+  [ok] bootstrap with identity indices reproduces the point estimate 
+  [ok] area-bin permutation: label multiset preserved inside every bin, labels actually moved 
+  [ok] permutation deterministic given the seed 
+C  leave-one-level-out
+  [ok] 9 folds; every fold holds out exactly one level, its rows are absent from training 
+  [ok] training rows of every lolo fold are test-part rows of the other 8 levels (700..: no train-part rows) 
+  [ok] lolo test sets partition the 900 test rows 
+  [ok] lolo inner groups = levels of the training rows (7.. 8 levels), none equal to the held-out level 
+  [ok] group_cv: 5 folds partition the test rows, 20 episodes of every level per fold 
+  [ok] group_cv: no row in both train and test; inner folds cover the train rows 
+  [ok] train3: train rows 0..899 (levels a060/ind/a160 only) -> test rows 900..1799 
+  [ok] held-out labels never enter the fit: predictions for the held-out level are identical when its labels are replaced 
+  [ok] ... while other levels' predictions do change (their folds train on the altered labels) 
+  [ok] spy: every fit call has train levels = 8 others, test level = 1 
+  [ok] level-fingerprint representation: large excess under episode CV (0.78) but not under lolo (-0.14) 
+D  S1 planted worlds
+  [ok] no size information in any representation: |D_S1| small (-0.0005), every seed |D_k| < 0.03 
+  [ok] ... and its CI contains 0 
+  [ok] mask-only R2 is well below 1 in the late window (area does not identify size; planted) 
+  [ok] early window: mask R2 ~ 1 (planted size-identifying area), excess ~ 0 
+  [ok] size signal planted only in the (b) representations: D_S1 > 0.1 (0.869), every seed > 0, CI lower > 0 
+  [ok] baselines (random-init predictor, random-init encoder) stay ~0 there 
+  [ok] by-role and by-level tables present 
+  [ok] permutation null: planted excess far above the null (p small), null mean ~ 0 
+  [ok] identical information in (b) and random-init: D == 0 exactly, baseline excess large (wording rule triggers) 
+  [ok] ...and that baseline blocks the wording in the verdict function 
+  [ok] deterministic (same config seeds -> same D, same CI, same null) 
+  [ok] only seed 0: D block has one seed (aggregate will report not_evaluable) 
+E  S2 planted worlds
+  [ok] planted independent per-frame signal: DINO gain 0.323 > mask gain 0.039, D_S2 0.284 > 0.03 with CI lower > 0 
+  [ok] mask history gains too (planted independent frame noise): mask gain > 0.02 
+  [ok] repeat control: repeating the last frame H times gives ~0 gain (DINO 0.000, mask -0.000) 
+  [ok] time shuffle: frames are exchangeable in the planted world, gain unchanged (|diff| < 0.05) 
+  [ok] random-init encoder (noise) analog D is negative (no gain, mask gains) 
+  [ok] capacity matched across H: reader input dimension is the same (<= r = 16) for H = 1, 2, 4 (DINO [16], mask [16]) 
+  [ok] frame-0 window (positive control): R2 near 1 for DINO (1.00) and mask (1.00) 
+  [ok] single-frame table and sensitivity table written 
+  [ok] DINO features that are a linear function of the mask features: D_S2 ~ 0 (0.018), CI contains 0 or D < 0.03 
+  [ok] deterministic 
+  [ok] window_rep: shuffle order applied per row, plain order = concatenation 
+F  stage0 (no representation opened) and lock
+[2026-11-18 15:42:21] stage0: mask-feature-only table (no representation is opened). mask_feat present=True
+[2026-11-18 15:42:22] stage0 done; lock_sha256 09d27a700d9727b9
+  [ok] stage0 ran with NO representation file anywhere (caches 004/005 do not exist) 
+  [ok] stage0 table: early frames mask R2 high, late frames lower (planted), by-role and by-level entries 
+  [ok] mask_feat loaded at the cached macro frames (13-frame array -> 8) 
+  [ok] lock: unchanged config -> no problem 
+  [ok] lock: threshold changed after stage0 -> preflight problem; --allow-config-change lets it pass 
+  [ok] lock: window definition and reader capacity are inside the lock, the pilot flag is not 
+  [ok] lock: missing stage0.json is a problem 
+G  aggregate end to end
+[2026-11-18 15:42:22] aggregate: verdicts S1 / S2 (criteria read from config) -> results.json
+[2026-11-18 15:42:22] aggregate done (pilot=True): S1 criterion_met, S2 criterion_met
+  [ok] S1 and S2 met from planted numbers; interpretation null 
+  [ok] pilot true with reasons (config pilot flag true, results dir not the experiment dir); git_status_dirty / code_version / config_sha256 / environment recorded 
+[2026-11-18 15:42:22] aggregate: verdicts S1 / S2 (criteria read from config) -> results.json
+[2026-11-18 15:42:22] aggregate done (pilot=True): S1 criterion_not_met, S2 criterion_not_met
+  [ok] thresholds are read from the config at aggregate time: 0.05 / 0.06 fail a 0.07 threshold (both criterion_not_met) 
+[2026-11-18 15:42:22] aggregate: verdicts S1 / S2 (criteria read from config) -> results.json
+[2026-11-18 15:42:22] aggregate done (pilot=True): S1 not_evaluable, S2 criterion_met
+  [ok] only train seed 0 present -> S1 not_evaluable, exploratory per-seed value reported, wording not allowed 
+[2026-11-18 15:42:22] aggregate: verdicts S1 / S2 (criteria read from config) -> results.json
+[2026-11-18 15:42:22] aggregate done (pilot=True): S1 criterion_met, S2 criterion_met
+  [ok] criterion_met with random-init predictor excess 0.031 >= 0.03: wording not allowed, no detection word in reading 
+[2026-11-18 15:42:22] aggregate: verdicts S1 / S2 (criteria read from config) -> results.json
+[2026-11-18 15:42:22] aggregate done (pilot=True): S1 criterion_met, S2 criterion_met
+  [ok] S2: random-init encoder analog 0.04 >= 0.03 blocks the wording 
+[2026-11-18 15:42:22] aggregate: verdicts S1 / S2 (criteria read from config) -> results.json
+[2026-11-18 15:42:22] aggregate done (pilot=True): S1 criterion_met, S2 criterion_met
+  [ok] stage0 lock mismatch is recorded as a pilot reason 
+[2026-11-18 15:42:22] aggregate: verdicts S1 / S2 (criteria read from config) -> results.json
+[2026-11-18 15:42:22] aggregate done (pilot=True): S1 not_evaluable, S2 criterion_met
+  [ok] missing s1.json -> S1 not_evaluable (S2 still judged) 
+  [ok] pilot reasons: smoke outputs and config flag 
+  [ok] pilot false only when config false, default results dir, no smoke, stage0 ok 
+H  pooling / meta / export / attempts / config / notebook
+  [ok] patch mean pooling == float64 mean over the 196 tokens (fp16 input), shape (E,8,384) float32 
+  [ok] pooled file is reused; wrong leading shape is refused 
+  [ok] load_meta: mask_feat 13 -> cached frames; actions frame f = actions_raw[5f:5f+5] (30 cols) 
+  [ok] export_meta_arrays: pixel16 = 14x14 block mean of the cached frames, shape (E,8,16,16,3) fp16 
+  [ok] retry guard: 3 recorded failures -> refuses; other stage ok 
+  [ok] config consistency checks all pass on the real config.yaml []
+  [ok] consistency checks fail when the threshold / window differ from the confirmed values 
+  [ok] config: seed, pilot true (the human flips it for the main run), all analysis seeds explicit 
+  [ok] config: train seeds [0,1,2]; extract seeds [1,2] only; random-init seed 1234 + seed 
+  [ok] representation paths: seed 0 from the 005 caches, seeds 1, 2 from the 016 cache with the names `extract` writes 
+[2026-11-18 15:42:23] extract plan: condition multi_60_ind_160, train seeds [1, 2] (todo [1, 2]), layer pred_out6, output /tmp/exp016_ex_6q85n8b3/c16, random-init predictor seed = 1234 + train seed; per checkpoint: real + random-init predictor over 1800 episodes x 8 frames (005 feat measured ~137 s/checkpoint on a Colab L4 (log 2026-11-09), 추정 here: ~5 min for 2 checkpoints plus model load)
+[2026-11-18 15:42:23]   seed 1 checkpoint dir /home/jaekyungkim/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s1 exists=False DONE=False
+[2026-11-18 15:42:23]   seed 2 checkpoint dir /home/jaekyungkim/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s2 exists=False DONE=False
+[2026-11-18 15:42:23] export_meta plan: 002 Q1 cache /home/jaekyungkim/dinowm/exp002_cache/q1_tokens -> /tmp/exp016_ex_6q85n8b3/c16/meta {mask_feat.npy, actions_raw.npy, pixel16.npy (16x16 blocks), rows.json, meta.json}
+  [ok] extract --dry-run (plan only, no torch, no GPU) returns None 
+  [ok] notebook builder: APPROVED_EXTRACT_016 defaults to False and the extract cell is guarded 
+  [ok] notebook builder: GPU stage `extract` only (export_meta / analysis are CPU cells) 
+selftest summary: passed=96 failed=0

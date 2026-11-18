@@ -1,0 +1,3 @@
+[2026-11-18 15:50:33] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/export_meta_dry_20261118-155033.log
+[2026-11-18 15:50:33] stage=export_meta dry_run=True smoke=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/016_size_static_history/results
+[2026-11-18 15:50:33] export_meta plan: 002 Q1 cache /home/jaekyungkim/dinowm/exp002_cache/q1_tokens -> /home/jaekyungkim/mylab_cache/exp016/meta {mask_feat.npy, actions_raw.npy, pixel16.npy (16x16 blocks), rows.json, meta.json}

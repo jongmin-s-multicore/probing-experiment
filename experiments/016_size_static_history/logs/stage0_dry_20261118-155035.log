@@ -1,0 +1,5 @@
+[2026-11-18 15:50:35] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/stage0_dry_20261118-155035.log
+[2026-11-18 15:50:35] stage=stage0 dry_run=True smoke=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/016_size_static_history/results
+[2026-11-18 15:50:35] PREFLIGHT ERROR (no attempt consumed): 1 problems. First: meta/mask_feat.npy missing in /home/jaekyungkim/mylab_cache/exp016/meta (run export_meta on Colab, copy the meta folder here)
+[2026-11-18 15:50:35] DRY-RUN: continuing the dry run although the preflight failed
+[2026-11-18 15:50:35] stage0: mask-feature-only table (no representation is opened). mask_feat present=False

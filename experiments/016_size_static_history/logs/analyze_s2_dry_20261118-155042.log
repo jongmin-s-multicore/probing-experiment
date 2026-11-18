@@ -1,0 +1,5 @@
+[2026-11-18 15:50:42] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/analyze_s2_dry_20261118-155042.log
+[2026-11-18 15:50:42] stage=analyze_s2 dry_run=True smoke=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/016_size_static_history/results
+[2026-11-18 15:50:42] PREFLIGHT ERROR (no attempt consumed): 2 problems. First: meta/mask_feat.npy missing in /home/jaekyungkim/mylab_cache/exp016/meta (run export_meta on Colab, copy the meta folder here); stage0.json missing in /home/jaekyungkim/mylab/experiments/016_size_static_history/results/stage0.json (run stage0 first: windows / thresholds must be fixed before the representations are opened)
+[2026-11-18 15:50:42] DRY-RUN: continuing the dry run although the preflight failed
+[2026-11-18 15:50:42] analyze_s2 plan: H [1, 2, 4] ending at frame 11, readers: PCA to <= 64 columns + ridge, protocols lolo (primary) / group_cv, controls: mask history, repeat, time shuffle, random-init encoder, frame-0 windows, single frames; bootstrap 2000

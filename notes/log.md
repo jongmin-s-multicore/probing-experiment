@@ -371,6 +371,14 @@
 - 요약: 판정 (a) 전 블록 criterion_not_met(0/3), (b) 전 블록 criterion_met(3/3; MLP 0.735-0.775, attentive 0.694-0.732, 소거 후 linear 0.02-0.06), (c) 블록 1, 2 not_met, 블록 3-6 met. 일치 = 판정표 계산 정확(stats 18개 판정 원값 재현, skeptic 버그/누수 없음), (c) 는 강도 0 과 1 의 값이 같아 소거 후 잔여 정보의 증거 아님, (b) 가 가장 견고, (a) 는 임계 미달이지만 우연(0.333) 이상이고 early window 에서는 0.72-0.81, (c) 의 all 판정은 extrap 에 의존(train 에서는 블록 6 만 met, interp 는 전부 음수), "읽을 수 있음" 은 "다음 블록이 사용함" 이 아님, 학습 seed 3개, pilot/dirty 정리 필요.
 - 갈림: 009 회복 해석(prior 는 기존 비선형 정보의 선형화 가능성이 높아졌다고 추정 / stats 는 회복 경로를 말할 수 없음 / skeptic 은 소거되지 않은 행동 좌표 20차원에 다시 써 넣는 대안, 단 블록 1 과는 맞지 않음), attentive 무변화의 원인(별도 채널·판독기 한계·공간 인코딩, 모두 추정), (c) 의 깊이 추세 의미, (c) 를 판정 항목으로 둘지 기준선 속성으로 둘지, dirty 원인(skeptic 은 untracked 추정), 013 에의 함의(prior 만 제안). 보고서 정정 표시: 소거 후 판독 std 비 범위(stats/log 2.4e-7-3.1e-7 대 results.json 직접 확인 2.15e-7-4.68e-7), m_int+1 보조 범위 문서 간 차이.
 - 사람 결정 3건은 보고서 8절(pilot/dirty 와 결과 지위, (c) 와 (a) 판정 라벨 서술 방식, 낡은 문구·GPU 승인 기록 보완 / 009 회복 해석과 attentive 무변화 설명의 처리 / window·split 강건성 재집계를 먼저 할지, 후속 대조 실험(404차원 소거, 음성 대조, random-init predictor, 다차원 소거)과 GPU 승인, 013 설계·해석에의 반영).
+
+## 2026-11-11 / 014_predictor_passthrough / CPU main run complete (results recorded, not interpreted)
+- Change: new experiment 014 (hypotheses.md "014 Predictor pass-through check", thresholds CKA ≥ 0.9 and CV R² ≥ 0.9 and the 0.10/q95 invalid rule confirmed by the user before results). Code by experimenter (commit 01d9b89). Caches downloaded by Claude from the user's Drive via rclone (rclone check: 0 differences). Run locally, conda lab05, 2001 s, first attempt; git_status_dirty true (uncommitted run files).
+- Result (results.json; H-pass pair enc_k12 ours → pred_out6 random): input_frame (n=900) CKA 0.9990 [0.9990, 0.9991], R² 0.8295 [0.8256, 0.8333] → criterion_not_met (R² below 0.9), not invalid. predicted_frame (n=683; t=3, 11 have no cached t+1) CKA 0.9012 [0.8970, 0.9113], R² 0.4902 [0.4771, 0.5036] → criterion_not_met. Shuffled-null CKA means 0.012–0.026.
+- Other: pred_out6 ours vs enc_k12 ours: input_frame CKA 0.9223, R² 0.7187; predicted_frame CKA 0.9778, R² 0.8297.
+- Caveat recorded by experimenter: ridge alpha chose the grid maximum (1000) in nearly all folds, so R² may be underestimated; the grid was not changed. One training seed, one random-init seed.
+- Interpretation: not done. Goes to /review-experiment.
+
 ## 2026-11-11 / 013_size_use_erasure / Colab 본 실행 완료, 결과 복사 (결과 기록, 해석 전)
 - 실행(2026-11-11, 사용자 Colab NVIDIA L4, 코드 5d6b165, results.json `code_version.git_status_dirty` true, 무엇이 dirty 였는지 미확인): check 2.1 s, selftest 34.9 s, gate 58.7 s, fit 12.7 s, measure 12626.6 s, readout 2802.0 s, aggregate 9.4 s (`results/colab/timing_main.json`). attempts 모두 0, `missing_units` 없음, gate overridden false. 결과의 `pilot` 은 true 로 남음(`pilot_reasons`: "config.yaml pilot flag is true"; 내용은 2 조건 x 학습 seed 3 전체). 파일럿은 별도 폴더 `results_pilot` 에 있고 받지 않음.
 - 결과 복사: Claude 가 Drive `exp013_work` 에서 Drive 다운로드 API 로 받음. results.json 은 실험 폴더 최상위와 `results/colab/` 에 둠(sha256 73126508...). `code_version.json`, `timing_main.json`, `attempts.json` 은 `results/colab/`. part 파일(unit/readout json, npz), Drive 로그, fit.json, stage0.json(내용은 results.json `gate`/`fit` 에 있음)은 따로 받지 않음.
@@ -388,3 +396,32 @@
 - 갈림: motion 음수와 total 양수의 의미 및 어느 지표를 믿을지(prior 탐색·단정 금지 / stats 통계로 못 정함 / skeptic 두 지표 모두 통과율 산물이며 B 수식의 사전 확인 기록을 찾지 못함), level_mean_match 의 작은 양수(prior 방향만 가설과 같음 / stats 일관되나 gap 3.5% / skeptic 데이터 다양체 위 대 밖 차이로도 설명), (b) > (a) 의 의미((a) 에 OoD 가 섞인 교란), random-init 활용(해석 지침 대 사후 귀무 변경 금지), 다음 실험 우선순위.
 - 사람 결정 3건은 보고서 8절(결과 지위 pilot/dirty 와 B 수식 사전 확인 여부 / 주 지표 선택 motion 대 total, 사후임을 명시 / 후속: part npz CPU 재분석, 블록별 유지 소거, 크기 무관 데이터 방향 대조, oracle 크기 조건화와 GPU 승인).
 
+## 2026-11-12 / 015_size_interchange / 코드 작성 완료, 실행 안 함 (experimenter)
+- 변경점: experiments/015_size_interchange/ 에 run.py, src/exp015/{base,lib,core,stages,selftest}.py, colab/{build_notebook.py,exp015_colab.ipynb}, README.md, CHANGES.md 작성. config.yaml 은 사용자 확정값(2026-11-12) 그대로, `pilot: true` 유지. 013/009/004/002 코드는 import 만 하고 수정하지 않음. 커밋/푸시 안 함.
+- 단계: check, fit(CPU: 레벨 평균, d, 관문, 가짜 교체 shift), measure(GPU, 미실행), aggregate(CPU), selftest(CPU). 모든 단계 `--dry-run` 지원. 승인 플래그 `APPROVED_PILOT_015`/`APPROVED_MAIN_015` 기본 False.
+- 확인한 것: CPU selftest(합성 데이터 + toy 모델, `~/miniconda3/envs/lab07/bin/python run.py selftest`) 73개 통과, 실패 0, 로그 experiments/015_size_interchange/logs/selftest_*.log. 판정 규칙 경계값, 레벨 평균 = 013 규칙, 관문, 가짜 교체 재현성, moved 수식 vs 독립 numpy, 복사 predictor moved = 0, 편집 위치(z 부분만, 행동 좌표 불변), 계획된 oracle 에서 실제 교체 moved ≈ 1 / 가짜 ≈ 0, 합성 단위로 aggregate 끝까지(검출, 미검출, (b) = (a), 부분 관문, 관문 0쌍, 단위 누락). selftest 의 숫자는 결과가 아님.
+- 비용 추정(추정, 실측 없음): measure 약 1.7시간(범위 1.5~2.5), 013 실측 12627 s 에 순전파 수 비율 0.49 를 적용. fit/aggregate 는 CPU 수 초~수 분.
+- 사람 확인 필요 항목은 experiments/015_size_interchange/CHANGES.md (관문 분할 1회 사용, 가짜 교체의 크기 미조정과 목표 간 공유, 무작위 방향의 패치 공통 방향, 판정 조건 4 의 점추정 사용, 관문 0쌍일 때 measure 를 막지 않음). 가짜 교체 shift 가 실제 shift 보다 작을 가능성은 한계로 README/CHANGES 에 기록, fit.json 에 비율 기록.
+- 해석: 없음 (결과 없음). 미검증: 실제 체크포인트·Colab 환경.
+
+## 2026-11-16 / size_explicit / 설계 문서 작성 (실행 없음) (메인 세션)
+- 변경점: notes/specs/size_explicit_design.md 신규(후보 S1-S5). notes/hypotheses.md 끝에 `## 후보 (size_explicit, 미확정, 사람 선택 대기)` 절 추가(기존 내용 수정 없음). 입력은 notes/research/{prior,stats,skeptic}_size_explicit.md(같은 날 작성, 이미 있었음)와 reporter 의 notes/lit_review.md size_explicit 절. 코드, 실험 폴더, 학습/추론, GPU 사용 없음. results.json 값 확인만 lab05 python 으로 읽기 전용 수행.
+- 결과: 없음(설계만).
+- 지침서와 다른 점(설계 문서 9절): 002 의 (a), (b) 는 총 900 에피소드(2000 통제는 003 만), A1 을 "면적 외 정지 단서" 로 재정의(num_hist 1), A2 는 별도 후보로 두지 않음, 015 의 copy-through 해석 방향이 분석가 간에 갈림, R(013) 이 pilot: true / dirty 로 남아 있음, 이 로그에 015 실행 완료 항목이 없음.
+- 사람 결정 대기: 후보 선택과 순서; /review-experiment 015_size_interchange 실행(014 도 리뷰 전); A2 를 닫을지; S4 의 주 지표·arm·seed 수·데이터량·GPU 승인; 각 후보 문턱; 새 held-out 에피소드; S1 과 S3 병합 여부.
+
+## 2026-11-18 / 015_size_interchange / 리뷰(prior, stats, skeptic)와 보고서 (reporter; 실행은 2026-11-12)
+- 실행(로그 기준, 이 항목이 처음 기록): 2026-11-12 Colab NVIDIA L4(results.json `environment`), 코드 git_head 5de36fb, `git_status_dirty: true`(원인 미확인), `pilot: false`. 로그 시각: measure 09:22:44 시작, 단위 6개 각 약 1692-1701 s, 마지막 12:12:33 완료, aggregate 12:13:01. 같은 날 이전 measure 1회가 DINOv2 가중치 다운로드 SSL 인증서 만료로 실패, 3분 뒤 재실행 성공(조치 미기록). Colab selftest 94 통과/2 실패(원인 미확인). attempts 모두 0, missing_units 없음. 실행 주체: config 주석은 "Claude 가 colab CLI", hypotheses 는 "사용자가 Colab" 으로 문서가 엇갈림.
+- 변경점: reports/015_size_interchange.md 신규. 코드, 설정, results.json, 리뷰 파일 수정 없음.
+- 결과(results.json): verdict `criterion_met`, 4조건 모두 충족. 6쌍 모두 관문 통과(d split-half cosine 20회 평균 0.954-0.980). (b) seed 0/1/2 판정 지표 1.4514/1.4964/1.4773(CI 하한 모두 > 0), 평균 1.4750 ≥ 0.10, (b) 1.4750 > (a) 1.4628, 6방향 (b) seed 평균 1.31-1.82 모두 > 0. random-init 의 같은 지표 (b) 1.5115/1.5197/1.5144 로 학습된 값보다 큼. 복사통과 진단 CT 는 6쌍 모두 -2.17 ~ -2.64.
+- 해석(리뷰 근거만): 세 분석가 일치 = 판정 계산 재현, moved 값 1.0-1.85 는 "T 쪽 이동"이 아니라 부분 통과 + CT 기준점 기하로 읽힘(척도 정의역 밖), random-init 이 판정 기준을 통과(skeptic 손 계산)하므로 판정이 귀무를 못 걸러냄, (b)-(a)=+0.0123 은 seed 간 sd(약 0.022) 이하라 증거 아님, `verdict.reading` 문구는 과함. 따라서 읽을 수 있는 것은 "사전 규칙이 기계적으로 충족됨"까지이며 크기 사용은 뒷받침되지 않음(추정 아님: 수치 직접 확인; 원인 설명은 추정).
+- 갈림: 학습 < random-init 의 증거 수준(prior 가설과 맞지 않는 방향 / stats p=0.065 n=3 약한 증거, 크기 사용 반대 증거 아님 / skeptic 6개 모두 작음, 구별 불가), 원인(stats 선형 부분 통과 모형 / skeptic 부분 통과, 평균 회귀, 분포 밖 감쇠 3가지), 불확실성 평가(CI 가 가짜 추첨 변동 미반영: skeptic M2 / stats 결론 불변), d 의 의미(stats 신뢰도 높음 / skeptic 크기 외 차이 혼입 가능), 다음 실험(prior 환산 + d 투영 맞춘 가짜 + 직교/평행 분해 + 짝 시뮬레이터 / stats 보정 지표 + 입력 shift 를 빼지 않는 지표 + seed 증가 / skeptic 통과율 CI + d-직교 교체 + 크기 모르는 선형 예측기).
+- 사람 결정 3건은 보고서 8절(verdict 해석과 주장 확정 / 후속 선택과 GPU 승인(hyp 후보 S2 포함) / 재현성 정리: git dirty, selftest 실패 2개, SSL 재실행, 승인·실행 주체 기록, 낡은 README 문구, 미커밋).
+
+## 2026-11-18 / 016_size_static_history / 코드 작성 완료, 실행 안 함 (experimenter)
+- 변경점: experiments/016_size_static_history/ 에 run.py, src/exp016/{base,data,lib,stages,selftest}.py, colab/{build_notebook.py,exp016_colab.ipynb}, config.yaml, README.md, CHANGES.md 작성. config 는 사용자 확정값(hypotheses.md 016 Confirmation record) + 제안값, `pilot: true` 유지. 002/004/005 코드는 import 만 하고 수정하지 않음. 커밋 안 함.
+- 단계: check, export_meta(CPU, Colab; 로컬에 `mask_feat` 가 없어 추가한 단계), stage0(mask 특징만의 R² 표, 표현을 열지 않음, config 절 해시로 창/문턱 고정), extract(GPU, seed 1·2 `pred_out6` + random-init 1235/1236, 노트북 `APPROVED_EXTRACT_016` 기본 False, 미실행), analyze_s1, analyze_s2, aggregate(판정, `results.json`, interpretation null), selftest. `selftest` 를 뺀 모든 단계 `--dry-run` 지원.
+- 확인한 것: CPU selftest (`~/miniconda3/envs/lab07/bin/python run.py selftest`, 합성 데이터) 96개 통과, 실패 0, 로그 experiments/016_size_static_history/logs/selftest_20261118-154113.log (앞선 3개 로그는 selftest/구현 오류로 실패한 실행이며 남겨 둠). 로컬 캐시 4개를 메모리 맵으로 열어 확인: 모두 (1800, 8, 196, 384) float16, 프레임 [0,1,2,3,8,9,10,11], 행 0-899 train / 900-1799 test(9종 x 100), 010 tasks 의 900 입력과 행→레벨, s 일치. 로컬에 없는 것: mask 특징, 행동, 픽셀, seed 1·2 의 pred_out6.
+- 구현 중 발견·수정: 안쪽 leave-one-level-out 의 판독기 절편이 보류 레벨 라벨과 음의 상관을 만들어 크기 정보 없는 합성 표현에서 D_S1 이 약 −0.05 로 나옴 → ŝ_z 를 절편 뺀 기울기 부분으로 변경, 같은 합성 세계에서 |D| < 0.02 (CHANGES 2번, 사람 확인 필요).
+- 비용(추정): GPU extract 약 5분 (005 feat 실측 137 s/체크포인트 기준), 로컬 CPU analyze_s1 약 1시간(순열 귀무 50회 포함), analyze_s2 수 분. 스모크(진짜 표현 + 가짜 mask, 값은 결과 아님)로 경로와 소요 시간만 확인.
+- 해석: 없음 (결과 없음). 미검증: Colab 노트북, export_meta, extract (GPU/Drive/체크포인트 없는 기계에서 작성). 사람 확인 필요 항목은 experiments/016_size_static_history/CHANGES.md.

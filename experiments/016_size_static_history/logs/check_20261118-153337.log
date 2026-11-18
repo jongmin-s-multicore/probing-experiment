@@ -1,0 +1,32 @@
+[2026-11-18 15:33:37] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/check_20261118-153337.log
+[2026-11-18 15:33:37] stage=check dry_run=False smoke=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/016_size_static_history/results
+cache dirs: 004 /home/jaekyungkim/mylab_cache/exp004 | 005 /home/jaekyungkim/mylab_cache/exp005 | 016 /home/jaekyungkim/mylab_cache/exp016
+  [ok] 002 levels == data.levels_expected (9 sizes) 
+  [ok] data.n_train_rows == 3 levels x 300, n_test_rows == 9 levels x 100 (002 Q1 cache row layout) 
+  [ok] data.cached_frames == sorted union of 002 frames.early_flat + late_deformed 
+  [ok] windows.late == 002 late_deformed [8-11] (user-confirmed), windows.early == 002 early_flat 
+  [ok] S2 windows: H in {1,2,4} end at the last late frame 
+  [ok] windows.s2_frame0_windows all contain frame 0 (positive control) 
+  [ok] base.condition == multi_60_ind_160 (user-confirmed (b)) 
+  [ok] 002 train.num_hist == 1 
+  [ok] representations: train seeds [0,1,2], random-init seed base 1234 (+ train seed), layer pred_out6, patch_mean 
+  [ok] success.s1 (user-confirmed 2026-11-18): threshold 0.03, 95% CI lower > 0, all seeds > 0, primary lolo, aux group_cv 
+  [ok] success.s2 (user-confirmed 2026-11-18): threshold 0.03, 95% CI lower > 0 
+  [ok] data.eval_part == test (existing test 100 episodes x 9 sizes) 
+  [ok] seeds explicit: global seed, bootstrap seeds, perm seed, protocol seeds 
+  [ok] pilot flag present 
+  [ok] enc_dino       full /home/jaekyungkim/mylab_cache/exp004/enc/tokens_k12.npy shape (1800, 8, 196, 384) dtype float16 finite(sample)=True  pooled=False
+  [ok] enc_rand       full /home/jaekyungkim/mylab_cache/exp004/enc/rand_k12.npy shape (1800, 8, 196, 384) dtype float16 finite(sample)=True  pooled=False
+  [ok] pred_b_s0      full /home/jaekyungkim/mylab_cache/exp005/feat_pred_out6.npy shape (1800, 8, 196, 384) dtype float16 finite(sample)=True  pooled=False
+  [--] pred_b_s1      MISSING (/home/jaekyungkim/mylab_cache/exp016/feat_pred_out6_s1.npy)  -> S1 needs all train seeds; run `extract` (GPU) for seeds 1,2
+  [--] pred_b_s2      MISSING (/home/jaekyungkim/mylab_cache/exp016/feat_pred_out6_s2.npy)  -> S1 needs all train seeds; run `extract` (GPU) for seeds 1,2
+  [ok] pred_rand_s0   full /home/jaekyungkim/mylab_cache/exp005/feat_pred_out6_rand.npy shape (1800, 8, 196, 384) dtype float16 finite(sample)=True  pooled=False
+  [--] pred_rand_s1   MISSING (/home/jaekyungkim/mylab_cache/exp016/feat_pred_out6_rand_s1.npy)  -> S1 needs all train seeds; run `extract` (GPU) for seeds 1,2
+  [--] pred_rand_s2   MISSING (/home/jaekyungkim/mylab_cache/exp016/feat_pred_out6_rand_s2.npy)  -> S1 needs all train seeds; run `extract` (GPU) for seeds 1,2
+  [--] meta mask_raw  missing (export_meta writes it from the 002 Q1 cache on Colab)
+  [--] meta actions   missing (export_meta writes it from the 002 Q1 cache on Colab)
+  [--] meta pixel16   missing (export_meta writes it from the 002 Q1 cache on Colab)
+  [ok] derived row table agrees with 010 tasks (row -> level index, s_eval) for 900 inputs
+  stage0.json present: False
+train seeds with both (b) and random-init pred_out6: [0] of [0, 1, 2]  -> S1 verdict would be not_evaluable (exploratory only)
+check: 1 problem(s)

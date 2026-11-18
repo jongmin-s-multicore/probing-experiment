@@ -1,0 +1,4 @@
+[2026-11-18 15:49:52] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/aggregate_smoke_20261118-154952.log
+[2026-11-18 15:49:52] stage=aggregate dry_run=False smoke=True python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/tmp/claude-1000/-home-jaekyungkim-mylab/a407245b-31c4-483e-a549-1bf4fbb2e36d/scratchpad/res
+[2026-11-18 15:49:52] aggregate: verdicts S1 / S2 (criteria read from config) -> results.json
+[2026-11-18 15:49:52] aggregate done (pilot=True): S1 not_evaluable, S2 criterion_met

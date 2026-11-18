@@ -518,3 +518,57 @@
 - Decision record (2026-11-12, user answers in chat; no 015 results seen): pairs = all 6 directions among a060/ind/a160. Comparator = fake swap. Gate = split-half cosine of d ≥ 0.5 per pair (failing pairs reported, not judged). Verdict metric = condition (b), mean over gated pairs of (moved − fake swap mean). Detection = CI lower > 0 in ≥ 2/3 seeds, seed mean ≥ 0.10, (b) > (a), and both directions of each gated pair positive (seed mean). Other values in experiments/015_size_interchange/config.yaml are proposals marked "확인 필요". Hypothesis not yet confirmed as a whole; no code-writing or GPU approval recorded.
 - Confirmation record (2026-11-12, user decision; no 015 results seen): hypothesis and all settings in experiments/015_size_interchange/config.yaml confirmed, including the values previously marked "확인 필요". Code writing approved. Execution: the user runs it on Colab from a notebook; the experimenter writes code and notebook only and does not run GPU stages.
 - Implementation-choice record (2026-11-12, user decision in chat after reviewing experiments/015_size_interchange/CHANGES.md items 4/5/6/10/11; no 015 results seen, fit/measure not run): (#5) primary comparator changed to a norm-matched fake swap: each fake-swap shift is rescaled per patch to |m_T[p] − m_S[p]| (so it depends on the pair); the unscaled fake swap is kept as report-only. Verdict metric becomes condition (b), mean over gated pairs of (moved − norm-matched fake swap mean); criteria (1)-(4) otherwise unchanged. Estimated measure cost rises from ~1.7 h to ~2.8 h (추정, 013 실측에서 순전파 수 비율로 환산). (#4) d reliability gate uses the mean split-half cosine over 20 random splits instead of a single split; threshold stays 0.5. (#6) random-direction control unchanged (report-only). (#10) verdict implementation accepted as is. (#11) if 0 pairs pass the gate after `fit`, the main GPU run is skipped and reported instead.
+
+## 후보 (size_explicit, 미확정, 사람 선택 대기)
+
+작성 2026-11-16. 설계 문서: [notes/specs/size_explicit_design.md](specs/size_explicit_design.md). 지침서: notes/specs/size_explicit_guide.md. 아래는 모두 초안이며 문턱은 결과 전 임의 제안값(확인 필요)이다. 015 는 리뷰 전이라 근거로 쓰지 않았다.
+
+### 후보 S1. 면적 외 정지 단서 (A1 재정의, CPU) (미확정, 사람 승인 대기)
+- 질문: 후기 프레임에서 (b) predictor 은닉의 크기 판독이 mask 특징으로 설명되지 않는 부분을 random-init predictor 보다 더 갖는가.
+- 가설: D_A1 = [R²_cv(s | M, ŝ_z) − R²_cv(s | M)]_(b) − [같은 양]_random-init ≥ 0.03 이고 학습 seed 3개 모두 > 0 (블록 6, 프레임 8-11).
+- 대조: random-init predictor, 픽셀·random-ViT 잔차 귀무, 행동만 baseline, 면적 층화 순열, 초기 프레임 창(음성).
+- 해석 한계: 양수여도 "면적 외 정지 단서" 일 뿐 동역학이 아니다(num_hist 1).
+- 설계: 설계 문서 3절 S1.
+
+### 후보 S2. 015 판정값의 기준점 재분석 (신규, CPU) (미확정, 사람 승인 대기)
+- 질문: 015 의 moved − 가짜 교체가 큰 양수인 것이 크기 사용인가 지표 기하(부분 전달 + 기준점)인가.
+- 가설: 고정 출력/복사 기준점으로 정규화한 위치에서 학습된 (b) 는 random-init 과 구별되지 않고, d 투영을 맞춘 가짜 대비 차이는 0 을 포함한다.
+- 선행: /review-experiment 015_size_interchange. 리뷰가 요구할 때의 후속 분석이다.
+- 분석가 의견 갈림: skeptic 부분 전달 쪽, stats copy-through 와 맞는다고 추정, prior 해석 안 함.
+- 설계: 설계 문서 3절 S2.
+
+### 후보 S3. 실제 프레임 이력의 크기 식별 가능성 (A3 축소, CPU) (미확정, 사람 승인 대기)
+- 질문: 프레임 0 을 뺀 후기 프레임 이력의 인코더 특징이 같은 프레임의 mask 면적 궤적보다 크기를 더 잘 가르는가.
+- 가설: D_A3 = Δ_hist(DINO) − Δ_hist(mask) ≥ 0.03, 95% 하한 > 0, 시간 섞기에서 이득 소멸.
+- 범위: 데이터와 동결 인코더의 성질. world model 의 성질로 쓰지 않는다. S5 추정기의 상한 역할.
+- 설계: 설계 문서 3절 S3.
+
+### 후보 S4. oracle 크기 조건화 (B1 수정, GPU 학습, 승인 필요) (미확정, 사람 승인 대기)
+- 질문: predictor 에 참 크기(log 면적비)를 넣어 학습하면 레이블을 쓰지 않는 open-loop 예측 오차가 줄고, 시험 시점에 입력을 바꾸면 예측이 따라 바뀌는가.
+- 가설: E_dyn(step 12 시각 잠재 오차 / persistence 오차) 이 조건 없는 arm 보다 사전 문턱 X 이상 낮고 oracle seed 전부가 조건 없는 arm 의 seed 범위 아래.
+- arm: N(상수 조건, 새 학습), O(oracle), 선택 SH(셔플), 선택 CD/CAT. 본 학습 전 조건 입력 코드 경로 사전 점검(손실 포함 범위, rollout 재설정, 조건 인코더, 정규화).
+- 분석가 의견 갈림: 주 지표(stats 전이 판독 R² / skeptic 동역학 오차), seed 3 대 5, 셔플 arm 대 상수 arm.
+- 외삽(B3)과 조건 역추정(N1)은 평가에 포함(보고만).
+- 설계: 설계 문서 3절 S4.
+
+### 후보 S5. 추정 크기 조건화 (B2, 조건부) (미확정, 사람 승인 대기)
+- 질문: oracle 대신 추정 크기를 넣어도 E_dyn 이득이 남는가.
+- 가설: E_dyn(추정) − E_dyn(O) ≤ 0.25 x (E_dyn(N) − E_dyn(O)).
+- 실행 조건: S4 이득 확인 뒤(지침서, stats) 또는 S4 반사실이 레이블 메아리를 넘고 S3 가 양수일 때만(skeptic). 갈림.
+- 설계: 설계 문서 3절 S5.
+
+별도 후보로 두지 않은 것(A2 레벨 평균 교체 버전, B3 단독, N2, num_hist 3 학습)과 이유는 설계 문서 8절. 사람이 정할 것은 설계 문서 7절.
+
+### 016 Size static/history (설계 문서 S1 + S2 묶음; hypotheses.md 후보 표기로는 S1 + S3) (가설 사용자 확정 2026-11-18; 016 결과 보기 전)
+- 설계: [notes/specs/size_explicit_design.md](specs/size_explicit_design.md) 5절 후보 S1, S2. 아래 두 가설을 한 실험(experiments/016_size_static_history)에서 따로 판정한다.
+- 배경: reports/015_size_interchange (2026-11-18 리뷰: 판정 `criterion_met` 이지만 random-init 도 같은 규칙을 통과해 크기 사용의 증거가 아님) → 설계 문서 6절 분기에 따라 S6 폐기, S1/S2 먼저.
+- H016-S1 (면적 외 정지 단서): 후기 프레임(8-11)에서 mask 특징(log 면적, log 폭, log 높이, log bbox 넓이, 면적/bbox 넓이 + 이차항) M 으로 설명한 뒤 `pred_out6` 표현의 선형 판독 ŝ_z 가 추가하는 크기(s = log 명목 면적비) 설명력 R²(s|M,ŝ_z) − R²(s|M) 이, 학습된 (b) multi_60_ind_160 predictor 가 random-init predictor 보다 크다. 주 지표 D_S1 = [초과 R²]_(b) − [초과 R²]_random-init.
+  - 성공 기준: D_S1 ≥ 0.03, 에피소드 층화 bootstrap 95% CI 하한 > 0, 학습 seed 0/1/2 모두 D_S1 > 0. 주 평가 = leave-one-level-out, 보조 = 에피소드 묶음 CV.
+  - 반증: CI 가 0 포함 또는 D_S1 < 0.03 → "(b) predictor 학습은 면적 외 정지 단서를 random-init 이상으로 더하지 않는다".
+  - 문구 제한: "동역학" 이라고 쓰지 않는다 (num_hist 1). 인코더 층에서만 양수면 DINOv2 의 성질로 기록.
+- H016-S2 (프레임 이력 식별 가능성, 데이터 수준): 후기 창에서 프레임 수를 H=1 → H=4 로 늘릴 때의 R² 이득이 DINO 인코더 특징이 mask 특징 이력보다 크다. 주 지표 D_S2 = [R²(H=4) − R²(H=1)]_DINO − [같은 양]_mask.
+  - 성공 기준: D_S2 ≥ 0.03, 에피소드 쌍대 bootstrap 95% CI 하한 > 0. 시간 섞기 대조는 기술용(성공 기준 아님).
+  - 범위: 데이터와 동결 인코더의 성질. world model 의 성질로 쓰지 않는다.
+- 공통: 평가 에피소드는 기존 test 100 (크기 9종) 을 쓴다. 문턱·창 정의는 표현을 열기 전 0단계(mask 특징만의 R² 표) 직후 고정. 결과에 `pilot: true`, `git_status_dirty: true` 가 남지 않게 한다. "보고만" 기준선(random-init 등)이 판정값 이상이면 "검출" 문구를 쓰지 않는다.
+- Confirmation record (2026-11-18, user decision in chat; no 016 results seen): 후보 S1+S2 를 한 실험으로 묶음, 문턱 0.03 (둘 다), S1 주 평가 leave-one-level-out (보조 에피소드 묶음 CV), 기존 test 100 사용. GPU: seed 1, 2 의 (b) predictor `pred_out6` 특징 추출(소량 GPU 추론, 005 feat 실측 약 137 s/체크포인트) 승인. 코드 작성 승인. 그 외 세부값은 experimenter 제안 + CHANGES.md 에 "확인 필요" 표시.
+- Implementation-choice record (2026-11-18, user decision in chat; no 016 results seen): experiments/016_size_static_history/CHANGES.md 의 확인 필요 항목 전부 제안대로 승인 (특히 ŝ_z 절편 제외, LOLO 판독기 = test 9종 중 보류 1종 제외 8종, "보고만" 기준선 규칙 정의). config `pilot: false` 로 변경(본 실행). 실행: Claude 가 colab CLI 로 Colab L4 에서 export_meta / extract 실행, 이후 CPU 분석은 로컬.

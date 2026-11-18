@@ -1,0 +1,30 @@
+[2026-11-18 15:43:13] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/analyze_s1_smoke_20261118-154313.log
+[2026-11-18 15:43:13] stage=analyze_s1 dry_run=False smoke=True python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/tmp/claude-1000/-home-jaekyungkim-mylab/a407245b-31c4-483e-a549-1bf4fbb2e36d/scratchpad/res
+[2026-11-18 15:43:13] analyze_s1 plan: protocols lolo (primary) / group_cv / train3, windows late [8, 9, 10, 11] + early [0, 1, 2, 3], bootstrap 20, perm null 2, representations ['enc_dino', 'enc_rand', 'pred_b_s0', 'pred_b_s1', 'pred_b_s2', 'pred_rand_s0', 'pred_rand_s1', 'pred_rand_s2'] (available: ['enc_dino', 'enc_rand', 'pred_b_s0', 'pred_rand_s0'])  [SMOKE]
+[2026-11-18 15:43:19] s1 enc_dino       late  lolo     excess +1.1365 (M -0.2726, M+sz 0.8639) 5.3s
+[2026-11-18 15:43:22] s1 enc_dino       late  group_cv excess +0.9170 (M -0.0043, M+sz 0.9127) 3.2s
+[2026-11-18 15:43:22] s1 enc_dino       late  train3   excess +0.8514 (M -0.0080, M+sz 0.8434) 0.5s
+[2026-11-18 15:43:31] s1 enc_dino       early lolo     excess +1.2313 (M -0.2770, M+sz 0.9544) 8.7s
+[2026-11-18 15:43:34] s1 enc_dino       early group_cv excess +0.9969 (M -0.0107, M+sz 0.9862) 3.0s
+[2026-11-18 15:43:35] s1 enc_dino       early train3   excess +0.9379 (M -0.0086, M+sz 0.9294) 0.7s
+[2026-11-18 15:43:40] s1 enc_rand       late  lolo     excess +1.0376 (M -0.2726, M+sz 0.7649) 5.5s
+[2026-11-18 15:43:43] s1 enc_rand       late  group_cv excess +0.8325 (M -0.0043, M+sz 0.8282) 2.3s
+[2026-11-18 15:43:43] s1 enc_rand       late  train3   excess +0.7358 (M -0.0080, M+sz 0.7278) 0.6s
+[2026-11-18 15:43:50] s1 enc_rand       early lolo     excess +1.1776 (M -0.2770, M+sz 0.9006) 6.5s
+[2026-11-18 15:43:52] s1 enc_rand       early group_cv excess +0.9759 (M -0.0107, M+sz 0.9653) 2.0s
+[2026-11-18 15:43:52] s1 enc_rand       early train3   excess +0.9094 (M -0.0086, M+sz 0.9008) 0.8s
+[2026-11-18 15:43:59] s1 pred_b_s0      late  lolo     excess +1.1448 (M -0.2726, M+sz 0.8722) 6.3s
+[2026-11-18 15:44:01] s1 pred_b_s0      late  group_cv excess +0.9245 (M -0.0043, M+sz 0.9202) 2.3s
+[2026-11-18 15:44:02] s1 pred_b_s0      late  train3   excess +0.8553 (M -0.0080, M+sz 0.8473) 0.6s
+[2026-11-18 15:44:07] s1 pred_b_s0      early lolo     excess +1.2375 (M -0.2770, M+sz 0.9605) 5.9s
+[2026-11-18 15:44:09] s1 pred_b_s0      early group_cv excess +0.9995 (M -0.0107, M+sz 0.9888) 2.1s
+[2026-11-18 15:44:10] s1 pred_b_s0      early train3   excess +0.9418 (M -0.0086, M+sz 0.9332) 0.5s
+[2026-11-18 15:44:17] s1 pred_rand_s0   late  lolo     excess +1.1341 (M -0.2726, M+sz 0.8615) 6.7s
+[2026-11-18 15:44:20] s1 pred_rand_s0   late  group_cv excess +0.9164 (M -0.0043, M+sz 0.9121) 3.0s
+[2026-11-18 15:44:20] s1 pred_rand_s0   late  train3   excess +0.8494 (M -0.0080, M+sz 0.8414) 0.4s
+[2026-11-18 15:44:26] s1 pred_rand_s0   early lolo     excess +1.2316 (M -0.2770, M+sz 0.9546) 5.6s
+[2026-11-18 15:44:29] s1 pred_rand_s0   early group_cv excess +0.9970 (M -0.0107, M+sz 0.9863) 2.9s
+[2026-11-18 15:44:29] s1 pred_rand_s0   early train3   excess +0.9376 (M -0.0086, M+sz 0.9291) 0.4s
+[2026-11-18 15:45:03] s1 perm 1/2
+[2026-11-18 15:45:43] s1 perm 2/2
+[2026-11-18 15:45:43] analyze_s1 done

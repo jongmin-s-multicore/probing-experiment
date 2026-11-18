@@ -1,0 +1,7 @@
+[2026-11-18 15:45:50] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/analyze_s2_smoke_20261118-154550.log
+[2026-11-18 15:45:50] stage=analyze_s2 dry_run=False smoke=True python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/tmp/claude-1000/-home-jaekyungkim-mylab/a407245b-31c4-483e-a549-1bf4fbb2e36d/scratchpad/res
+[2026-11-18 15:45:50] analyze_s2 plan: H [1, 2, 4] ending at frame 11, readers: PCA to <= 64 columns + ridge, protocols lolo (primary) / group_cv, controls: mask history, repeat, time shuffle, random-init encoder, frame-0 windows, single frames; bootstrap 20  [SMOKE]
+[2026-11-18 15:46:35] s2 main lolo done (45s)
+[2026-11-18 15:46:57] s2 main group_cv done (67s)
+[2026-11-18 15:49:49] s2 controls done (239s)
+[2026-11-18 15:49:49] analyze_s2 done

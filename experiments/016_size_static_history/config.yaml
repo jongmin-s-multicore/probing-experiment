@@ -1,0 +1,95 @@
+name: "016_size_static_history"
+hypothesis: "notes/hypotheses.md ### 016 Size static/history (H016-S1, H016-S2). 가설 사용자 확정 2026-11-18 (결과 보기 전). 설계: notes/specs/size_explicit_design.md 5절 S1, S2"
+seed: 0                          # 전역 시드 (numpy/random). 아래 각 단계 시드는 따로 명시
+pilot: false         # 사용자 지시 2026-11-18: 본 실행 (CHANGES.md 확인 필요 항목 승인, Colab L4 는 Claude 가 colab CLI 로 실행)
+
+# 값의 출처 표기: [확정] = notes/hypotheses.md 016 Confirmation record (2026-11-18), [제안] = experimenter 제안 -> CHANGES.md "확인 필요"
+base:
+  config002: "../002_single_size_sweep/config.yaml"    # 레벨, 역할, 면적비, 프레임 목록 (읽기만)
+  condition: "multi_60_ind_160"                         # [확정] 학습된 (b) predictor
+
+paths:                           # 환경 변수가 없으면 default (사용자 로컬 캐시 위치)
+  cache004_env: "EXP004_CACHE"   # enc/tokens_k12.npy, enc/rand_k12.npy
+  cache005_env: "EXP005_CACHE"   # feat_pred_out6.npy, feat_pred_out6_rand.npy (학습 seed 0 + random-init 1234)
+  cache016_env: "EXP016_CACHE"   # 이 실험의 산출물: meta/, feat_pred_out6[_rand]_s<k>.npy, pooled/
+  default_cache004: "~/mylab_cache/exp004"
+  default_cache005: "~/mylab_cache/exp005"
+  default_cache016: "~/mylab_cache/exp016"
+  inputs010: "../010_source_separation_ib/results/tasks_ts2000.npz"   # 행/레벨/면적 대조 점검용 (읽기만)
+
+data:                            # 캐시 행 순서는 002 Q1 캐시와 같다: train 행 900 (a060, ind, a160 각 300) 다음 test 행 900 (9종 각 100, config 레벨 순서)
+  eval_part: "test"              # [확정] 기존 test 100 에피소드 x 크기 9종
+  n_train_rows: 900
+  n_test_rows: 900
+  levels_expected: ["a026", "a040", "a060", "a080", "ind", "a125", "a160", "a200", "a248"]
+  cached_frames: [0, 1, 2, 3, 8, 9, 10, 11]   # 캐시 프레임 축 (매크로 프레임; 002 frames.early_flat + late_deformed)
+
+windows:                         # stage0 직후 고정 (아래 lock). 표현을 열기 전에 stage0 로 mask 표만 먼저 만든다
+  late: [8, 9, 10, 11]           # [확정] 후기 창 프레임 8-11
+  early: [0, 1, 2, 3]            # 초기 프레임 창 (S1 음성 대조)
+  s2_end_frame: 11               # [제안] S2 창은 후기 마지막 프레임 11 에서 끝나는 중첩 창
+  s2_H: [1, 2, 4]                # [확정] H=1 -> H=4 (중간 H=2 는 곡선용)
+  s2_frame0_windows: [[0], [0, 11], [0, 8, 9, 10, 11]]   # [제안] 프레임 0 포함 창 (양성 대조, 기술용)
+
+representations:
+  train_seeds: [0, 1, 2]         # [확정] 학습 seed 0/1/2 모두
+  random_init_seed_base: 1234    # [확정 규칙: 005/013/015 와 같음] random-init predictor seed = 1234 + train_seed
+  layer: "pred_out6"             # [확정] 블록 6 출력
+  pooling: "patch_mean"          # [설계 문서 S1] 패치 평균 384차원 (196 패치 평균)
+  pixel16_grid: 16               # [제안] 픽셀 baseline = 프레임을 16x16 블록 평균 (768차원), Colab 에서 export_meta 가 만든다
+  action_chunk: 5                # 행동 baseline 입력 = 프레임 f 의 행동 5 스텝 x 6 차원 = actions_raw[5f:5f+5] (frameskip 5, 002 acts_from_raw 와 같은 짝)
+
+success:
+  s1:
+    threshold: 0.03              # [확정] D_S1 >= 0.03
+    ci: 0.95                     # [확정] 95% CI 하한 > 0
+    ci_lower_gt: 0.0
+    all_seeds_gt: 0.0            # [확정] 학습 seed 0/1/2 모두 D_S1 > 0
+    bootstrap: {n: 2000, seed: 16100, unit: "episode_stratified_by_level"}   # [확정: 에피소드 층화] n, seed 는 [제안]
+    primary_protocol: "lolo"     # [확정] 주 평가 leave-one-level-out
+    aux_protocol: "group_cv"     # [확정] 보조 에피소드 묶음 CV
+  s2:
+    threshold: 0.03              # [확정]
+    ci: 0.95                     # [확정]
+    ci_lower_gt: 0.0
+    bootstrap: {n: 2000, seed: 16200, unit: "episode_paired_stratified_by_level"}   # [확정: 에피소드 쌍대] 층화, n, seed 는 [제안]
+    primary_protocol: "lolo"     # [제안] S1 과 같은 폴드 (판독기 학습 레벨 사전 고정, DINO 와 mask 에 같은 레벨)
+
+protocols:
+  lolo: {train_levels: "all_except_heldout"}     # [제안] 판독기 학습 레벨 = test 9종 중 보류 레벨을 뺀 8종, 보류 레벨 1종씩 9폴드
+  group_cv: {k: 5, seed: 16300, stratify: "level"}   # [제안] 에피소드 5폴드, 레벨별로 고르게 나눔
+  train3: {enabled: true, role: "descriptive"}   # [제안] 판독기를 train 행 (a060/ind/a160, 900) 으로 학습, test 900 에서 평가 (002 Q1 규약). 기술용
+  inner_group_cv: {k: 5, seed: 16350}            # [제안] LOLO 이외에서 판독기 정칙화 선택용 안쪽 에피소드 폴드 (LOLO 는 안쪽도 레벨 단위)
+
+readout:                         # 판독기 용량은 사전 고정
+  ridge_alpha_grid: [0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0]   # [제안] 표준화한 입력, 안쪽 교차적합 MSE 로 선택
+  s1:
+    stage2_ridge: 0.001          # [제안] M (+ ŝ_z) 로 s 를 적합하는 2단계의 작은 ridge (표준화한 열)
+    mask_poly_degree: 2          # [확정] mask 특징 5종 + 이차항 (5 + 15 = 20열)
+  s2:
+    window_dim: 64               # [제안] 창 특징 PCA 차원 r: 모든 H, 모든 특징 종류에서 판독기 입력 차원을 최대 r 로 맞춤 (용량을 H 간에 맞춤)
+    window_dim_sensitivity: [32, 128]   # 기술용 민감도
+
+controls:
+  area_bins: 10                  # [제안] 면적 bin 층화 순열 귀무: 에피소드의 창 평균 log 면적 10분위
+  perm_null: {n: 50, seed: 16400, representations: ["pred_b", "pred_rand", "enc_dino", "enc_rand"]}   # [제안] n 은 비용(추정) 때문에 50
+  shuffle_time: {seed: 16500}    # S2 시간 섞기 (기술용): 에피소드별로 창 안의 프레임 순서를 무작위 치환
+  early_window_negative: true    # S1 초기 프레임 창 음성 대조
+  pixel_baseline: true           # export_meta 의 pixel16 이 있을 때
+  action_baseline: true          # export_meta 의 actions_raw 가 있을 때 (없으면 그 사실을 results 에 기록하고 생략)
+  detection_wording_baselines_s1: ["pred_rand", "enc_rand", "pixel16", "actions", "early_window_b"]   # [제안] 이 기준선의 초과 R² 가 문턱 이상이면 reading 에 "검출" 을 쓰지 않음
+  detection_wording_baselines_s2: ["enc_rand", "repeat_dino"]   # [제안] 이 기준선의 D_S2 유사값이 문턱 이상이면 "검출" 을 쓰지 않음
+
+extract:                         # GPU 단계 (소량 추론; 승인 [확정] 2026-11-18)
+  train_seeds: [1, 2]            # seed 0 은 기존 005 캐시 사용
+  batch_episodes: 8              # 005 feat 와 같음
+  layer: {name: "pred_out6", module: "predictor", depth: 6, kind: "output"}
+  keep_full_features: true       # 전체 (1800,8,196,384) 파일도 남김 (끄면 pooled 만)
+
+smoke:                           # --smoke: 판정에 쓰지 않는 빠른 실행. results 에 pilot: true 로 기록
+  bootstrap_n: 20
+  perm_n: 2
+  max_alphas: 3
+
+run:
+  max_attempts: 3                # CLAUDE.md

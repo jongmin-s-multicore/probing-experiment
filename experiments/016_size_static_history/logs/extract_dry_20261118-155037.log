@@ -1,0 +1,5 @@
+[2026-11-18 15:50:37] log file: /home/jaekyungkim/mylab/experiments/016_size_static_history/logs/extract_dry_20261118-155037.log
+[2026-11-18 15:50:37] stage=extract dry_run=True smoke=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/016_size_static_history/results
+[2026-11-18 15:50:37] extract plan: condition multi_60_ind_160, train seeds [1, 2] (todo [1, 2]), layer pred_out6, output /home/jaekyungkim/mylab_cache/exp016, random-init predictor seed = 1234 + train seed; per checkpoint: real + random-init predictor over 1800 episodes x 8 frames (005 feat measured ~137 s/checkpoint on a Colab L4 (log 2026-11-09), 추정 here: ~5 min for 2 checkpoints plus model load)
+[2026-11-18 15:50:37]   seed 1 checkpoint dir /home/jaekyungkim/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s1 exists=False DONE=False
+[2026-11-18 15:50:37]   seed 2 checkpoint dir /home/jaekyungkim/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s2 exists=False DONE=False
