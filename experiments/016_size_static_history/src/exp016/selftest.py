@@ -372,6 +372,7 @@ def t_aggregate(cfg, cfg2):
     tmp = Path(tempfile.mkdtemp(prefix="exp016_agg_"))
     try:
         c = small_cfg(cfg)
+        c["pilot"] = True  # explicit: the test must not depend on the real config's pilot value
         paths = synth_paths(tmp, c)
         B.write_json({"lock_sha256": B.lock_sha256(c), "created": "x"}, paths["results_dir"] / "stage0.json")
         rd = paths["results_dir"]
@@ -408,6 +409,8 @@ def t_aggregate(cfg, cfg2):
         check("pilot reasons: smoke outputs and config flag", any("smoke" in x for x in sm) and any("pilot flag" in x for x in sm))
         c_f = copy.deepcopy(c)
         c_f["pilot"] = False
+        check("pilot flag false in a config copy: no 'pilot flag' reason, but smoke / non-default results dir still give reasons",
+              not any("pilot flag" in x for x in S.pilot_reasons(c_f, B.default_results_dir(), {"s1": {"smoke": True}, "s2": None}, True)) and any("smoke" in x for x in S.pilot_reasons(c_f, B.default_results_dir(), {"s1": {"smoke": True}, "s2": None}, True)) and any("results dir" in x for x in S.pilot_reasons(c_f, rd, {"s1": {"smoke": False}, "s2": {"smoke": False}}, True)))
         check("pilot false only when config false, default results dir, no smoke, stage0 ok", S.pilot_reasons(c_f, B.default_results_dir(), {"s1": {"smoke": False}, "s2": {"smoke": False}}, True) == [])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -455,7 +458,7 @@ def t_io(cfg, cfg2):
     bad["success"]["s1"]["threshold"] = 0.1
     bad["windows"]["late"] = [7, 8, 9, 10]
     check("consistency checks fail when the threshold / window differ from the confirmed values", sum(1 for _, ok, _ in B.consistency_checks(bad, cfg2) if not ok) >= 2)
-    check("config: seed, pilot true (the human flips it for the main run), all analysis seeds explicit", cfg["pilot"] is True and cfg["seed"] == 0 and cfg["success"]["s1"]["bootstrap"]["seed"] and cfg["controls"]["perm_null"]["seed"])
+    check("config: seed, pilot explicit bool (value not asserted; the human flips it), all analysis seeds explicit", isinstance(cfg["pilot"], bool) and cfg["seed"] == 0 and cfg["success"]["s1"]["bootstrap"]["seed"] and cfg["controls"]["perm_null"]["seed"])
     check("config: train seeds [0,1,2]; extract seeds [1,2] only; random-init seed 1234 + seed", cfg["representations"]["train_seeds"] == [0, 1, 2] and cfg["extract"]["train_seeds"] == [1, 2] and cfg["representations"]["random_init_seed_base"] == 1234)
     src = D.rep_sources(cfg, {"cache004": Path("/a"), "cache005": Path("/b"), "cache016": Path("/c")})
     check("representation paths: seed 0 from the 005 caches, seeds 1, 2 from the 016 cache with the names `extract` writes",
