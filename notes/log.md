@@ -425,3 +425,87 @@
 - 구현 중 발견·수정: 안쪽 leave-one-level-out 의 판독기 절편이 보류 레벨 라벨과 음의 상관을 만들어 크기 정보 없는 합성 표현에서 D_S1 이 약 −0.05 로 나옴 → ŝ_z 를 절편 뺀 기울기 부분으로 변경, 같은 합성 세계에서 |D| < 0.02 (CHANGES 2번, 사람 확인 필요).
 - 비용(추정): GPU extract 약 5분 (005 feat 실측 137 s/체크포인트 기준), 로컬 CPU analyze_s1 약 1시간(순열 귀무 50회 포함), analyze_s2 수 분. 스모크(진짜 표현 + 가짜 mask, 값은 결과 아님)로 경로와 소요 시간만 확인.
 - 해석: 없음 (결과 없음). 미검증: Colab 노트북, export_meta, extract (GPU/Drive/체크포인트 없는 기계에서 작성). 사람 확인 필요 항목은 experiments/016_size_static_history/CHANGES.md.
+
+## 2026-11-18 / 016_size_static_history / 본 분석 실행 완료 (experimenter)
+- 실행 사실: Colab L4 에서 export_meta, extract 를 Claude(colab CLI, 사용자 지시 2026-11-18) 가 실행 (Colab selftest 97/97, 로그 experiments/016_size_static_history/logs/colab_20261118/). 결과를 ~/mylab_cache/exp016/ 에 둠. 로컬 CPU(conda lab07, 코드 커밋 0807bff, config `pilot: false`)에서 check OK -> stage0 (약 2 s) -> analyze_s1 -> analyze_s2 (156 s) -> aggregate (2 s) 순서로 실행, 전부 성공 (재시도 없음).
+- analyze_s1: 17:05:39 시작, 18:49:34 종료 (벽시계 약 104 분). 로그에 17:47:38 -> 18:41:23 사이 약 54 분 공백이 있다 (이 기계가 멈춘 것으로 추정; 로그 외 확인 없음). 공백을 뺀 실제 계산 시간은 약 50 분 (추정).
+- 결과 파일: experiments/016_size_static_history/results.json (+ results/{stage0,s1,s2}.json, s1_sse.npz). release_checklist: pilot_is_false true, git_status_dirty_is_false true.
+- 판정 status (results.json 기록): S1 criterion_not_met, S2 criterion_not_met. `interpretation: null`.
+- 해석: 없음 (/review-experiment 를 거친다).
+
+## 2026-11-18 / 016_size_static_history / 리뷰 종합 보고서 작성 (reporter)
+- 변경점: reports/016_size_static_history.md 신규. 코드, 설정, results.json, 리뷰 파일, 위 실행 항목 수정 없음. 새 측정이나 재계산 없음.
+- 결과(results.json): S1 D_S1 0.00808 (문턱 0.03, CI [0.00479, 0.01124], seed 별 0.00631/0.00821/0.00972) criterion_not_met. random-init predictor 초과 R² 0.0811 ≈ DINO 인코더 0.0812, `detection_wording_allowed: false` (enc_rand 0.0306, pred_rand 문턱 이상). S2 D_S2 -0.0322 (CI [-0.0571, -0.0099]) criterion_not_met, group_cv D -0.0093 (CI 0 포함).
+- 해석(리뷰 근거만): 세 분석가 일치 = 판정 재현과 견고함, 초과 R² 대부분이 random-init predictor 에도 있음, pixel16 기준선 고장 (a248 한 레벨 폭주, 음성 대조 아님), S1 reading "더하지 않는다" 는 과장, S2 DINO 이득은 프레임 순서와 무관, D_S2 부호는 프로토콜 의존. 읽을 수 있는 것은 "사전 문턱 미달" 까지.
+- 갈림: D_S1 0.008 의 의미 (prior 인코더 통과 + 증분 의미 불명 / stats 재적합 2회 중 seed 0 음수, 귀무 편향 +0.0017 로 D>0 확신 중간 / skeptic 다음 프레임 예측 대안), 초과 R² 가 면적 외 단서를 재는가 (prior, skeptic 은 M 모형 약함 지적, stats 는 별도 항목 없음), S2 부호 견고성과 원인 (prior 천장 효과 / stats r 민감도 r=8 +0.065 ~ r≥20 음수, 레벨 CI 0 포함 / skeptic 끝 프레임 선택, 최고 단일 프레임 기준이면 부호 반전), pixel16 원인 (stats α/규제 / skeptic 저분산 열 추정), 문구 규칙 설계 (stats 만 구조적 불가능 지적), 다음 단계 (prior S3 우선 + CPU 보완 / stats 제안 없음 / skeptic CPU 3종).
+- 절차 문제: 사전 고정(stage0 17:05:38) 이전 가짜 mask 스모크 로그 (skeptic 단독), S2 reading 문장 출처 오기와 미검정 (skeptic 단독), README.md modified 상태 (기록된 dirty false 와 불일치), 입력 해시 저장소 밖, 재적합 부트스트랩 2회만 완료 (stats).
+- 사람 결정 3건은 보고서 8절 (판정 문구 수정 여부와 논문 주장 / 후속 CPU 재분석과 GPU 승인(S3) / 정리 작업: README, 커밋, .gitignore, 스모크 로그, 해시).
+
+## 2026-11-18 / 017_anchor_spring / 코드 작성, selftest, Stage 0 (P0, CPU) (experimenter; 학습/GPU 없음, 커밋 없음)
+- 변경점: experiments/017_anchor_spring/ 에 `src/exp017/{base,anchor,amodel,core,data,world,gpu_stages,stage0_p0,analysis,stages,selftest}.py`, `run.py` (단계: check, stage0, cost, manifest, tracks, stage1, train, evaluate, analyze, aggregate, selftest; 종료 코드 4 = 전제 누락, 시도 소모 안 함; 단계별 attempts.json 최대 3회), `config.yaml` 확장 (pilot: true 유지, 문턱 잠정값 그대로, `loss.chosen` null), `CHANGES.md` (확인 필요 19항목), `README.md`, `colab/build_notebook.py` + `colab/exp017_colab.ipynb` (공개 저장소 clone + REPO_REF checkout, 모든 GPU 셀 `APPROVED_*` False). 다른 실험 파일은 수정하지 않고 exp002 모듈만 import. GPU 작업, 학습, 커밋은 하지 않았다.
+- 코드에서 확인한 가정: predictor 는 가변 토큰 길이를 받지 않음 (pos_embedding[:, :n] 과 전역 NUM_PATCHES/NUM_FRAMES 로 만든 `.to('cuda')` 인과 마스크; 실제 branch 클래스로 200 토큰 입력 예외 확인), 그래서 같은 층을 명시적 key padding mask 로 통과시키는 `attn_forward` 사용 (K = 0 이면 branch 출력과 일치, selftest). 천 mask 함수 = exp002 `masks.cloth_mask` (HSV, cv2). decoder 는 코드상 (b) 체크포인트에 저장됨 (`_keys_to_save`), 체크포인트 파일은 이 기계에 없어 내용 미확인. 학습은 1-step teacher forcing (슬라이스 시작 = 모든 원시 프레임, 에피소드당 55개, 1857 step/epoch, 총 27855 step = 002 와 같음).
+- selftest: lab07 (cv2 없음) passed=179 failed=0 skipped=1 (실제 HSV mask 점검 skip), stage-0 venv (cv2 있음, 실제 branch vit.py 점검 포함) passed=180 failed=0 skipped=0. 개발 중 실패(기록): 첫 완주에서 2건 (CHANGES.md 부재; `check` 가 전제 누락에서 0 으로 끝남 -> 수정), kNN 테스트의 동률 처리 오류(테스트 수정). 로그 `experiments/017_anchor_spring/logs/selftest_*.log` (selftest 안의 CLI 점검이 만든 analyze_/check_/train_ 로그도 같은 폴더에 있음).
+- Stage 0 (P0, CPU, `python run.py stage0`, 약 51분): CoTracker3 offline (코드 commit 82e02e8029753ad4ef13cf06be7f4fc5facdda4d, 가중치 HF facebook/cotracker3 scaled_offline.pth; **버전 선택과 라이선스 확인 필요**), 256 px, K=32, 9레벨 x 1 에피소드. 숫자는 `results/stage0_p0.json`: 합성 알려진 변환 오차(천 크기 단위) 평균 0.0092 (축척 0.8) / 0.0070 (축척 1.25); 정지 구간(원시 0..3) 변위 중앙값 0.39 px (p95 2.8, 224 px 기준); 순환 오차 중앙값 11.5 px (p95 38.1); 가시 비율(vis >= 0.5, boolean) 매크로 프레임 0/1/2 = 1.0/0.62/0.035, 이후 0.01~0.045; 가시 여부 무관 mask 안 포함 비율 0.77~1.0; 추적 궤적 자체의 2D 간선 길이비 중앙값 0.90 (간선의 14~50% 가 1.05 초과), 추적 궤적에 평가한 hinge 평균 0.0059 (천 크기² 단위). 로컬 1800 에피소드 모두 첫 0이 아닌 액션 인덱스 3, 프레임5/프레임0 mask 면적비 평균 0.964 (±10% 안 99.9%), 프레임10 은 28.7%. 에피소드당 CPU 시간 평균 319 초 (순방향 + 역방향 점검, 다른 CPU 작업과 겹침).
+- 검증 못 한 것: branch 모델 생성 (`world.build_world`, hydra instantiate), 학습 루프와 resume, 002 로더 래핑 (`AnchorSliceDataset` 은 가짜 로더로만 시험), 체크포인트 저장/로드, `tracks`/`stage1`/`train`/`evaluate` 의 실제 경로, Colab 노트북 전부, GPU 시간/VRAM 전부, 002 (b) 체크포인트 재현 점검 (코드 없음), attentive probe 와 ablation (구현 안 함), CoTracker 의 GPU 실행. analyze/aggregate 는 합성 입력으로만 시험.
+- 해석: 없음 (실험 결과가 없고, Stage 0 숫자는 사실 기록).
+
+## 2026-11-18 / 017_anchor_spring / GPU 스모크 (tracks 4 에피소드, stage1) 시도: 미실행 (experimenter)
+- 승인 기록: notes/hypotheses.md 017 "GPU 승인" (A tracks 스모크 4, B stage1 7변형 x 5 step x 3 에피소드만). 실행 시도: `colab new -s exp017 --gpu L4` 가 Claude Code 권한 분류기에 의해 거부되어 Colab 세션을 만들지 못했다 (우회하지 않음). GPU 측정값 없음, results/stage1.json, tracks_smoke.json, cost.json 의 측정 기반 추정 갱신 없음.
+- 준비한 것: 코드 tarball (git HEAD 0807bff + 작업 트리가 dirty: 017 폴더 전체 untracked; tgz sha256 3655e30d0f8cd45aee6a903948b322949d30759e4b7ccc458891208c8070e711 는 STAGE0 재실행 전 트리 기준이므로 업로드 직전 다시 만들어야 함), 데이터 tarball (로컬 cloth_sim 부분집합 sha256 0f0fe927...), `colab/colab_cli_smoke.py` (push 없이 업로드한 tarball 로 환경 구성, 미니 캐시 생성, tracks 스모크, manifest, stage1 7변형), stage1 에 체크포인트 저장/로드 왕복 점검 추가 (selftest 는 이 변경 후 다시 돌리지 않음).
+- 수정: STAGE0.md "Total wall seconds: 46" 원인 = 지표 추가 후 재실행이 에피소드를 캐시에서 읽어 `wall_seconds` 가 그 호출의 시간만 쟀음 (첫 실행 3068 초). 키를 `wall_seconds_this_invocation` + `episode_seconds_sum_from_cache_files` (2870 초) 로 바꾸고 STAGE0.md, stage0_p0.json 재생성, CHANGES.md 20번에 기록.
+- 해석: 없음.
+
+## 2026-11-18 / 017_anchor_spring / GPU 스모크 실행 결과 (experimenter; 승인 범위 (A) tracks 4, (B) stage1; 학습 없음, 커밋 없음)
+- 실행: 사용자 지시로 만든 Colab 세션 exp017 (L4) 에서 colab CLI 로 `colab/colab_cli_smoke.py` 실행. 코드 = push 없이 tarball (sha256 8ca540292e79d889e37100bb9f04230a63cd1f035819b08f6f84347bc78383f3, git HEAD 0807bff, dirty), 데이터 = 로컬 ~/cloth_sim 부분집합 업로드 (Drive 데이터와 같다는 가정 미검증), 002 캐시 = 4행 미니 캐시. 전부 스모크 전용, 판정에 쓰지 않음. 로컬 selftest 는 stage1 변경 후 179 통과 / 0 실패 / 1 skip. attempts 모두 0 (재시도 없음).
+- 측정 (results/stage1.json, tracks_smoke.json): tracks 영상당 평균 1.54 s (4개, L4, 256 px, 32점). stage1 step 시간 중앙값 (첫 step 제외) M0 0.844, M1 0.865, M2 0.866, M3 0.863, M2-rand 0.866, M2-nosup 0.868, M3-remask 0.932 s; 첫 step 약 2.5~2.7 s. 최대 VRAM M0/M1 5491 MiB, anchor 변형 5955~5967 MiB. predictor 파라미터 19,964,232 (해석적 값과 일치), anchor 모듈 211,134. 체크포인트 저장/로드 왕복 7변형 모두 ok (최대 차 0.0), 파일 351.6~354.0 MB. branch 모델 생성, 002 로더 래핑, 학습 step 은 실제 branch 코드로 실행됨. tracks 스모크의 가시 비율 (4개) 매크로 프레임 0/1/2 = 1.0/0.594/0.023, 이후 0~0.008 (Stage 0 CPU 결과와 같은 양상).
+- 측정 기반 추정 (cost.json `measured_gpu_estimates`, 스모크 기준이라 불확실): C tracks 1800 에피소드 약 0.77 h; D 파일럿 11 run x 3714 step 약 9.8 h; E 본 실행 21 run x 27855 step 약 141.7 h (run 당 6.5~7.2 h), evaluate 미측정. 컴퓨트 유닛 18.42 -> 18.23 (스모크 세션 0.19 CU). step 시간이 데이터 로딩 병목인지 미분리.
+- 세션 exp017 은 `colab stop` 으로 종료함, `colab sessions` 에 활성 세션 없음 확인.
+- 해석: 없음.
+
+## 2026-11-24 / 020_spatial_drift / 코드 작성, CPU selftest, 스모크 준비 (experimenter; GPU/Colab 미사용, 학습 없음, 커밋 없음)
+- 승인 범위: notes/hypotheses.md 후보 P 확정 기록 (2026-11-24): 가설, 문턱, 002 (a)(b) 사용, GPU = Colab L4 4 에피소드 스모크만. 이번 작업은 코드, CPU selftest, 스모크 준비까지이고 `colab` 명령은 실행하지 않았다.
+- 변경점: experiments/020_spatial_drift/ 에 `run.py` (단계: check, selftest, stats, mkmini, prep, extract, analyze, smoke_report; 종료 코드 4 = 전제 누락, 단계별 attempts.json 최대 3회), `src/exp020/{base,metrics,readouts,calib,prep,extract,analyze,verdict,stages,selftest}.py`, `colab/{make_smoke_bundle.sh,colab_cli_smoke.py}`, `config.yaml` 에 구현 파라미터 추가 (모두 제안, `criteria` 는 불변), `README.md`, `CHANGES.md` (확인 필요 19개), `data/action_stats.json`. 002 (common, model_io, masks) 와 018 (evalcore, stages.action_stats_from_manifest) 는 import 만 했다. 다른 실험, thread0, ~/acwm_phys_src 는 수정하지 않았다.
+- 확인한 사실: 002 캐시 tokens_dino (1800,13,196,384) fp16, part=train 900 (a060/ind/a160 x 300) + test 900; 실제 Drive 에서 에피소드 2개를 범위 읽기로 읽어 frames_u8 의 HSV 면적이 mask_feat 과 일치 (722/308/233, 1108/1706/754); model_latest.pth 앞부분에 decoder 키 문자열이 있음 (전체 로드는 안 함); hydra.yaml num_hist 1, frameskip 5, normalize_action true; 브랜치 vit.py 는 .to('cuda') 고정 (CPU rollout 불가). 6개 run 의 manifest 로 action_stats.json 생성 (각 900 에피소드). Drive 가 한때 rate limit (403) 을 냈다.
+- selftest (`python run.py selftest`): lab07 (cv2 없음) passed=57 failed=0 skipped=2 (cv2 HSV 점검 1개, cv2 가 필요한 단계 연결 통합 시험 1개); cv2 가 있는 ~/mylab_cache/exp017/venv_stage0/bin/python 에서 passed=59 failed=0 skipped=0. 개발 중 실패 (기록): 첫 완주 54 통과 / 2 실패, 둘 다 테스트 코드 오류 (fp16 정규화 후 합성 토큰 충돌, 기대 에피소드 수 오기) 였고 테스트만 수정했다. 로그 experiments/020_spatial_drift/logs/selftest_*.log.
+- 합성 데이터 시험 항목: S_k (보존 1, 상수 붕괴 0, 거듭제곱), 영 면적 제외와 개수, 군집 부트스트랩 (에피소드 단위 통째 재추출), 영역 분할 (모든 패치 정확히 1회, 기하 기대값), 부호 있는 변화 (지움 음수, 채움 양수, 같으면 0), 부호 거리, erase/fill rate, C1/C2/C3 (이상적 판독기 통과, 맹목/잡음 계수/절반 크기 판독기 실패), 출처-평가 에피소드 분리 assert, H020-a/b 판정 분기 (met, not_met, not_evaluable 사유별), H020-c 라벨, 결과 분기표 B1-B5, pilot 차단, 불완전 평가 시 not_evaluable, 토이 VWorldModel (브랜치 클래스) 추출 루프 (open-loop 수동 rollout 일치, tf1 첫 프레임 = 첫 rollout step, 잡음 norm 일치), 미니 캐시 비트 동일성, 행동 통계.
+- 실행하지 않은 것 / 못한 것: 실제 체크포인트 로드, 실제 디코더 출력, GPU 시간/VRAM (측정값 없음), 본 추출, 실제 캐시에 대한 prep (코드만 합성 캐시로 시험), mkmini 전체 (읽기 2 에피소드만 실제 Drive).
+- 결과: 없음 (실험 결과가 아니다). 해석: 없음.
+
+## 2026-11-24 / 020_spatial_drift / H020-b ID 크기 대조 구현 (experimenter; CPU 분석 코드만, GPU/Colab 없음, 커밋 없음)
+- 근거: notes/hypotheses.md 후보 P "변경 및 구현 확정 기록 (2026-11-24)" (사용자 승인). CHANGES.md 확인 필요 19항목은 그대로 승인됨으로 표기.
+- 변경점: `src/exp020/analyze.py` (ind 가짜 경계 라벨, `q_regions`, `boot_matched`, `region_block` 의 `H020b_matched` 와 `ind_control_empty_pseudo_regions`, 판정 입력에 matched 병합), `src/exp020/verdict.py` (`h020b`: 원래 세 조건 AND 짝지은 차 세 조건, `original_criterion_only`, 대조 누락/NaN 은 not_evaluable), `src/exp020/selftest.py`, `src/exp020/extract.py` 의 주석 1줄 (예측 저장량 4.6 TB -> 약 19.5 GB/모드, 코드 변경 없음), `config.yaml` 주석, README.md, CHANGES.md. prep, readouts, calib, `criteria` 불변.
+- selftest: lab07 passed=63 failed=0 skipped=2; cv2 venv (~/mylab_cache/exp017/venv_stage0) passed=65 failed=0 skipped=0. 기존 시험 변경 1건: `H020-b branches` 의 도우미가 matched 필드를 포함. 새 시험: 일반 가장자리 번짐 (원 기준 통과, 새 기준 불통과), 진짜 지움/채움 (새 기준 통과), 대조 없음 (not_evaluable), 군집 짝 재추출, 가짜 경계 라벨과 빈 영역 계수, 판정 분기.
+- 결과: 없음 (실험 결과가 아니다). 해석: 없음.
+
+## 2026-11-24 / 020_spatial_drift / 스모크 데이터 경로를 마운트된 Drive 로 변경 (experimenter; GPU/Colab 미사용, 커밋 없음)
+- 경위: 로컬 `colab/make_smoke_bundle.sh` (rclone 으로 미니 캐시 범위 읽기 + 체크포인트 2개 다운로드) 가 느려서 코디네이터가 중단했다. 로그에 rclone "directory not found" 실패 1회 (18:16:36) 가 보였다. 사용자 요청으로 Colab 에 마운트한 Drive (`/content/drive/MyDrive/exp002_work`, 읽기 전용) 에서 읽는 방식으로 교체했다. ~/mylab_cache/exp020/bundle 은 사용하지 않는다.
+- 변경점: `colab/colab_cli_smoke.py` 재작성 (setup 이 마운트/파일 확인, 미니 캐시 `mkmini_local`, 체크포인트 3개 파일 x 2 run 복사와 크기/sha256/시간 기록, check/selftest 실패 시 SETUP_FAILED 와 smoke 거부, pack 에 Drive 내용 없음), `colab/make_code_bundle.sh` 신설 (`make_smoke_bundle.sh` 삭제), `src/exp020/prep.py` 에 추가만 (`local_fetch`, `contiguous_runs`, `build_mini_local`), `run.py`/`stages.py` 에 `mkmini_local` 단계, selftest 1개 추가 (마운트 방식 = 가짜 원격 방식과 바이트 동일), README.md, CHANGES.md.
+- selftest: lab07 passed=64 failed=0 skipped=2, cv2 venv passed=66 failed=0 skipped=0. 개발 중 실패 1건 (기록): 새 시험이 작은 합성 파일에 1024 B 헤더 읽기를 하다 short read 로 실패, `local_fetch(strict=False)` 로 수정.
+- code020.tgz: ~/mylab_cache/exp020/code_bundle/code020.tgz (sha256 은 sha256.txt, 마지막 빌드 기준). 자격 증명 문자열 검색 결과 없음, 폴더 밖 경로 없음.
+- 결과: 없음. 해석: 없음.
+
+## 2026-11-24 / 020_spatial_drift / 본 추출 경로 준비 (experimenter; 준비만, GPU/Colab 미사용, 커밋 없음)
+- 승인 기록: notes/hypotheses.md 후보 P "본 추출 승인 (2026-11-24)" (스모크 성공 조건부). 이 작업은 실행 없이 경로만 준비했다. 스모크 setup 은 Colab 세션 exp020 에서 별도 진행 중이었고 건드리지 않았다.
+- 변경점: 새 `colab/colab_cli_main.py`, `src/exp020/driver.py`, selftest 1개, CHANGES.md. config.yaml (pilot true, gpu_main_extract false), extract/readouts/calib/metrics/verdict/analyze 는 불변. 코드 tarball 을 ~/mylab_cache/exp020/code_bundle_main/code020.tgz (sha256 302bfb52a1c718196de11313ba4decd5829160ba6bac29670672c15aab5f9ad8, 186,990 B) 로 새로 만들었고 스모크용 code_bundle 은 그대로다 (sha256 36e54e54...). 이 tarball 의 config 는 아직 pilot: true 이므로 사람이 config 를 바꾼 뒤 다시 만들어야 한다.
+- selftest: lab07 passed=65 failed=0 skipped=2, cv2 venv passed=67 failed=0 skipped=0.
+- 결과: 없음. 해석: 없음.
+
+## 2026-11-24 / 020_spatial_drift / config 승인 전환 후 selftest 2건 수정 (experimenter; 시험 코드만, 커밋 없음)
+- 사실: 사용자 승인으로 config.yaml 이 `pilot: false`, `approved.gpu_main_extract: true` 로 바뀐 뒤 venv_stage0 selftest 가 passed=65 failed=2 skipped=0 이었다 (실패: preflight 의 미승인 확인, driver 의 거부 확인). 원인은 두 시험이 config.yaml 의 미승인 상태를 가정한 것이다.
+- 수정: `src/exp020/selftest.py` 의 두 시험이 deepcopy 한 미승인/승인 설정을 명시적으로 쓴다 (config.yaml, 다른 코드 불변). 결과: lab07 passed=65 failed=0 skipped=2, venv_stage0 passed=67 failed=0 skipped=0.
+- 진행 중인 본 실행 번들 (sha256 c2d03c453e2af29ddad2e229f60d8389d79efba5c1573278f351fdec08255a27) 은 수정 전 selftest 를 포함하며 다시 만들지 않았다.
+- 결과: 없음. 해석: 없음.
+
+## 2026-11-24 / 020_spatial_drift / 본 실행 완료 (메인 세션 기록)
+- 실행 사실: Colab L4 세션 exp020 (Drive 마운트, 사용자 로그인), 코드 번들 sha256 c2d03c453e2af29ddad2e229f60d8389d79efba5c1573278f351fdec08255a27 (미커밋), config `pilot: false`. 순서: 스모크(4 에피소드 x 2 모델, 통과) -> data(19 파일 8.52 GB) -> prep(48.8 s) -> extract 6 모델 (365~370 s/모델) -> analyze(73.0 s) -> pack -> 다운로드(sha256 87a7cc50..., 원격과 일치) -> 세션 종료. 컴퓨트 유닛 17.44 -> 15.01 (세션 전체).
+- 사고: 18:57:57 multi_60_ind_160:0 의 colab exec 가 "Connection was lost" (원격 시작 전, 원격 로그 없음, attempts 소모 없음). 로컬 실행 스크립트가 이를 감지하지 못해 약 25분 GPU 유휴. 제한 시간과 재시도를 넣은 스크립트로 이 모델부터 재개, 나머지 재시도 없음. 로그 experiments/020_spatial_drift/logs/colab_20261124_main/ (실패 로그 포함).
+- selftest: config 플래그 변경 뒤 config 상태를 가정한 2건 실패 -> selftest 만 수정(experimenter), 측정 코드는 스모크와 바이트 동일.
+- 결과(results.json): status main, interpretation null. 조건 (a), ol_feedback: 유효 판독기 0개 (RD, RP, RK 모두 C1~C3 전부를 통과하지 못함), H020-a not_evaluable, H020-b not_evaluable, 분기 B5_unresolved_valid_lt_2. 유효성 제외 시 drop 기준은 3개 판독기 모두 true (results.json `drop_criterion_met_ignoring_validity`).
+- 위치: npz 와 tar 는 ~/mylab_cache/exp020/main_dl (저장소 밖), results.json 과 로그, 메타는 experiments/020_spatial_drift.
+- 해석: 없음 (/review-experiment 대상).
+
+## 2026-11-24 / 020_spatial_drift / 리뷰 종합 보고서 작성 (reporter)
+- 변경점: reports/020_spatial_drift.md 신규. 코드, 설정, results.json, README.md, 리뷰 파일, 위 실행 항목 수정 없음. 새 측정이나 재계산 없음 (리포터가 직접 대조한 것: results.json verdicts_main 과 code_version, analysis/c3_cells.csv 의 a248 실패 행, results/main/tgz_sha.json).
+- 결과(results.json): 공식 판정 유효 판독기 0개, H020-a/b not_evaluable, 분기 B5_unresolved_valid_lt_2 (바꾸지 않음). 유효성 무시 시 drop 기준은 세 판독기 모두 true (기술용, 판정 아님).
+- 해석(리뷰 근거만): 세 분석가 일치 = 판정 재현과 견고성, C3 가 판독기 실패와 검사 실패를 가르지 못함, 판독기 합의는 독립 증거가 아님, a026 의 큰 영향. 갈림 = C3 실패 원인 (stats 허용치/배경 패치 오차 집중, skeptic 전제 위반과 (b) 정량 모순, prior 분모/오프-매니폴드와 S 를 낮추는 위양성), H020-b D1 읽기 (prior ID 경계 바깥 쪽, stats/skeptic 오차 없는 persistence/tf1 에서도 양), ol_reset 의미. 대조 기록: c3_cells.csv 상 a248 실패 4칸 (모두 (a), seed 1/2, RP 3 + RK 1, 음의 변화) 이므로 prior 의 "a248 모두 통과" 는 seed 0 읽은 범위에서만 맞음.
+- 절차 문제 기록: 스모크 비용 조건 문구와 판정 기록 불일치, 미커밋 코드와 code_version null, tgz_sha.json 이 스모크 번들 sha, README "미실행", 연결 끊김과 유휴 약 25분, selftest 2건 실패 수정 (본 번들은 수정 전), H020-b 대조 추가 시점. 018 의 S_12 공동 주지표는 정의 대상 없음 (선택지는 보고서 5.5절, 추천 없음).

@@ -1,0 +1,38 @@
+{
+ "exp002_single_ind_s0/hydra.yaml": {
+  "bytes": 2204,
+  "sha256": "168cd8e69bcd0aeaf221d1c82949519be2bf0e588cf483687c924379e4d2664d",
+  "copy_seconds": 0.76,
+  "MB_per_s": 0.0
+ },
+ "exp002_single_ind_s0/train_manifest.json": {
+  "bytes": 138707,
+  "sha256": "101baeb84c013617fe3a27d92ccb56801d2ec9650e1eb7ef86fddcf2d44a3e2a",
+  "copy_seconds": 0.8,
+  "MB_per_s": 0.17
+ },
+ "exp002_single_ind_s0/checkpoints/model_latest.pth": {
+  "bytes": 368657954,
+  "sha256": "31c7f08300504b947b19bc57263c219da01c05bfebeb62770242b04db8f37862",
+  "copy_seconds": 6.3,
+  "MB_per_s": 58.56
+ },
+ "exp002_multi_60_ind_160_s0/hydra.yaml": {
+  "bytes": 2216,
+  "sha256": "0776ae79c7f292a9023b960edc723bc5ae72fd0ce2b75c1f928b6f9c63892b8e",
+  "copy_seconds": 1.72,
+  "MB_per_s": 0.0
+ },
+ "exp002_multi_60_ind_160_s0/train_manifest.json": {
+  "bytes": 140547,
+  "sha256": "9a779fc3279f01f319f6b5abda30f49e30e00049f9bff43f5aa0ce3d36ff7d77",
+  "copy_seconds": 0.87,
+  "MB_per_s": 0.16
+ },
+ "exp002_multi_60_ind_160_s0/checkpoints/model_latest.pth": {
+  "bytes": 368657250,
+  "sha256": "a7a712dcd74ad5a3db052d350532ab7945f362f7404977f94a0eda5b9c77e008",
+  "copy_seconds": 13.47,
+  "MB_per_s": 27.36
+ }
+}

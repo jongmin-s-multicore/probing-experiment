@@ -1,0 +1,88 @@
+[2026-11-24 16:59:25] log file: /home/jaekyungkim/mylab/experiments/020_spatial_drift/logs/selftest_20261124-165925.log
+[2026-11-24 16:59:25] stage=selftest python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=lab07 pilot_config_flag=True smoke=False
+[2026-11-24 16:59:25] ok   config consistency (levels, conditions, seeds, approved criteria values)
+[2026-11-24 16:59:25] ok   approved thresholds are the user-confirmed literals
+[2026-11-24 16:59:25] ok   counted readouts: RD, judged RP (all9), RK; rp_ind is reported only
+[2026-11-24 16:59:25] ok   S = 1 for preserved size curve (also under a constant factor)
+[2026-11-24 16:59:25] ok   S = 0 for collapse to a constant
+[2026-11-24 16:59:25] ok   S = 0.5 for pred ~ real^0.5; batched shape (B,K,L)
+[2026-11-24 16:59:25] ok   zero / NaN predicted-area cells are excluded and counted; fewer than 3 levels -> NaN
+[2026-11-24 16:59:25] ok   size_curve: S_1 ~ 1, S_12 ~ 0.4 for a built-in collapse, bootstrap CI brackets the point
+[2026-11-24 16:59:25] ok   bootstrap resamples whole episodes within a level (all 12 frames together)
+[2026-11-24 16:59:25] ok   bootstrap SE equals the episode-level SE (clusters), not the frame-level one
+[2026-11-24 16:59:25] ok   level_means (NaN for an empty level)
+[2026-11-24 16:59:25] ok   monotone violation count
+[2026-11-24 16:59:25] ok   region partition covers all 196 patches exactly once (random maps, 3 ratios)
+[2026-11-24 16:59:25] ok   big cloth (8x8, ratio 4): ID boundary 4x4 -> R1=16, R2=48, R2'=0, R3=132
+[2026-11-24 16:59:25] ok   small cloth (2x2, ratio 0.25): ID boundary 4x4 -> R1=4, R2=0, R2'=12, R3=180
+[2026-11-24 16:59:25] ok   ID boundary at ratio 1 is the real mask; empty frame -> all R3
+[2026-11-24 16:59:25] ok   signed change: 0 when pred == real; negative in R2 for an erase; positive in R2' for a fill; empty region -> NaN
+[2026-11-24 16:59:25] ok   persistence baseline: positive signed change where the real cloth shrank
+[2026-11-24 16:59:25] ok   signed distance to the real edge (-1 inside edge, +1 outside neighbour), binning
+[2026-11-24 16:59:25] ok   erase / fill rates
+[2026-11-24 16:59:25] ok   C1 evaluator: passes for a faithful readout, fails for a tilted or flat one
+[2026-11-24 16:59:25] ok   C2 / C3 evaluators incl. not_evaluable when the known change is zero
+[2026-11-24 16:59:25] ok   PAV isotonic regression (monotone, mean-preserving, weighted)
+[2026-11-24 16:59:29] ok   RP fit on synthetic tokens: unit prototypes, monotone f-map, Youden J, held-out area within 5 %
+[2026-11-24 16:59:29] ok   RPSet.read equals the numpy score; area = 256 * sum f(s); fold-indexed parameter sets
+[2026-11-24 16:59:30] ok   RK bank sampling and kNN coverage: held-out area within 10 %
+[2026-11-24 16:59:30] ok   sample_bank draws without replacement and keeps token-coverage alignment
+[2026-11-24 16:59:30] ok   RD readout: decoder -> mask -> pixel area (injected functions, batching)
+[2026-11-24 16:59:30] ok   split disjointness: fold 0/1 source sets disjoint, evaluated episode never in its own source, ind source from the train part
+[2026-11-24 16:59:35] ok   fit_all on synthetic rows produces both fold parameter sets, the ind set and two banks
+[2026-11-24 16:59:35] ok   patch coverage sums to the pixel mask area exactly; fp16 storage is lossless
+[2026-11-24 16:59:35] SKIP cv2 HSV mask (002 rule) -> patch coverage consistent (skipped without cv2)
+[2026-11-24 16:59:35] ok   cache content assertions pass for the expected layout and reject a wrong dtype
+[2026-11-24 16:59:35] ok   C2 transplant: only R2 (erase) / R2' (fill) patches change, donors from other episodes of the same fold, known dA = 256 * sum(donor cov - own cov)
+[2026-11-24 16:59:35] ok   donors are other episodes of the same fold (never the item, never the other fold)
+[2026-11-24 16:59:35] ok   C2/C3: an ideal readout PASSES; blind, noise-counting and half-scale readouts FAIL
+[2026-11-24 16:59:35] ok   C3 with zero error leaves the tokens unchanged
+[2026-11-24 16:59:35] ok   analysis calibration_block: valid for ideal arrays, C1 fails at x1.3 bias, C2 fails for a broken readout
+[2026-11-24 16:59:35] ok   H020-a branches: met / not_met (drop, CI, one seed) / not_evaluable (valid < 2, seeds < 3, NaN), threshold inclusive
+[2026-11-24 16:59:35] ok   H020-b branches: met / not_met / not_evaluable (RP or RK invalid, seeds, NaN)
+[2026-11-24 16:59:35] ok   H020-c descriptive labels (converged / overshoot / compressed / no_compression / na)
+[2026-11-24 16:59:35] ok   outcome-table branch labels (B1..B5, no match)
+[2026-11-24 16:59:38] ok   analysis end to end (synthetic): drift world -> H020-a and H020-b criterion_met, preserved condition criterion_not_met
+[2026-11-24 16:59:38] ok   analysis: H020-c labels, (b) seed sd, region means with the built-in effect, interpretation null
+[2026-11-24 16:59:42] ok   fewer than 2 valid readouts -> H020-a (and H020-b) not_evaluable, branch B5
+[2026-11-24 16:59:45] ok   RD failing C3 while RP/RK drop: validity excludes RD, branch B3 is matched
+[2026-11-24 16:59:48] ok   RD drops, RP/RK do not: H020-a criterion_not_met over all valid readouts, branch B2 matched
+[2026-11-24 16:59:55] ok   pilot: true (or smoke) blocks verdicts_main; labels only under pilot_verdicts
+[2026-11-24 16:59:59] ok   incomplete evaluation set (6 < 100 episodes per level) forces not_evaluable
+[2026-11-24 16:59:59] ok   persistence and noise baselines are produced for the patch readouts; RD noise is marked not computed
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: Pro(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: Pro(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-24 17:00:00] toy extracted 4/12 (1s)
+[2026-11-24 17:00:01] toy extracted 8/12 (2s)
+[2026-11-24 17:00:02] toy extracted 12/12 (3s)
+[2026-11-24 17:00:02] ok   toy extraction: shapes, on-the-fly readouts, open-loop = manual rollout, tf1 first frame = first rollout step, noise norm matched, calibration arrays
+[2026-11-24 17:00:03] ok   verify_inputs: cached tokens reproduce from frames and build_z == model.encode; a corrupted cache is rejected
+[2026-11-24 17:00:03] ok   action normalisation/grouping: (E,13,30), last row zeros, first group = 5 normalised raw actions
+[2026-11-24 17:00:03] mini tokens_dino: 21 episodes
+[2026-11-24 17:00:03] mini frames_u8: 21 episodes
+[2026-11-24 17:00:03] ok   mini cache by range reads: selected rows are bit-identical to the source rows (offset arithmetic via the npy header)
+/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-11-24 17:00:03] exp002_single_ind_s0: n_train_episodes 3 mean [-0.07930000126361847, 0.10209999978542328, -0.08709999918937683, -0.18459999561309814, 0.08150000125169754, 0.014600000344216824]
+[2026-11-24 17:00:03] exp002_single_ind_s1: n_train_episodes 3 mean [-0.07930000126361847, 0.10209999978542328, -0.08709999918937683, -0.18459999561309814, 0.08150000125169754, 0.014600000344216824]
+[2026-11-24 17:00:03] exp002_single_ind_s2: n_train_episodes 3 mean [-0.07930000126361847, 0.10209999978542328, -0.08709999918937683, -0.18459999561309814, 0.08150000125169754, 0.014600000344216824]
+[2026-11-24 17:00:03] exp002_multi_60_ind_160_s0: n_train_episodes 9 mean [-0.07930000126361847, 0.10209999978542328, -0.08709999918937683, -0.18459999561309814, 0.08150000125169754, 0.014600000344216824]
+[2026-11-24 17:00:03] exp002_multi_60_ind_160_s1: n_train_episodes 9 mean [-0.07930000126361847, 0.10209999978542328, -0.08709999918937683, -0.18459999561309814, 0.08150000125169754, 0.014600000344216824]
+[2026-11-24 17:00:03] exp002_multi_60_ind_160_s2: n_train_episodes 9 mean [-0.07930000126361847, 0.10209999978542328, -0.08709999918937683, -0.18459999561309814, 0.08150000125169754, 0.014600000344216824]
+[2026-11-24 17:00:03] ok   action statistics of the six runs from their training manifests (mean, unbiased std + 1e-6)
+[2026-11-24 17:00:03] ok   preflight (exit 4) reports a missing cache and the unapproved main extraction
+[2026-11-24 17:00:03] ok   attempts: the fourth consecutive failure is refused (max 3)
+[2026-11-24 17:00:03] selftest: passed=56 failed=0 skipped=1
+[2026-11-24 17:00:03]   SKIPPED cv2 HSV mask (002 rule) -> patch coverage consistent (skipped without cv2)

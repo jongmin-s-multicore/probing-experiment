@@ -1,0 +1,17 @@
+[2026-11-24 09:30:30] log file: /content/mylab/experiments/020_spatial_drift/logs/check_20261124-093030.log
+[2026-11-24 09:30:30] stage=check python=/content/venv020/bin/python conda_env=None pilot_config_flag=True smoke=False
+[2026-11-24 09:30:30] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv020/bin/python). Continuing.
+[2026-11-24 09:30:30] OK   levels equal the 002 config 
+[2026-11-24 09:30:30] OK   conditions are 002 (a) single_ind and (b) multi_60_ind_160 
+[2026-11-24 09:30:30] OK   seeds 0,1,2 and horizon 12 
+[2026-11-24 09:30:30] OK   approved criteria unchanged (0.2, [0.9,1.1], [0.8,1.2], 0.1, 2) 
+[2026-11-24 09:30:30] OK   pilot flag is bool and seed set 
+[2026-11-24 09:30:30] OK   judged RP version in {all9, ind} 
+[2026-11-24 09:30:30] OK   folds n == 2 
+[2026-11-24 09:30:30] OK   primary mode is in modes.all 
+[2026-11-24 09:30:30] OK   002 num_hist 1, frameskip 5 
+[2026-11-24 09:30:30] OK   calibration ks within 1..12 
+[2026-11-24 09:30:30] OK   approved gpu_main_extract is false until a human sets it 
+[2026-11-24 09:30:30] code assumptions (read from /content/dinowm/acwm_phys_src): {"vit_attention_mask_hardcoded_cuda": true, "rollout_replaces_only_actions": true, "has_decoder_attribute": true, "decoder_called_as_tuple": true}
+[2026-11-24 09:30:30] cache facts: {'n_rows': 52, 'n_test': 36, 'n_train': 16, 'levels_test': ['a026', 'a040', 'a060', 'a080', 'a125', 'a160', 'a200', 'a248', 'ind'], 'levels_train': ['ind']}
+[2026-11-24 09:30:30] action_stats.json present: True

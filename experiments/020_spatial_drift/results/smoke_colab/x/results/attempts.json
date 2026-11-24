@@ -1,0 +1,7 @@
+{
+  "stage:mkmini_local": 0,
+  "stage:prep:smoke": 0,
+  "stage:extract:smoke": 0,
+  "stage:analyze:smoke": 0,
+  "stage:smoke_report:smoke": 0
+}

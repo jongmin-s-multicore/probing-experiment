@@ -1,0 +1,16 @@
+[2026-11-24 17:01:50] log file: /home/jaekyungkim/mylab/experiments/020_spatial_drift/logs/check_20261124-170150.log
+[2026-11-24 17:01:50] stage=check python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=lab07 pilot_config_flag=True smoke=False
+[2026-11-24 17:01:50] OK   levels equal the 002 config 
+[2026-11-24 17:01:50] OK   conditions are 002 (a) single_ind and (b) multi_60_ind_160 
+[2026-11-24 17:01:50] OK   seeds 0,1,2 and horizon 12 
+[2026-11-24 17:01:50] OK   approved criteria unchanged (0.2, [0.9,1.1], [0.8,1.2], 0.1, 2) 
+[2026-11-24 17:01:50] OK   pilot flag is bool and seed set 
+[2026-11-24 17:01:50] OK   judged RP version in {all9, ind} 
+[2026-11-24 17:01:50] OK   folds n == 2 
+[2026-11-24 17:01:50] OK   primary mode is in modes.all 
+[2026-11-24 17:01:50] OK   002 num_hist 1, frameskip 5 
+[2026-11-24 17:01:50] OK   calibration ks within 1..12 
+[2026-11-24 17:01:50] OK   approved gpu_main_extract is false until a human sets it 
+[2026-11-24 17:01:50] code assumptions (read from /home/jaekyungkim/acwm_phys_src): {"vit_attention_mask_hardcoded_cuda": true, "rollout_replaces_only_actions": true, "has_decoder_attribute": true, "decoder_called_as_tuple": true}
+[2026-11-24 17:01:50] INFO cache not present locally (/home/jaekyungkim/dinowm/exp002_cache/q1_tokens): cache assertions are run by `prep` on the machine that has it
+[2026-11-24 17:01:50] action_stats.json present: False

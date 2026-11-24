@@ -1,0 +1,58 @@
+{
+  "E": 4,
+  "seconds_main_loop": 1.3126986026763916,
+  "seconds_calibration": 0.29436802864074707,
+  "timers": {
+    "real_readouts": 0.2734081745147705,
+    "rollout": 0.259296178817749,
+    "readouts_ol_feedback": 0.2568848133087158,
+    "readouts_ol_reset": 0.2514071464538574,
+    "readouts_tf1": 0.25048208236694336,
+    "readouts_noise": 0.011738777160644531,
+    "cal_errors": 0.09514498710632324,
+    "cal_build": 0.03787589073181152,
+    "cal_readouts": 0.16056299209594727
+  },
+  "verify_inputs": {
+    "encode_vs_cache_relative_error": 0.0008261644397862256,
+    "build_z_vs_encode_max_abs_other_channels": 0.0
+  },
+  "calibration": {
+    "n_items": 8,
+    "n_err_episodes": 4,
+    "error_mode": "ol_feedback",
+    "n_replaced_total": 49,
+    "n_region_total": 52
+  },
+  "readouts": [
+    "rd",
+    "rp_all9",
+    "rp_ind",
+    "rk"
+  ],
+  "modes": [
+    "ol_feedback",
+    "ol_reset",
+    "tf1",
+    "noise"
+  ],
+  "seconds_per_episode_main": 0.3281746506690979,
+  "peak_vram_gb": 2.511761408,
+  "run": "exp002_multi_60_ind_160_s0",
+  "condition": "multi_60_ind_160",
+  "seed": 0,
+  "epoch_loaded": 15,
+  "encoder_fingerprint": "6b2c03b98eae87ce78fa207657769ed26c14c1d4be15006db8f46387e21c11bf",
+  "seconds_load_model": 0.9954335689544678,
+  "smoke": true,
+  "seconds_total": 2.7253637313842773,
+  "action_stats_n_train_episodes": 900,
+  "config_sha256": "abdecf6b2591ba38efde2df9eab9daaaa20070320e2ad5ab5eb5d5fb440b620b",
+  "torch": "2.0.1+cu117",
+  "gpu": "NVIDIA L4",
+  "code_version": {
+    "git_head": null,
+    "git_status_dirty": null
+  },
+  "npz_bytes": 314807
+}

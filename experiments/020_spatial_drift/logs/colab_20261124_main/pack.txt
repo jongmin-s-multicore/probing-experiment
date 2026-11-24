@@ -1,0 +1,12 @@
+
+[colab] A new version of Colab CLI is available: 0.8.0 (current: 0.7.5)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+$ tar --exclude="*.pth" --exclude="tokens_dino.npy" --exclude="frames_u8.npy" -czf /content/out020_main.tgz -C /content/mylab/experiments/020_spatial_drift results/main results/attempts.json logs results.json -C /content timing_main.jsonl drive_copy_manifest_main.json -C /content/cache020_main main/prep_meta.json main/cov.npy -C /content timing_cli.jsonl -C /content tgz_sha.json -C /content drive_copy_manifest.json
+$ ls -l /content/out020_main.tgz; du -sh /content/mylab/experiments/020_spatial_drift/results/main
+-rw-r--r-- 1 root root 402539870 Nov 24 10:43 /content/out020_main.tgz
+383M	/content/mylab/experiments/020_spatial_drift/results/main
+An exception has occurred, use %tb to see the full traceback.
+[0;31mSystemExit[0m[0;31m:[0m 0
+

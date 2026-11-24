@@ -1,0 +1,80 @@
+
+[colab] A new version of Colab CLI is available: 0.8.0 (current: 0.7.5)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+$ /content/venv020/bin/python -u run.py prep --smoke
+[2026-11-24 09:31:27] log file: /content/mylab/experiments/020_spatial_drift/logs/prep_smoke_20261124-093127.log
+[2026-11-24 09:31:27] stage=prep python=/content/venv020/bin/python conda_env=None pilot_config_flag=True smoke=True
+[2026-11-24 09:31:27] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv020/bin/python). Continuing.
+[2026-11-24 09:31:27] cache facts: {'n_rows': 52, 'n_test': 36, 'n_train': 16, 'levels_test': ['a026', 'a040', 'a060', 'a080', 'a125', 'a160', 'a200', 'a248', 'ind'], 'levels_train': ['ind']}
+[2026-11-24 09:31:27] coverage vs mask_feat area: max abs diff 0.0000 px, mean 0.000000
+[2026-11-24 09:31:29] fit done: {"source_sets": {"all9_f0": 18, "all9_f1": 18, "ind_train": 16}, "rp": {"all9": [{"tau": 0.04999999999999982, "n_fg_patches": 1273, "n_bg_patches": 41240, "youden_j": 0.9409510716112154, "n_patches": 45864}, {"tau": 0.06999999999999984, "n_fg_patches": 1512, "n_bg_patches": 40990, "youden_j": 0.9379386271900123, "n_patches": 45864}], "ind": [{"tau": 0.08999999999999986, "n_fg_patches": 862, "n_bg_patches": 37061, "youden_j": 0.9463883196721311, "n_patches": 40768}]}, "rk": {"fold0": {"bank_patches": 20000, "mean_cov": 0.05304648354649544, "frac_cov_ge_half": 0.0515}, "fold1": {"bank_patches": 
+[2026-11-24 09:31:29] prep done: /content/cache020/smoke (cov 1s, fit 1s)
+>>> {'stage': 'prep', 'args': ['--smoke'], 'rc': 0, 'seconds': 3.8, 'utc': '2026-11-24 09:31:29'}
+$ /content/venv020/bin/python -u run.py extract --smoke
+[2026-11-24 09:31:31] log file: /content/mylab/experiments/020_spatial_drift/logs/extract_smoke_20261124-093131.log
+[2026-11-24 09:31:31] stage=extract python=/content/venv020/bin/python conda_env=None pilot_config_flag=True smoke=True
+[2026-11-24 09:31:31] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv020/bin/python). Continuing.
+[2026-11-24 09:31:31] evaluation episodes: 4 (smoke)
+Downloading: "https://github.com/facebookresearch/dinov2/zipball/85a24602099d397264d5b30461ad7f3bfd726ca1" to /root/.cache/torch/hub/85a24602099d397264d5b30461ad7f3bfd726ca1.zip
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+Downloading: "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth" to /root/.cache/torch/hub/checkpoints/dinov2_vits14_pretrain.pth
+
+  0%|          | 0.00/84.2M [00:00<?, ?B/s]
+ 44%|####4     | 37.4M/84.2M [00:00<00:00, 392MB/s]
+ 94%|#########4| 79.4M/84.2M [00:00<00:00, 421MB/s]
+100%|##########| 84.2M/84.2M [00:00<00:00, 419MB/s]
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv020/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-24 09:31:37] exp002_single_ind_s0 extracted 4/4 (1s)
+[2026-11-24 09:31:37] exp002_single_ind_s0 saved /content/mylab/experiments/020_spatial_drift/results/smoke/extract/exp002_single_ind_s0.npz (0.3 MB), main loop 1.3s (0.33s/episode), calibration 0.3s, peak VRAM 2.292291584 GB
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv020/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-24 09:31:40] exp002_multi_60_ind_160_s0 extracted 4/4 (1s)
+[2026-11-24 09:31:40] exp002_multi_60_ind_160_s0 saved /content/mylab/experiments/020_spatial_drift/results/smoke/extract/exp002_multi_60_ind_160_s0.npz (0.3 MB), main loop 1.3s (0.33s/episode), calibration 0.3s, peak VRAM 2.511761408 GB
+>>> {'stage': 'extract', 'args': ['--smoke'], 'rc': 0, 'seconds': 11.9, 'utc': '2026-11-24 09:31:41'}
+$ /content/venv020/bin/python -u run.py analyze --smoke
+[2026-11-24 09:31:42] log file: /content/mylab/experiments/020_spatial_drift/logs/analyze_smoke_20261124-093142.log
+[2026-11-24 09:31:42] stage=analyze python=/content/venv020/bin/python conda_env=None pilot_config_flag=True smoke=True
+[2026-11-24 09:31:42] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv020/bin/python). Continuing.
+[2026-11-24 09:31:43] analyze multi_60_ind_160 s0
+[2026-11-24 09:31:43] analyze single_ind s0
+[2026-11-24 09:31:44] results written: /content/mylab/experiments/020_spatial_drift/results_smoke.json
+>>> {'stage': 'analyze', 'args': ['--smoke'], 'rc': 0, 'seconds': 3.2, 'utc': '2026-11-24 09:31:44'}
+$ /content/venv020/bin/python -u run.py smoke_report --smoke
+[2026-11-24 09:31:46] log file: /content/mylab/experiments/020_spatial_drift/logs/smoke_report_smoke_20261124-093146.log
+[2026-11-24 09:31:46] stage=smoke_report python=/content/venv020/bin/python conda_env=None pilot_config_flag=True smoke=True
+[2026-11-24 09:31:46] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv020/bin/python). Continuing.
+[2026-11-24 09:31:46] cost estimate: {"measured_on_smoke_episodes": [4, 4], "estimated_total_seconds_for_6_models": 1833.3978352546692, "estimated_total_hours_for_6_models": 0.5092771764596303, "prep": {"seconds_cov_smoke": 0.5451157093048096, "seconds_fit_smoke": 1.3199195861816406, "n_rows_smoke": 52, "estimated_full_seconds_cov": 18.86938993747418, "note": "fit time scales with source patches (smoke 36 test + 16 ind rows, bank 20000; full 900 + 300 rows, bank 100000 x 2 folds): not extrapolated"}, "storage_estimate_gb_all_models": 0.42444945, "assumptions": ["linear scaling of the main loop in the number of episodes (smoke batch is smaller than extract.batch_episodes, so per-episode time may be over- or under-estimated)", "calibration scales with the item count and the number of ind error episodes", "model loading time included once per model", "the analysis stage (CPU) is not included and was not measured on the full se
+>>> {'stage': 'smoke_report', 'args': ['--smoke'], 'rc': 0, 'seconds': 1.9, 'utc': '2026-11-24 09:31:46'}

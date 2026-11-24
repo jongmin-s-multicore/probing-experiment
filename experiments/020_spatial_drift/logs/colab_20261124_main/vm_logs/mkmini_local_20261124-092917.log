@@ -1,0 +1,7 @@
+[2026-11-24 09:29:17] log file: /content/mylab/experiments/020_spatial_drift/logs/mkmini_local_20261124-092917.log
+[2026-11-24 09:29:17] stage=mkmini_local python=/content/venv020/bin/python conda_env=None pilot_config_flag=True smoke=False
+[2026-11-24 09:29:20] mini mask_feat: 52 rows in 10 reads
+[2026-11-24 09:29:30] mini actions_raw: 52 rows in 10 reads
+[2026-11-24 09:29:45] mini tokens_dino: 52 rows in 10 reads
+[2026-11-24 09:29:59] mini frames_u8: 52 rows in 10 reads
+[2026-11-24 09:30:00] mini cache with 52 rows written to /content/cache002/q1_tokens

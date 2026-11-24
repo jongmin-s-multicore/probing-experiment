@@ -1,0 +1,27 @@
+{"stage": "copy_from_drive", "file": "/content/cache002_full/q1_tokens/tokens_dino.npy", "bytes": 3522355328, "seconds": 53.98, "utc": "2026-11-24 09:36:43"}
+{"stage": "copy_from_drive", "file": "/content/cache002_full/q1_tokens/frames_u8.npy", "bytes": 3522355328, "seconds": 44.11, "utc": "2026-11-24 09:37:37"}
+{"stage": "copy_from_drive", "file": "/content/cache002_full/q1_tokens/mask_feat.npy", "bytes": 280928, "seconds": 0.0, "utc": "2026-11-24 09:37:37"}
+{"stage": "copy_from_drive", "file": "/content/cache002_full/q1_tokens/actions_raw.npy", "bytes": 2592128, "seconds": 1.05, "utc": "2026-11-24 09:37:38"}
+{"stage": "copy_from_drive", "file": "/content/cache002_full/q1_tokens/episodes.json", "bytes": 483272, "seconds": 0.0, "utc": "2026-11-24 09:37:38"}
+{"stage": "copy_from_drive", "file": "/content/cache002_full/q1_tokens/meta.json", "bytes": 398, "seconds": 0.0, "utc": "2026-11-24 09:37:38"}
+{"stage": "copy_from_drive", "file": "/content/cache002_full/q1_tokens/DONE", "bytes": 3, "seconds": 0.61, "utc": "2026-11-24 09:37:39"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_single_ind_s1/hydra.yaml", "bytes": 2204, "seconds": 0.9, "utc": "2026-11-24 09:37:40"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_single_ind_s1/train_manifest.json", "bytes": 138707, "seconds": 0.79, "utc": "2026-11-24 09:37:41"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_single_ind_s1/checkpoints/model_latest.pth", "bytes": 368657954, "seconds": 14.05, "utc": "2026-11-24 09:37:56"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_single_ind_s2/hydra.yaml", "bytes": 2204, "seconds": 0.68, "utc": "2026-11-24 09:37:56"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_single_ind_s2/train_manifest.json", "bytes": 138707, "seconds": 0.81, "utc": "2026-11-24 09:37:57"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_single_ind_s2/checkpoints/model_latest.pth", "bytes": 368657954, "seconds": 4.89, "utc": "2026-11-24 09:38:03"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s1/hydra.yaml", "bytes": 2216, "seconds": 1.48, "utc": "2026-11-24 09:38:05"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s1/train_manifest.json", "bytes": 140547, "seconds": 0.8, "utc": "2026-11-24 09:38:05"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s1/checkpoints/model_latest.pth", "bytes": 368657250, "seconds": 5.33, "utc": "2026-11-24 09:38:12"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s2/hydra.yaml", "bytes": 2216, "seconds": 0.65, "utc": "2026-11-24 09:38:13"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s2/train_manifest.json", "bytes": 140547, "seconds": 0.6, "utc": "2026-11-24 09:38:13"}
+{"stage": "copy_from_drive", "file": "/content/dinowm/train_runs/outputs/exp002_multi_60_ind_160_s2/checkpoints/model_latest.pth", "bytes": 368657954, "seconds": 6.15, "utc": "2026-11-24 09:38:20"}
+{"stage": "prep", "args": [], "rc": 0, "seconds": 48.8, "utc": "2026-11-24 09:39:22"}
+{"stage": "extract", "args": ["--runs", "single_ind:0"], "rc": 0, "seconds": 369.8, "utc": "2026-11-24 09:45:33"}
+{"stage": "extract", "args": ["--runs", "single_ind:1"], "rc": 0, "seconds": 366.0, "utc": "2026-11-24 09:51:42"}
+{"stage": "extract", "args": ["--runs", "single_ind:2"], "rc": 0, "seconds": 366.2, "utc": "2026-11-24 09:57:56"}
+{"stage": "extract", "args": ["--runs", "multi_60_ind_160:0"], "rc": 0, "seconds": 365.1, "utc": "2026-11-24 10:29:17"}
+{"stage": "extract", "args": ["--runs", "multi_60_ind_160:1"], "rc": 0, "seconds": 366.3, "utc": "2026-11-24 10:35:37"}
+{"stage": "extract", "args": ["--runs", "multi_60_ind_160:2"], "rc": 0, "seconds": 366.2, "utc": "2026-11-24 10:41:57"}
+{"stage": "analyze", "args": [], "rc": 0, "seconds": 73.0, "utc": "2026-11-24 10:43:26"}

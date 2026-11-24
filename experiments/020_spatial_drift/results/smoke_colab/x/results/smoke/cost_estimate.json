@@ -1,0 +1,84 @@
+{
+  "measured_on_smoke_episodes": [
+    4,
+    4
+  ],
+  "per_model": [
+    {
+      "run": "exp002_multi_60_ind_160_s0",
+      "episodes": 4,
+      "seconds_per_episode_main_loop": 0.3281746506690979,
+      "timers_seconds": {
+        "real_readouts": 0.2734081745147705,
+        "rollout": 0.259296178817749,
+        "readouts_ol_feedback": 0.2568848133087158,
+        "readouts_ol_reset": 0.2514071464538574,
+        "readouts_tf1": 0.25048208236694336,
+        "readouts_noise": 0.011738777160644531,
+        "cal_errors": 0.09514498710632324,
+        "cal_build": 0.03787589073181152,
+        "cal_readouts": 0.16056299209594727
+      },
+      "seconds_load_model": 0.9954335689544678,
+      "estimated_full_seconds_for_this_model": 301.68602228164673,
+      "estimated_components": {
+        "main_loop": 295.3571856021881,
+        "cal_error_rollouts": 0.5708699226379395,
+        "cal_build_and_readouts": 4.762533187866211
+      },
+      "peak_vram_gb": 2.511761408,
+      "npz_bytes": 314807,
+      "estimated_full_npz_gb": 0.070831575,
+      "gpu": "NVIDIA L4"
+    },
+    {
+      "run": "exp002_single_ind_s0",
+      "episodes": 4,
+      "seconds_per_episode_main_loop": 0.3340863585472107,
+      "timers_seconds": {
+        "real_readouts": 0.3003711700439453,
+        "rollout": 0.25760912895202637,
+        "readouts_ol_feedback": 0.25558924674987793,
+        "readouts_ol_reset": 0.24959707260131836,
+        "readouts_tf1": 0.25041627883911133,
+        "readouts_noise": 0.01165914535522461,
+        "cal_errors": 0.0959010124206543,
+        "cal_build": 0.03791356086730957,
+        "cal_readouts": 0.16332149505615234
+      },
+      "seconds_load_model": 3.3638193607330322,
+      "estimated_full_seconds_for_this_model": 309.44658946990967,
+      "estimated_components": {
+        "main_loop": 300.6777226924896,
+        "cal_error_rollouts": 0.5754060745239258,
+        "cal_build_and_readouts": 4.829641342163086
+      },
+      "peak_vram_gb": 2.292291584,
+      "npz_bytes": 314007,
+      "estimated_full_npz_gb": 0.070651575,
+      "gpu": "NVIDIA L4"
+    }
+  ],
+  "estimated_total_seconds_for_6_models": 1833.3978352546692,
+  "estimated_total_hours_for_6_models": 0.5092771764596303,
+  "prep": {
+    "seconds_cov_smoke": 0.5451157093048096,
+    "seconds_fit_smoke": 1.3199195861816406,
+    "n_rows_smoke": 52,
+    "estimated_full_seconds_cov": 18.86938993747418,
+    "note": "fit time scales with source patches (smoke 36 test + 16 ind rows, bank 20000; full 900 + 300 rows, bank 100000 x 2 folds): not extrapolated"
+  },
+  "storage_estimate_gb_all_models": 0.42444945,
+  "assumptions": [
+    "linear scaling of the main loop in the number of episodes (smoke batch is smaller than extract.batch_episodes, so per-episode time may be over- or under-estimated)",
+    "calibration scales with the item count and the number of ind error episodes",
+    "model loading time included once per model",
+    "the analysis stage (CPU) is not included and was not measured on the full set"
+  ],
+  "not_measured": [
+    "throughput at batch_episodes=8",
+    "full-scale RK bank (100000 patches x 2 folds) timing",
+    "GPU memory at the full bank size",
+    "download/upload time"
+  ]
+}

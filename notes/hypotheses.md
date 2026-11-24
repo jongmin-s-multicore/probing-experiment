@@ -572,3 +572,60 @@
 - 공통: 평가 에피소드는 기존 test 100 (크기 9종) 을 쓴다. 문턱·창 정의는 표현을 열기 전 0단계(mask 특징만의 R² 표) 직후 고정. 결과에 `pilot: true`, `git_status_dirty: true` 가 남지 않게 한다. "보고만" 기준선(random-init 등)이 판정값 이상이면 "검출" 문구를 쓰지 않는다.
 - Confirmation record (2026-11-18, user decision in chat; no 016 results seen): 후보 S1+S2 를 한 실험으로 묶음, 문턱 0.03 (둘 다), S1 주 평가 leave-one-level-out (보조 에피소드 묶음 CV), 기존 test 100 사용. GPU: seed 1, 2 의 (b) predictor `pred_out6` 특징 추출(소량 GPU 추론, 005 feat 실측 약 137 s/체크포인트) 승인. 코드 작성 승인. 그 외 세부값은 experimenter 제안 + CHANGES.md 에 "확인 필요" 표시.
 - Implementation-choice record (2026-11-18, user decision in chat; no 016 results seen): experiments/016_size_static_history/CHANGES.md 의 확인 필요 항목 전부 제안대로 승인 (특히 ŝ_z 절편 제외, LOLO 판독기 = test 9종 중 보류 1종 제외 8종, "보고만" 기준선 규칙 정의). config `pilot: false` 로 변경(본 실행). 실행: Claude 가 colab CLI 로 Colab L4 에서 export_meta / extract 실행, 이후 CPU 분석은 로컬.
+
+## 후보 N: anchor + 스프링 길이 보존 (anchor_spring, 실험 017 예정) (미확정, 사람 승인 대기)
+- 작성: 메인 세션, 2026-11-18. 원문 명세: [notes/specs/exp7_anchor_spring_spec.md](specs/exp7_anchor_spring_spec.md). 저장소에 맞춘 설계와 수정 제안: [notes/specs/anchor_spring_design.md](specs/anchor_spring_design.md). 코드, 폴더, GPU 사용 없음.
+- 배경: 002 조건 (b) 의 rollout 마지막 시점 읽힌 크기 R² 하락 0.291/0.295/0.321 (reports/002 1절). 004 의 깊이 축 "소실 없음" 은 시간 축 하락과 다른 질문이라 명세 8절 분기를 그대로 적용하지 않는 것을 제안 (설계 문서 3절).
+- 가설 (제안값, 설계 문서 5절): H017-a 보존 (M3 대 M0, extrap, t+8 R² 하락 차 ≥ 0.05, 3/3 seed, random-init+anchor 대조 문턱 미달), H017-b 위치 (M2 > M2-rand), H017-c 추적 대 면적 (M3 > M3-remask), H017-d 거리 보존 (M3 대 M2, 디코딩 면적 기울기 1 쪽으로 ≥ 0.1), H017-e 비용 (다음 z MSE 상대 +5% 이내). 주지표는 exp1_probe 전이 R² 와 새 probe R² 를 함께 요구, drift 는 디코딩 면적 기반 (설계 문서 4절 A, B).
+- 문턱은 Stage 2 파일럿의 seed 간 sd 를 본 뒤, 본 실행 결과를 보기 전에 고정한다. 바꾸면 값과 이유를 여기에 먼저 적는다.
+- 승인 필요: 가설 확정, §8 분기 선택, Stage 0 경로, 설계 문서 4절 수정안, Stage 2/3 GPU 실행.
+- 확정 기록 (2026-11-18, 사용자 "approve"; 017 결과 없음): 후보 N 확정. 분기 = 기본 시나리오(M3 주 제안, 근거 002 rollout 시간 축 하락). Stage 0 경로 = P3-match 시도 후 실패하면 P0 파일럿. 설계 문서 4절 A~J 전부 채택(주지표 이중화, 디코딩 면적 기반 drift, 같은 seed 짝 판정 + random-init+anchor 대조, M2-nosup 추가, M3-remask 스칼라 l 정의, mask+anchor 껍질 baseline, M3-θ/계획 평가 제외, seed 0/1/2, M0 재학습). 문턱 0.05 / 0.1 / +5% 는 잠정값, Stage 2 파일럿의 seed 간 sd 를 본 뒤 본 실행 결과 전에 고정. 승인 범위: 코드 작성, Stage 0 (CPU). Stage 1 이후 GPU 실행은 실측 비용 보고 후 별도 승인.
+- config 결정 (2026-11-18, 사용자; 017 결과 없음): 생성기 없음 → Stage 0 은 바로 P0 (CoTracker 2D 의사 정답), 3D 스프링·P3 경로 없음. 2D 스프링 = 전 구간 상한 hinge + 평평한 초기 프레임 양방향. M1 가중 w_c=2, w_b=4, 배경 1. 데이터 002 와 같은 Drive, Colab L4.
+- GPU 승인 (2026-11-18, 사용자 "approve"; 017 결과는 Stage 0 P0 기록만 봄): Colab L4 에서 (A) tracks 스모크 4 에피소드 (B) stage1 스모크 7변형 x 5 step x 3 에피소드 만 승인. 전체 tracks, 파일럿, 본 실행은 미승인. Stage 0 에서 드러난 의사 정답 문제(가시 비율, 순환 오차, 간선 신축, 1-step 학습) 에 대한 설계 변경은 결정 대기.
+
+### 018 Size oracle conditioning (설계 문서 후보 S3; 이 파일의 "후보 S4. oracle 크기 조건화" 와 같은 것) (가설 사용자 확정 2026-11-18; 018 결과 없음)
+- 설계: [notes/specs/size_explicit_design.md](specs/size_explicit_design.md) "후보 S3. oracle 크기 조건화". 실험 폴더 experiments/018_size_oracle_cond.
+- 배경: 015 (판정 `criterion_met` 이나 random-init 도 같은 규칙 통과, 사용 여부 판별 불가), 016 (S1 D_S1 0.00808 < 0.03, S2 D_S2 -0.0322, 둘 다 criterion_not_met; 크기 정보는 대부분 인코더/면적에서 옴). 질문 "predictor 가 인코더의 크기 정보를 활용하지 못하는가" 를 직접 묻는 실험.
+- H018: a060+ind+a160 로 학습할 때, 참 크기 c = log(명목 면적비)(ind = 0, 고정 변환) 를 proprio 슬롯으로 받는 arm O 는 조건 없는 arm N(같은 코드, 상수 조건, 새로 학습) 보다 k=12 open-loop 의 persistence 정규화 latent 오차 E12 = 평균_에피소드 [‖ẑ_12 − z_12‖² / ‖z_0 − z_12‖²] (visual 384차원) 가 작다. 판정량 ΔE12 = E12(O) − E12(N), 크기 9종 같은 가중.
+- 성공 기준 (설계 문서 제안값 그대로 확정): ΔE12 ≤ −max(0.05 × E12(N), 3 × sd_N) 이고 학습 seed 5개 모두에서 O 가 N 의 seed 범위 밖(아래), 그리고 시험 시점에 O 의 조건을 에피소드 간 섞으면 E12 가 N 수준 이상으로 나빠진다. sd_N 은 0단계 (g) 에서 기존 002 (b) 체크포인트로 잰 값(추론만)이며 본 학습 결과를 보기 전에 고정해 여기에 적는다.
+- 반증: ΔE12 가 문턱 미달. 0단계 통과 + 섞기에도 E12 불변이면 "조건이 무시됨", 섞기에 반응하면 "조건은 읽히지만 open-loop 오차 이득 없음" 으로 나눠 적는다.
+- 대조: N, O + 시험 시점 섞은 조건, O + 학습 평균 고정 조건, persistence(분모), random-init predictor + 조건 입력. 평가 층 학습(a060, ind, a160) / 보간(a080, a125) / 외삽(a026, a040, a200, a248) 은 기술용.
+- Confirmation record (2026-11-18, user decision in chat; no 018 results seen): 가설·성공 기준 승인(설계 문서 제안값), 학습 seed 5개 (N, O × 5 = 10 run), 학습 데이터 900 에피소드 (002 와 같음), GPU 승인. 순서: 0단계 점검 (CPU assert + 1 epoch smoke + sd_N 측정) → 실측 비용과 sd_N 보고 → 본 학습. 그 외 세부값은 experimenter 제안 + CHANGES.md 에 "확인 필요" 표시.
+
+## 후보 O: 특징 공간 반사실 잔차 보정 (feature_cf, 실험 019 예정) (미확정, 사람 승인 대기)
+- 작성: 메인 세션, 2026-11-24. 원문 명세: [notes/specs/exp019_feature_cf_spec.md](specs/exp019_feature_cf_spec.md). 저장소에 맞춘 설계와 수정 제안: [notes/specs/feature_cf_design.md](specs/feature_cf_design.md). 실험 폴더 experiments/019_feature_cf (템플릿, 코드 없음).
+- 배경: cloth_sim 에는 시뮬레이터가 없어 반사실 분기가 불가(015 항목). thread0 의 Wall (결정론, 상태 2D, 공개 체크포인트, num_hist 1) 을 첫 환경으로 제안.
+- 사전 검토 [유도]: predictor 가 ε=0 동역학에 완전하면 ρ_feat = E‖D(a')−D(a)‖²/E‖D(a')‖², D(a) = f(o*(a,ε)) − f(o*(a,0)). 잔차가 겹치지 않는 패치에 놓이면 2. ρ_phys = 0 이어도 성립할 수 있다.
+- H019-0 (관문, 모델 없음): 자유 구간, 패치 토큰에서 ρ_feat^oracle 의 95% CI 상한 < 1. 반증 = CI 하한 ≥ 1.
+- H019-a: 공개 predictor 에서 ρ_feat ≤ 0.8 (제안값), CI 상한 < 1, 3/3 환경 시드 같은 방향, shuffle(같은 앵커·같은 a·다른 ε) 과 ε=0 잔차 대조보다 낮음.
+- H019-b: multi-step 재계획의 짝지은 최종 목표 거리 차(보정 − 무보정)가 persistent 에서 CI < 0, fresh 에서 CI > 0.
+- H019-c: 접촉 구간과 승산 λ=1 의 ρ_feat 가 자유/λ=0 보다 큼 (차의 CI > 0). H019-0 이 반증이면 상호작용으로 해석하지 않는다.
+- 공통: visual 채널만, 앵커 단위 군집 부트스트랩, 환경 시드 0/1/2, 공개 체크포인트 1개라 학습 seed 변동은 측정 불가. 문턱은 0단계 결과를 보기 전에 고정한다.
+- 승인 필요: 가설 확정, 환경 선택, 설계 문서 4절 A~L, 문턱, 다운로드, GPU (1단계 스모크 실측 뒤).
+
+## 후보 P: rollout 공간 드리프트 진단 (spatial_drift, 실험 020; 019 보다 먼저, 사용자 지시 2026-11-24) (사용자 확정 2026-11-24)
+- 작성: 메인 세션, 2026-11-24. 원문: [notes/specs/exp020_spatial_drift_spec.md](specs/exp020_spatial_drift_spec.md). 설계: [notes/specs/spatial_drift_design.md](specs/spatial_drift_design.md).
+- 사전에 본 결과: 001 의 디코더 면적 (k=1,2,3,4,6,8,12) 과 latent 최근접 거리. 따라서 002 (a) 의 면적 방향은 재현이며 확증이 아니다.
+- 모델: 002 (a), (b) × seed 0/1/2 체크포인트, 추론만. 주지표 = 크기 곡선 기울기 S_k (log 예측면적 대 log 실제면적, 9레벨). 판독기 3개 (디코더+HSV, 원형 점수, 패치 kNN), 정답을 아는 보정 시험 C1~C3 를 통과한 것만 유효.
+- H020-a: (a) 에서 S_1 − S_12 ≥ 0.2, 3/3 seed, 모든 유효 판독기, CI 하한 > 0. 유효 판독기 2개 미만이면 not_evaluable.
+- H020-b: 큰 천은 실제 천의 ID 경계 밖 영역에서 전경 점수 하락이 다른 영역보다 크고, 작은 천은 천 밖 ID 경계 안에서 상승이 배경보다 큼 (실제 궤적 변화를 뺀 값, 3/3 seed, RP 와 RK 일치).
+- H020-c (기술용): k=12 의 레벨별 A/A_ind 를 수렴/지나침/압축으로 기록.
+- 반증/미해결: 설계 문서 3절 결과 분기. "미해결" 을 포함한다.
+- 018 연동 제안 (미확정): 공동 주지표 S_12 추가 (E12 유지), 문턱은 020 (b) seed sd 로 018 결과 전에 고정. 018 은 아직 학습 전이라 결과 전 변경이다. AdaLN 변형은 보류.
+- 승인 필요: 가설과 문턱, GPU 추론, 018 지표 변경.
+- 확정 기록 (2026-11-24, 사용자 "approve"; 020 결과 없음): 후보 P 의 H020-a/b/c, 문턱(S 하락 0.2, C1 [0.9,1.1], C2 [0.8,1.2], C3 ±10%, 유효 판독기 ≥ 2), 설계 문서 2절 A~F, 002 (a)(b) 사용 확정. 문턱은 결과를 본 뒤 바꾸지 않는다. GPU 승인 범위: Colab L4 **4 에피소드 스모크만**. 본 추출은 실측 비용 보고 후 별도 승인.
+- 변경 및 구현 확정 기록 (2026-11-24, 사용자 "accept and run it"; 020 결과 없음, 스모크 전): (1) experiments/020_spatial_drift/CHANGES.md 확인 필요 19항목을 그대로 승인. (2) **H020-b 에 ID 크기 대조 추가.** 이유: 예측 오차가 있으면 실제 천 패치는 점수가 내려가고 배경은 올라가는 쪽으로 치우치며 가장자리는 중심보다 더 흐려지므로, 원 기준은 수축 없이도 통과할 수 있다(메인 세션 코드 검토에서 발견). 대조 = ind 에피소드에 가짜 경계(명목 면적비 = 비교 레벨의 값, a200/a248 및 a026/a040)를 적용해 같은 D1, D3, small D 를 계산. 판정 = 원래 세 조건 CI 하한 > 0 **그리고** (OOD D − 짝이 되는 ind 대조 D) 세 차이의 에피소드 군집 부트스트랩 CI 하한 > 0, RP 와 RK 모두, 3/3 seed. 원 기준만의 결과도 함께 저장(`original_criterion_only`). 한계: ind 는 (a) 의 학습 크기라 오차 크기 자체가 OOD 보다 작을 수 있어 완전한 귀무는 아니다. 같은 계산을 noise 모드에도 해서 보고한다(판정 제외).
+- 실행 범위 (2026-11-24): "run it" = 승인된 Colab L4 4 에피소드 스모크. 본 추출은 실측 비용 보고 후 별도 승인. 스모크에서는 시간, VRAM, 오류만 읽고 측정 지표 값은 선택에 쓰지 않는다.
+- 본 추출 승인 (2026-11-24, 사용자 "If smoke test succeeds you can go ahead and run the experiment"; 스모크 결과를 보기 전): 스모크 성공 시 6개 모델 본 추출과 분석을 실행한다. "성공" 의 정의(결과 전 고정, 측정 지표 값은 보지 않음): setup 의 check/selftest 통과, prep·extract·analyze·smoke_report 전부 종료 코드 0, extract 의 입력 검증(verify_inputs) assert 통과, 외삽한 본 추출 비용(Drive 읽기 포함)이 컴퓨트 유닛 잔액의 절반 이하. 하나라도 어긋나면 본 추출을 하지 않고 사용자에게 보고한다. 실패한 단계의 재시도는 단계당 최대 3회(CLAUDE.md). 본 실행에는 config `pilot: false`, `approved.gpu_main_extract: true` 를 쓴다.
+- 스모크 판정 (2026-11-24, 측정 지표 값은 보지 않고 시간/VRAM/오류/입력 검증만 읽음): 위 "성공" 조건 전부 충족. setup selftest 66/66, prep·extract·analyze·smoke_report 종료 코드 0 (재시도 0), verify_inputs 통과(re-encode 대 캐시 상대 오차 0.000826), 외삽 추출 약 0.51 h (약 1 CU, 잔액 17.27 의 절반 이하; Drive 복사와 analyze 는 미포함), 최대 VRAM 2.5 GB. 근거: experiments/020_spatial_drift/results/smoke_colab/out020.tgz, logs/colab_20261124_smoke/. 따라서 본 추출 진행, config `pilot: false`, `approved.gpu_main_extract: true` 로 변경.
+- 탐색 재분석 계획 R020 (2026-11-24, 사용자 "Go"; 020 결과와 세 리뷰를 **본 뒤** 세운 계획이므로 사후 탐색이며 판정, 문턱, 018 기준을 바꾸지 않는다). CPU 만, 저장된 npz 6개 사용, 새 모델 실행 없음. 출력 experiments/020_spatial_drift/reanalysis/ (results.json 은 수정 금지). 항목: (R1) 판독기(RD, RP all9, RP ind, RK) x 조건 x 모드(real_tokens, tf1, ol_feedback) x 레벨 x k 의 A/A_real 과 에피소드 부트스트랩 95% CI (ind 포함). (R2) C1, C2, C3 비율의 에피소드(또는 항목) 부트스트랩 CI, 기존 문턱 대비 위치만 기록. (R3) drop 을 같은 k 의 tf1 S_k 대비로도 표시, 레벨 하나씩 제외, 중앙값 집계 병기. (R4) 판독기 간 순위 상관.
+  - 한계(실행 전 기록): 예측 토큰의 참 면적은 알 수 없으므로 R1 은 판독기 오류와 모델 오류를 가르지 못한다. 섭동된 토큰의 패치 점수가 저장되지 않아 C3 의 원인도 가르지 못한다.
+  - 다음 단계 조언 규칙(판정 아님): ind 레벨 tf1 에서 RD 와 RK 의 A/A_real 이 모든 k 에서 [0.9, 1.1] 이면 새 C3 시험(GPU, 별도 사전 등록과 승인)을 제안한다. 아니면 "도구가 1-step ID 예측도 정확히 읽지 못한다" 로 적고, 새 C3 시험의 값어치가 낮다고 보고 사용자에게 결정을 묻는다.
+
+### 018 사전 등록 변경 (2026-11-24, 사용자 "approve"; 018 결과 없음, 학습 전)
+- 공동 주지표 추가: 크기 곡선 기울기 S_12 (9레벨 log 예측면적 대 log 실제면적, 020 에서 C1~C3 를 통과한 판독기), 비교 O − N. 기존 주지표 E12 와 그 기준은 그대로 둔다.
+- 기준선은 018 N arm 과 020 의 002 (b) 값. 001 의 0.434/3.987 은 학습 조건이 달라 쓰지 않는다.
+- S_12 문턱: 미정. 020 (b) 의 seed 간 sd 를 본 뒤, 018 결과를 보기 전에 여기에 고정한다. 그 전까지 판정 `not_evaluable`.
+- 해석 제한: O 가 끌려가도 "잔차 편향" 으로 단정하지 않는다 (조건 무시, 조건 세기, 학습 밖 조건값, 1-step 손실이 남는다).
+- 순서: 020 → 문턱 고정 → 018. AdaLN 변형(arm A + 상수 조건 A0)은 018 기본 결과 이후, 별도 승인.
+- 미해결: 018 CHANGES 14번이 말하는 Colab 0단계 실행의 산출물이 로컬과 log.md 에 없음. 사용자 확인 대기.

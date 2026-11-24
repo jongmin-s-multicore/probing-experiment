@@ -1,0 +1,25 @@
+[2026-11-24 09:38:35] log file: /content/mylab/experiments/020_spatial_drift/logs/prep_20261124-093835.log
+[2026-11-24 09:38:35] stage=prep python=/content/venv020/bin/python conda_env=None pilot_config_flag=False smoke=False
+[2026-11-24 09:38:35] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv020/bin/python). Continuing.
+[2026-11-24 09:38:35] cache facts: {'n_rows': 1800, 'n_test': 900, 'n_train': 900, 'levels_test': ['a026', 'a040', 'a060', 'a080', 'a125', 'a160', 'a200', 'a248', 'ind'], 'levels_train': ['a060', 'a160', 'ind']}
+[2026-11-24 09:38:36] cov 100/1800
+[2026-11-24 09:38:37] cov 200/1800
+[2026-11-24 09:38:38] cov 300/1800
+[2026-11-24 09:38:39] cov 400/1800
+[2026-11-24 09:38:40] cov 500/1800
+[2026-11-24 09:38:41] cov 600/1800
+[2026-11-24 09:38:42] cov 700/1800
+[2026-11-24 09:38:43] cov 800/1800
+[2026-11-24 09:38:44] cov 900/1800
+[2026-11-24 09:38:45] cov 1000/1800
+[2026-11-24 09:38:46] cov 1100/1800
+[2026-11-24 09:38:47] cov 1200/1800
+[2026-11-24 09:38:49] cov 1300/1800
+[2026-11-24 09:38:50] cov 1400/1800
+[2026-11-24 09:38:51] cov 1500/1800
+[2026-11-24 09:38:52] cov 1600/1800
+[2026-11-24 09:38:53] cov 1700/1800
+[2026-11-24 09:38:54] cov 1800/1800
+[2026-11-24 09:38:54] coverage vs mask_feat area: max abs diff 0.0000 px, mean 0.000000
+[2026-11-24 09:39:21] fit done: {"source_sets": {"all9_f0": 450, "all9_f1": 450, "ind_train": 300}, "rp": {"all9": [{"tau": 0.040000000000000036, "n_fg_patches": 33345, "n_bg_patches": 1029863, "youden_j": 0.9355448504960928, "n_patches": 1146600}, {"tau": 0.04999999999999982, "n_fg_patches": 32871, "n_bg_patches": 1030340, "youden_j": 0.9369732744189303, "n_patches": 1146600}], "ind": [{"tau": 0.10999999999999988, "n_fg_patches": 17514, "n_bg_patches": 693003, "youden_j": 0.9438825693732251, "n_patches": 764400}]}, "rk": {"fold0": {"bank_patches": 100000, "mean_cov": 0.05402703210711479, "frac_cov_ge_half": 0.05193}, "fold1
+[2026-11-24 09:39:21] prep done: /content/cache020_main/main (cov 19s, fit 27s)

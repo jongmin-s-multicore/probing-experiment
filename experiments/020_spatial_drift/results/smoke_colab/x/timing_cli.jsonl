@@ -1,0 +1,13 @@
+{"stage": "mkmini_local", "args": ["--out", "/content/cache002", "--remote", "/content/drive/MyDrive/exp002_work/exp002_cache/q1_tokens"], "rc": 0, "seconds": 48.2, "utc": "2026-11-24 09:30:00"}
+{"stage": "copy_from_drive", "file": "exp002_single_ind_s0/hydra.yaml", "bytes": 2204, "seconds": 0.76, "utc": "2026-11-24 09:30:01"}
+{"stage": "copy_from_drive", "file": "exp002_single_ind_s0/train_manifest.json", "bytes": 138707, "seconds": 0.8, "utc": "2026-11-24 09:30:02"}
+{"stage": "copy_from_drive", "file": "exp002_single_ind_s0/checkpoints/model_latest.pth", "bytes": 368657954, "seconds": 6.3, "utc": "2026-11-24 09:30:09"}
+{"stage": "copy_from_drive", "file": "exp002_multi_60_ind_160_s0/hydra.yaml", "bytes": 2216, "seconds": 1.72, "utc": "2026-11-24 09:30:11"}
+{"stage": "copy_from_drive", "file": "exp002_multi_60_ind_160_s0/train_manifest.json", "bytes": 140547, "seconds": 0.87, "utc": "2026-11-24 09:30:12"}
+{"stage": "copy_from_drive", "file": "exp002_multi_60_ind_160_s0/checkpoints/model_latest.pth", "bytes": 368657250, "seconds": 13.47, "utc": "2026-11-24 09:30:26"}
+{"stage": "check", "args": [], "rc": 0, "seconds": 1.9, "utc": "2026-11-24 09:30:31"}
+{"stage": "selftest", "args": [], "rc": 0, "seconds": 46.4, "utc": "2026-11-24 09:31:17"}
+{"stage": "prep", "args": ["--smoke"], "rc": 0, "seconds": 3.8, "utc": "2026-11-24 09:31:29"}
+{"stage": "extract", "args": ["--smoke"], "rc": 0, "seconds": 11.9, "utc": "2026-11-24 09:31:41"}
+{"stage": "analyze", "args": ["--smoke"], "rc": 0, "seconds": 3.2, "utc": "2026-11-24 09:31:44"}
+{"stage": "smoke_report", "args": ["--smoke"], "rc": 0, "seconds": 1.9, "utc": "2026-11-24 09:31:46"}

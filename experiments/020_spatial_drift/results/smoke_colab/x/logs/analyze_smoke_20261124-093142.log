@@ -1,0 +1,6 @@
+[2026-11-24 09:31:42] log file: /content/mylab/experiments/020_spatial_drift/logs/analyze_smoke_20261124-093142.log
+[2026-11-24 09:31:42] stage=analyze python=/content/venv020/bin/python conda_env=None pilot_config_flag=True smoke=True
+[2026-11-24 09:31:42] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv020/bin/python). Continuing.
+[2026-11-24 09:31:43] analyze multi_60_ind_160 s0
+[2026-11-24 09:31:43] analyze single_ind s0
+[2026-11-24 09:31:44] results written: /content/mylab/experiments/020_spatial_drift/results_smoke.json

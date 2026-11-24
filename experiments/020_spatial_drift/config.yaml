@@ -1,0 +1,99 @@
+name: "020_spatial_drift"
+hypothesis: "후보 P (H020-a, H020-b, H020-c), 사용자 확정 2026-11-24"
+pilot: false             # 2026-11-24 사용자 승인: 스모크 성공 후 본 실행
+seed: 0
+train_seeds: [0, 1, 2]
+conditions: [single_ind, multi_60_ind_160]   # 002 (a), (b)
+levels: [a026, a040, a060, a080, ind, a125, a160, a200, a248]
+eval_episodes_per_level: 100
+horizon: 12
+readouts: [decoder_hsv, prototype, patch_knn]
+criteria:                 # 사용자 확정 2026-11-24, 결과를 본 뒤 바꾸지 않는다
+  slope_drop_min: 0.2
+  c1_band: [0.9, 1.1]
+  c2_band: [0.8, 1.2]
+  c3_tol: 0.1
+  min_valid_readouts: 2
+approved:
+  hypothesis: true          # 2026-11-24
+  gpu_smoke: true           # 2026-11-24, Colab L4, 4 에피소드만
+  gpu_main_extract: true    # 2026-11-24 사용자 승인 (스모크 성공 조건, hypotheses.md)
+
+# =============================================================================================================
+# 아래는 2026-11-24 코드 작성 시 실험자(에이전트)가 추가한 구현 파라미터다. 모두 "제안" 이며 사용자가 확정한 값이 아니다.
+# 데이터를 보기 전에 고정했고 결과를 본 뒤 바꾸지 않는다. 근거가 없는 값은 'impl default'.
+# =============================================================================================================
+base:
+  config002: "experiments/002_single_size_sweep/config.yaml"      # 레포 루트 기준 (018 과 같은 방식)
+paths:
+  acwm_src_env: "ACWM_PHYS_SRC"
+  default_acwm_src: "~/acwm_phys_src"
+  cache002_env: "EXP002_CACHE"             # <dir>/q1_tokens/{tokens_dino,frames_u8,mask_feat,actions_raw}.npy, episodes.json
+  default_cache002: "~/dinowm/exp002_cache"
+  cache020_env: "EXP020_CACHE"             # 이 실험의 파생 캐시 (cov.npy, readout_params.npz, bank_*.npy)
+  default_cache020: "~/mylab_cache/exp020"
+  train002_env: "DINO_TRAIN"               # outputs/exp002_<condition>_s<seed>/{hydra.yaml,checkpoints/model_latest.pth}
+  default_train002: "~/dinowm/train_runs"
+run:
+  max_attempts: 3                          # CLAUDE.md
+models:                                    # impl: 조건 x seed 6개, 체크포인트 model_latest
+  checkpoint: "model_latest"
+  run_name_pattern: "exp002_{cond}_s{seed}"
+folds:                                     # impl: 프로토타입/은행 출처 (README "출처 결정"). test 에피소드를 rank_in_level 홀짝 2 fold 로 나눠 교차 적합
+  n: 2
+  rule: "rank_in_level % 2"
+readout_impl:
+  judged_rp_version: "all9"                # impl: 유효 판독기 개수와 H020 판정에 쓰는 RP 는 all9 (교차 적합). ind 버전 (train 분할 ind 300 에피소드) 은 보고만 한다 (사전 지정)
+  rp:
+    fg_cov_min: 0.9                        # impl: μ_전경 = 패치 덮임률 >= 0.9 인 패치 평균
+    bg_cov_max: 0.0                        # impl: μ_배경 = 덮임률 == 0 인 패치 평균
+    label_cov: 0.5                         # impl: 문턱 tau (Youden J) 의 정답 = 덮임률 >= 0.5
+    n_bins: 400                            # impl: 점수 [-2, 2] 히스토그램 bin 수 (덮임률 보정 함수 f 와 tau 를 만든다)
+  rk:
+    k: 10                                  # impl: 이웃 수
+    bank_patches: 100000                   # impl: fold 당 은행 패치 수 (원본 에피소드/프레임/패치에서 균일 무작위, 시드 아래)
+    seed: 0
+    query_chunk: 2048
+regions:
+  cov_threshold: 0.5                       # impl: 천 패치 = 덮임률 >= 0.5 (R1/R2/R2'/R3 분할, ID 경계 마스크에도 같은 값)
+  sd_clip: 4                               # impl: 부호 거리 bin = round(d) 를 [-4, 4] 로 자름 (패치 단위)
+calibration:
+  n_cal_episodes: 24                       # impl: C2/C3 에 쓰는 a248, a026 평가 에피소드 수 (rank 앞 24개)
+  ks: [1, 4, 8, 12]                        # impl: C2/C3 를 재는 프레임
+  erase_level: "a248"
+  fill_level: "a026"
+  n_err_episodes: 24                       # impl: C3 에 쓰는 ind rollout 오차의 에피소드 수 (ind 평가 에피소드 앞 24개)
+  error_mode: "ol_feedback"
+  fill_donor_cov_min: 0.99                 # impl: 채움 이식의 공여 패치는 덮임률 >= 0.99 (ind 이상 레벨 에피소드)
+  fill_donor_min_ratio: 1.0                # impl: 채움 공여 레벨 = 명목 면적비 >= 1.0
+  max_donors: 64                           # impl: 항목당 공여 후보 에피소드 수 상한 (같은 fold, 시드 무작위 부분집합; 읽기 비용 제한)
+  seed: 0
+modes:
+  primary: "ol_feedback"                   # impl: 코드 기본 proprio 처리 (되먹임). H020-a/b 판정은 이 모드로 한다 (사전 지정)
+  secondary: "ol_reset"                    # impl: 매 step proprio 재설정 (보고만)
+  all: [ol_feedback, ol_reset, tf1, noise]
+bootstrap:
+  n: 2000                                  # impl default
+  seed: 20
+  alpha: 0.05
+extract:
+  batch_episodes: 8                        # impl default (VRAM 은 스모크로 실측)
+  decode_batch: 64
+  noise_seed: 0
+  noise_matches: "ol_feedback"             # 잡음 기준선: real + N(0,I) 잡음, 패치 평균 ||오차|| 를 ol_feedback 의 에피소드/프레임 값에 맞춤
+verdict_impl:
+  monotone_tol: 0.02                       # 설계 문서 3절 (기록만, 판정에 안 넣음)
+  h020c_band: [0.9, 1.1]                   # 설계 문서 3절 H020-c 문장
+  h020b_large_levels: [a200, a248]
+  h020b_small_levels: [a026, a040]
+  # ID-size control of H020-b (user-approved 2026-11-24): the comparison levels above also give the FAKE-boundary ratios (config-independent: nominal area ratios of the 002 config) applied to ind episodes; bootstrap n/seed are bootstrap.n / bootstrap.seed
+  min_levels_for_slope: 3                  # impl: 기울기에 필요한 최소 레벨 수 (제외 후)
+smoke:
+  eval_episodes: [[a026, 0], [ind, 0], [a160, 0], [a248, 0]]     # (레벨, rank_in_level) 4 에피소드
+  runs: [[single_ind, 0], [multi_60_ind_160, 0]]
+  mini_ranks_per_level: 4                  # 미니 캐시: 9 레벨 x rank 0..3 (프로토타입/은행/공여 출처)
+  mini_ind_train: 16                       # 미니 캐시: part=train ind 앞 16 (RP ind 버전 출처)
+  n_cal_episodes: 1
+  n_err_episodes: 4
+  bank_patches: 20000
+  full_scale: {episodes_per_model: 900, models: 6}
