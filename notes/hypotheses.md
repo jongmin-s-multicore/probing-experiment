@@ -626,6 +626,7 @@
 - 설계와 판정 규칙: [notes/specs/c3_decompose_design.md](specs/c3_decompose_design.md). 승인 문구: "when finished with step 1 and 2, go ahead and do step 3. I give you the permission". 구체 판정 규칙은 메인 세션이 고정했고 사용자에게 실행 전에 보고한다(이의가 있으면 실행 전에 바꾼다).
 - H021: 020 C3 의 a026 면적 증가는 (a) 조건에서 B-only 또는 C-only 오차 중 어느 쪽에서 나오는가. 문턱은 020 의 c3_tol 0.1. 세 라벨 readout_side / test_side / unresolved.
 - 020 판정과 문턱은 바꾸지 않으며 021 결과를 020 에 소급하지 않는다. GPU 상한 3 CU.
+- GPU 변경 기록 (2026-11-24, 021 결과 전): L4 세션 요청 4회 실패(시간 초과 1, Service Unavailable 3). 사용자가 G4 를 제안했으나 고정 환경 torch 2.0.1+cu117 이 Blackwell 을 지원하지 않을 것으로 보여(추정, 미시험) 열지 않았다. 사용자 "yes proceed with t4" 로 L4 → T4 변경. 코드, 판정 규칙, 재현 허용오차 1e-3, 상한 3 CU 는 그대로다. 020 은 L4 에서 돌았으므로 T4 수치 차이로 재현이 깨질 수 있고, 그 경우 허용오차를 바꾸지 않고 멈춰 보고한다.
 
 ### 018 사전 등록 변경 (2026-11-24, 사용자 "approve"; 018 결과 없음, 학습 전)
 - 공동 주지표 추가: 크기 곡선 기울기 S_12 (9레벨 log 예측면적 대 log 실제면적, 020 에서 C1~C3 를 통과한 판독기), 비교 O − N. 기존 주지표 E12 와 그 기준은 그대로 둔다.

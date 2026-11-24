@@ -1,6 +1,6 @@
 name: "021_c3_decompose"
 hypothesis: "후보 Q (H021), 설계 notes/specs/c3_decompose_design.md; 사용자 실행 승인 2026-11-24"
-pilot: true              # 본 실행 전 사람이 false 로 바꾼다 (true 인 동안 판정은 pilot_verdicts 에만 저장되고 verdicts_main 은 null)
+pilot: false             # 본 실행 전 사람이 false 로 바꾼다 (true 인 동안 판정은 pilot_verdicts 에만 저장되고 verdicts_main 은 null)
 seed: 0
 train_seeds: [0, 1, 2]
 conditions: [single_ind, multi_60_ind_160]   # 020 과 같음. 판정은 첫 조건 (a) 만 쓴다
@@ -8,7 +8,7 @@ levels: [a026, a040, a060, a080, ind, a125, a160, a200, a248]
 horizon: 12
 approved:
   hypothesis: true       # 2026-11-24 사용자 (설계 문서 승인 문구)
-  gpu: false             # 사람이 true 로 바꾼 뒤에만 본 실행 (스모크는 이 플래그와 무관)
+  gpu: true              # 사람이 true 로 바꾼 뒤에만 본 실행 (스모크는 이 플래그와 무관)
 criteria:                # 020 에서 승인된 값. 새 문턱을 만들지 않는다. 020 config.yaml 값과 같은지 실행 시 단정한다
   c3_tol: 0.1
 reproduction:
