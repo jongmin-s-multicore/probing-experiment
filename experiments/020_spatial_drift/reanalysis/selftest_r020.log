@@ -1,0 +1,43 @@
+PASS R1 ratio = 1.2 for all rows
+PASS R1 CI of a constant ratio has zero width
+PASS R1 row count = (3 seeds + mean) x 9 levels x 12 k
+PASS R1 seed mean per level known (1.25)
+PASS R1 noisy: CI brackets point, width > 0
+PASS advisory: only ind/tf1/RD,RK counted (2 cond x 3 seeds x 2 readouts x 12 = 144 cells)
+PASS advisory: no violation -> all_in_band
+PASS advisory: two violating cells reported exactly
+PASS advisory: per-(condition,seed) flags
+PASS advisory: None ratio counts as violating
+PASS R3 S_ol known
+PASS R3 drop_ol = 0.55, drop_tf1 = 0, gap_k12 = 0.9-0.45 = 0.45 (S_ol[12] = 0.45)
+PASS R3 drop_ol_minus_drop_tf1 = 0.55
+PASS R3 gap_by_k = 0.9 - sol
+PASS R3 leave-one-level-out equals the same values for every excluded level (exact power law)
+PASS R3 median aggregation equals mean here
+PASS R3 CI of exact data has zero width
+PASS R3 LOLO excluding the outlier level restores 0.55 and differs from the all-level value
+PASS R3 LOLO range reports the excluded level
+PASS level_median ignores a single outlier, level_means does not
+PASS boot_level_median shape and range
+PASS R4 monotone transform -> rho 1
+PASS R4 linear transform -> level-mean rho 1 at k1 and k12
+PASS R4 reversed order -> rho -1
+PASS R4 independent noise -> |rho| small
+PASS R4 ties handled (average ranks): constant -> None
+PASS cluster_ratio_ci constant ratio 2, zero-width CI, 24 clusters
+PASS cluster_ratio_ci: items of one episode are resampled together (CI > 0 width, brackets point)
+PASS band_pos inside
+PASS band_pos straddle
+PASS band_pos outside
+PASS R2 C1 ratios = 1 exactly, slope = 1
+PASS R2 C1 CI brackets and lies inside the band for 1.0 reads
+PASS R2 C2 ratio 0.9 both levels, zero-width CI
+PASS R2 C3 rel_change 0.05 for all 8 cells, inside band
+PASS R2 recomputed C2/C3 helpers agree
+PASS load_model keeps area__/cal__/eval_idx only
+PASS reproduce_one: 0 difference on self-consistent synthetic results; all five quantity groups compared
+PASS reproduce_one detects a 1e-3 perturbation of S
+PASS reproduce_one detects a 2e-3 perturbation of C3
+PASS real area = 256 * sum(cov) of rows 900..1799
+PASS default lidx: 100 per level, config order
+selftest: 42/42 passed

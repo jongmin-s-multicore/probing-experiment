@@ -509,3 +509,15 @@
 - 결과(results.json): 공식 판정 유효 판독기 0개, H020-a/b not_evaluable, 분기 B5_unresolved_valid_lt_2 (바꾸지 않음). 유효성 무시 시 drop 기준은 세 판독기 모두 true (기술용, 판정 아님).
 - 해석(리뷰 근거만): 세 분석가 일치 = 판정 재현과 견고성, C3 가 판독기 실패와 검사 실패를 가르지 못함, 판독기 합의는 독립 증거가 아님, a026 의 큰 영향. 갈림 = C3 실패 원인 (stats 허용치/배경 패치 오차 집중, skeptic 전제 위반과 (b) 정량 모순, prior 분모/오프-매니폴드와 S 를 낮추는 위양성), H020-b D1 읽기 (prior ID 경계 바깥 쪽, stats/skeptic 오차 없는 persistence/tf1 에서도 양), ol_reset 의미. 대조 기록: c3_cells.csv 상 a248 실패 4칸 (모두 (a), seed 1/2, RP 3 + RK 1, 음의 변화) 이므로 prior 의 "a248 모두 통과" 는 seed 0 읽은 범위에서만 맞음.
 - 절차 문제 기록: 스모크 비용 조건 문구와 판정 기록 불일치, 미커밋 코드와 code_version null, tgz_sha.json 이 스모크 번들 sha, README "미실행", 연결 끊김과 유휴 약 25분, selftest 2건 실패 수정 (본 번들은 수정 전), H020-b 대조 추가 시점. 018 의 S_12 공동 주지표는 정의 대상 없음 (선택지는 보고서 5.5절, 추천 없음).
+
+## 2026-11-24 / 020_spatial_drift / 탐색 재분석 R020 (experimenter, 사후 탐색, 판정 없음)
+- 변경점: experiments/020_spatial_drift/reanalysis/ 신규 (run_r020.py, config_r020.yaml, results_r020.json, r1~r4 CSV, fig1~4, selftest_r020.log). src/exp020, config.yaml, results.json, analysis/ 수정 없음. README 상태/결과 줄 정정, colab_cli_main.py docstring 텍스트 정정, CHANGES.md 추가. 계획: hypotheses.md "탐색 재분석 계획 R020" (사용자 "Go"). 한계 (계획 기록): 예측 토큰의 참 면적을 모르므로 R1 은 판독기 오류와 모델 오류를 가르지 못하고, 섭동 토큰의 패치 점수가 없어 C3 원인도 가르지 못한다.
+- 입력: 로컬 npz 6개 + cov.npy (실제 면적 = 256 * sum(cov[900:1800]); 002 캐시 mask_feat/episodes.json 은 로컬에 없음). 재현: S, C1, C2, C3 를 results.json 과 대조, 최대 절대 차 0.0 (문턱 1e-6). selftest 42/42. 부트스트랩 2000, seed 20241124, 에피소드 군집.
+- 결과 (모두 results_r020.json 과 CSV): 조언 규칙 (ind, tf1, RD 와 RK, k=1..12, 점추정 A/A_real in [0.9, 1.1], 조건 2 x seed 3 x 판독기 2 x k 12 = 144칸): 위반 2칸 = single_ind s1 RK k12 (0.8998), multi_60_ind_160 s1 RK k3 (1.1018). 규칙 문구상 분기 = "모든 k 에서 구간 안" 이 아님. R2: C1 CI 위치 (240 항목: 완전히 안 228, 경계 걸침 12 (모두 RP_all9), 밖 0), C2 (48 항목: 안 12 (모두 RK), 걸침 7, 밖 29), C3 (192 항목: 안 92, 걸침 56, 밖 44). R3 와 R4 수치는 results_r020.json.
+- 해석: 없음 (interpretation null). 이 재분석은 /review-experiment 대상이다.
+
+## 2026-11-24 / 021_c3_decompose / 코드 작성, 실행 없음 (experimenter)
+- 변경점: experiments/021_c3_decompose 신규 (config.yaml, run.py, src/exp021, colab/{colab_cli_smoke.py, colab_cli_main.py, make_code_bundle.sh}, data/ref020_c3.json, README.md, CHANGES.md). 설계 notes/specs/c3_decompose_design.md 의 판정 규칙과 c3_tol 0.1 은 그대로. 020 코드는 import 만 했고 experiments/020_spatial_drift 아래는 수정하지 않았다 (020 results.json 은 읽기만, sha256 6ea98d1a...).
+- 실행한 것: mkref (020 results.json -> data/ref020_c3.json, 192 칸), check, selftest. selftest: lab07 passed=25 failed=0 skipped=1 (cv2 없음), venv_stage0 passed=26 failed=0 skipped=0. 최대 RSS 각 0.61 GB, 1.24 GB.
+- 실행하지 않은 것: colab 명령 전부, GPU, Drive, 커밋/푸시. 스모크와 본 실행 없음. 실제 모델에서 020 C3 재현 (재현 점검 1e-3) 은 미확인. 코드 번들 sha256 ea8ef057e3be5b1b9ea15e46d9923beb018c2fcffea3618eeca64b6bfd47519e (~/mylab_cache/exp021/code_bundle/code021.tgz, 미커밋 코드, 이후 파일을 고치면 다시 만들어야 함).
+- 결과: 없음. 해석: 없음. 사람의 확인 필요 목록은 experiments/021_c3_decompose/CHANGES.md.

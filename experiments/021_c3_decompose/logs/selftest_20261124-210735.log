@@ -1,0 +1,46 @@
+[2026-11-24 21:07:35] log file: /home/jaekyungkim/mylab/experiments/021_c3_decompose/logs/selftest_20261124-210735.log
+[2026-11-24 21:07:35] stage=selftest python=/home/jaekyungkim/mylab_cache/exp017/venv_stage0/bin/python conda_env=base pilot=True approved={'hypothesis': True, 'gpu': False} smoke=False
+[2026-11-24 21:07:35] ok   config: shared sections, c3_tol, bootstrap, verdict cells and seeds equal / valid against the 020 config
+[2026-11-24 21:07:35] ok   config check detects a changed calibration seed and a changed c3_tol
+[2026-11-24 21:07:35] ok   main run refused unless pilot false, approved.hypothesis and approved.gpu true, c3_tol 0.1 (explicit config copies)
+[2026-11-24 21:07:35] ok   stage preflight lists pilot and approved.gpu among the reasons for a main extract
+[2026-11-24 21:07:35] ok   current config flags readable
+[2026-11-24 21:07:35] ok   split: C = coverage > 0 at any frame 0..k dilated by chessboard distance 2 (interior 25, corner 9, frame k included, k+1 excluded)
+[2026-11-24 21:07:35] ok   B and C cover every patch exactly once; B_only + C_only reconstructs the full error; scaled arms; norm shares sum to 1
+[2026-11-24 21:07:35] ok   perm keeps the multiset of error vectors and patch norms; gauss patch norms equal the full error patch norms
+[2026-11-24 21:07:35] ok   pipeline (run_arms) on synthetic items: perm/gauss norm sums equal full, masks partition, float16 scores (192 x 196)
+[2026-11-24 21:07:38] ok   synthetic readout responding only to cloth-like (C) error -> test_side
+[2026-11-24 21:07:40] ok   synthetic readout responding to any error -> readout_side
+[2026-11-24 21:07:43] ok   mixed (RD any, RK cloth-only) -> unresolved with component counts
+[2026-11-24 21:07:45] ok   one readout shaken by B_only while the other is not -> unresolved (all-cells rule)
+[2026-11-24 21:07:48] ok   shaken is strict |rel_change| > 0.1 (an exact 0.1 is not shaken)
+[2026-11-24 21:07:53] ok   reproduction check: a 2e-3 deviation -> fail -> not_evaluable; 5e-4 passes
+[2026-11-24 21:07:56] ok   missing model or different donors between models -> not_evaluable
+[2026-11-24 21:07:58] ok   pilot gating: pilot true or smoke -> pilot_verdict only; pilot false -> verdict_main; interpretation null
+[2026-11-24 21:08:03] ok   bootstrap: episode-cluster index draw (2000, seed 20) deterministic, CI contains the point estimate, 1920 cells, split table 48 rows
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: Pro(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: Pro(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-24 21:08:05] ok   toy model: 020 C3 items, donors, rng path and token sets reconstructed (full arm areas == 020 calibration() A_c3 for RD, RP_all9, RP_ind, RK); own arm rule; reproduction check passes
+[2026-11-24 21:08:07] ok   toy model: a different calibration seed (donor sampling) makes the reproduction check fail; a missing cell fails
+[2026-11-24 21:08:08] results written: /tmp/tmp0613i_kb/exp/results_smoke.json; verdict label not_evaluable
+[2026-11-24 21:08:08] ok   toy model: extract -> save -> analyze (smoke): pilot_verdict only, not_evaluable (1 model), sha256 and provenance fields recorded
+[2026-11-24 21:08:10] cache facts: {'n_rows': 40, 'n_test': 36, 'n_train': 4, 'levels_test': ['a026', 'a040', 'a060', 'a080', 'a125', 'a160', 'a200', 'a248', 'ind'], 'levels_train': ['ind']}
+[2026-11-24 21:08:10] coverage vs mask_feat area: max abs diff 0.0000 px, mean 0.000000
+[2026-11-24 21:08:12] fit done: {"source_sets": {"all9_f0": 18, "all9_f1": 18, "ind_train": 4}, "rp": {"all9": [{"tau": -0.040000000000000036, "n_fg_patches": 9594, "n_bg_patches": 36270, "youden_j": 1.0, "n_patches": 45864}, {"tau": -0.040000000000000036, "n_fg_patches": 9594, "n_bg_patches": 36270, "youden_j": 1.0, "n_patches": 45864}], "ind": [{"tau": -0.17999999999999994, "n_fg_patches": 1872, "n_bg_patches": 8320, "youden_j": 1.0, "n_patches": 10192}]}, "rk": {"fold0": {"bank_patches": 45864, "mean_cov": 0.2091836780309677, "frac_cov_ge_half": 0.20918367346938777}, "fold1": {"bank_patches": 45864, "mean_cov": 0.20918367
+[2026-11-24 21:08:12] prep done: /tmp/tmpfhve8z9i/c021/main (cov 0s, fit 2s)
+[2026-11-24 21:08:12] prep comparison with 020: {"note": "recorded only; the reproduction check on the C3 values is what gates the verdict", "cov_sha256_020": null, "cov_equal": null, "tau_all9_021": [-0.040000000000000036, -0.040000000000000036], "tau_all9_020": [0.0, 0.0], "tau_ind_021": [-0.17999999999999994], "tau_ind_020": [0.0], "rk_bank_mean_cov_021": {"fold0": 0.2091836780309677, "fold1": 0.2091836780309677}, "rk_bank_mean_cov_020": {"fold0": 0.1, "fold1": 0.1}}
+[2026-11-24 21:08:12] ok   020 prep run into the 021 cache dir (cv2): cov.npy, readout_params.npz, DONE, sha256 + comparison block in prep_meta.json, 020 Context reads them (skipped without cv2)
+[2026-11-24 21:08:12] ok   reference builder on the real 020 results.json: 192 cells (2 conditions x 3 seeds x 4 readouts x 8), 24 items each
+[2026-11-24 21:08:12] ok   provenance strings (git commit, code bundle sha256) are read from the environment
+[2026-11-24 21:08:12] ok   driver helpers: per-file sha256 manifest, run names
+[2026-11-24 21:08:12] selftest: passed=25 failed=0 skipped=0

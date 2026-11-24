@@ -72,3 +72,11 @@
 - Colab 에서 torch 2.0.1+cu117 가 L4 (sm_89) 에서 동작하는지 (018 계획과 같은 환경, 미확인).
 - mkmini / mkmini_local 전체 실행 (헤더 파싱과 에피소드 2개 읽기만 실제 Drive 에서 확인, 전체 조립은 로컬 가짜 원본으로 selftest).
 - `stats` 는 실제 manifest 6개로 실행했으나 `action_stats_from_manifest` 결과가 학습 때 ManifestDataset 이 쓴 값과 같은지는 학습 로그와 대조하지 않았다 (018 과 같은 함수, 같은 가정).
+
+## 2026-11-24 / 탐색 재분석 R020 와 README 상태 정정 (experimenter)
+- 변경점: `reanalysis/` 신규 (run_r020.py, config_r020.yaml, results_r020.json, r1_A_over_Areal.csv, r2_c1/c2/c3.csv, r3_drops.csv, r4_rank_corr.csv, fig1~fig4 png, selftest_r020.log). `src/exp020`, `config.yaml`, `results.json`, `analysis/` 는 수정하지 않았다 (`src/exp020/metrics.py` 는 import 만, bytecode 쓰기 끔). README.md 상태/결과 줄을 "미실행" 에서 사실로 정정하고 삭제된 `make_smoke_bundle.sh` 언급을 `make_code_bundle.sh` 로 바꿨다. `colab/colab_cli_main.py` docstring 의 "NOT RUN" 을 "RUN 2026-11-24 ..." 로 바꿨다 (텍스트만). `colab/colab_cli_smoke.py` docstring 의 "NOT RUN" 은 그대로 둠.
+- 사후 탐색: 020 결과와 세 리뷰를 본 뒤 세운 계획이다. 판정, 문턱, 018 기준을 바꾸지 않는다. interpretation null.
+- 실제 면적: 002 캐시의 mask_feat.npy 와 episodes.json 은 로컬에 없다. real_area = 256 * sum(cov.npy[900:1800]) 로 재구성했다 (prep_meta.json 의 cov_vs_mask_feat_max_abs_diff_px = 0.0). 레벨 순서는 config 순서 x 100 으로 가정했고, results.json 의 C1 레벨별 비율 재현 (최대 차 0.0) 이 이를 확인한다.
+- 로더 재현 (results.json 대비 최대 절대 차): S 276개 (6 모델 x 4 판독기 x 모드, 12 k; RD noise 는 results.json 에 S 가 없어 제외), C1 비율 216개 + 기울기 24개, C2 비율 48개, C3 rel_change 192개 모두 0.0. 문턱 1e-6.
+- selftest 42/42 (합성 데이터, 정답을 아는 항목: 비율, 기울기, LOLO, 중앙값, 순위 상관, 군집 CI, 재현 함수의 섭동 검출, 조언 규칙의 위반 칸 보고).
+- 실행 시간 약 3분 (CPU, venv_stage0). 결과 폴더 약 2 MB.

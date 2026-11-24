@@ -1,0 +1,92 @@
+name: "021_c3_decompose"
+hypothesis: "후보 Q (H021), 설계 notes/specs/c3_decompose_design.md; 사용자 실행 승인 2026-11-24"
+pilot: true              # 본 실행 전 사람이 false 로 바꾼다 (true 인 동안 판정은 pilot_verdicts 에만 저장되고 verdicts_main 은 null)
+seed: 0
+train_seeds: [0, 1, 2]
+conditions: [single_ind, multi_60_ind_160]   # 020 과 같음. 판정은 첫 조건 (a) 만 쓴다
+levels: [a026, a040, a060, a080, ind, a125, a160, a200, a248]
+horizon: 12
+approved:
+  hypothesis: true       # 2026-11-24 사용자 (설계 문서 승인 문구)
+  gpu: false             # 사람이 true 로 바꾼 뒤에만 본 실행 (스모크는 이 플래그와 무관)
+criteria:                # 020 에서 승인된 값. 새 문턱을 만들지 않는다. 020 config.yaml 값과 같은지 실행 시 단정한다
+  c3_tol: 0.1
+reproduction:
+  tol: 0.001             # 설계 문서: |rel_change(full) - 020 results.json| <= 1e-3, 아니면 not_evaluable
+  ref_path: "data/ref020_c3.json"      # make_ref 단계가 020 results.json 에서 만든다 (020 은 읽기만)
+  config020: "experiments/020_spatial_drift/config.yaml"    # 레포 루트 기준. 공유 섹션이 같은지 단정한다
+verdict:                 # 설계 문서 "사전 판정 규칙" 그대로
+  condition: single_ind
+  level: a026
+  ks: [8, 12]
+  readouts: [RD, RK]
+  seeds: [0, 1, 2]
+split:
+  chessboard_dist: 2     # C = 기증 ind 에피소드 실제 덮임률 > 0 (프레임 0..k 어디서든) 인 패치 + 체스판 거리 2 이내
+arms:
+  scales: [0.5, 2.0]     # 탐색: B-only, C-only 를 0.5, 2 배로 (1 배는 B_only, C_only 팔과 같다)
+  perm_seed: 11          # impl: perm 팔 (항목 순서대로 하나의 RandomState)
+  gauss_seed: 12         # impl: gauss 팔
+  own_seed: 13           # impl: own 팔의 에피소드 선택
+  own_pool_n: 24         # impl: own 팔 풀 = 항목 레벨의 test 에피소드 중 rank_in_level < 24 (항목 자신 제외). 스모크는 smoke.own_pool_n
+compute:
+  cap_cu: 3              # 사용자 지시: 실제 사용 3 CU 를 넘으면 멈춘다. 코드는 CU 를 측정하지 못한다 (README "자원"), 사람이 Colab 잔량으로 확인
+  estimate_cu: 1         # 설계 문서 추정 (미측정)
+bootstrap:
+  n: 2000
+  seed: 20
+  alpha: 0.05
+run:
+  max_attempts: 3
+# -----------------------------------------------------------------------------------------------------------
+# 아래는 020 코드(import 로 재사용)가 읽는 섹션. 020 config.yaml 과 값이 같아야 하며 selftest/check 가 단정한다 (재현 점검의 전제).
+# -----------------------------------------------------------------------------------------------------------
+base:
+  config002: "experiments/002_single_size_sweep/config.yaml"
+paths:
+  acwm_src_env: "ACWM_PHYS_SRC"
+  default_acwm_src: "~/acwm_phys_src"
+  cache002_env: "EXP002_CACHE"
+  default_cache002: "~/dinowm/exp002_cache"
+  cache020_env: "EXP021_CACHE"             # 020 코드의 paths["cache020"] 가 이 실험의 캐시 (cov.npy, readout_params.npz) 를 가리키게 한다
+  default_cache020: "~/mylab_cache/exp021"
+  train002_env: "DINO_TRAIN"
+  default_train002: "~/dinowm/train_runs"
+models:
+  checkpoint: "model_latest"
+  run_name_pattern: "exp002_{cond}_s{seed}"
+folds:
+  n: 2
+  rule: "rank_in_level % 2"
+readout_impl:
+  judged_rp_version: "all9"
+  rp: {fg_cov_min: 0.9, bg_cov_max: 0.0, label_cov: 0.5, n_bins: 400}
+  rk: {k: 10, bank_patches: 100000, seed: 0, query_chunk: 2048}
+regions:
+  cov_threshold: 0.5
+  sd_clip: 4
+calibration:
+  n_cal_episodes: 24
+  ks: [1, 4, 8, 12]
+  erase_level: "a248"
+  fill_level: "a026"
+  n_err_episodes: 24
+  error_mode: "ol_feedback"
+  fill_donor_cov_min: 0.99
+  fill_donor_min_ratio: 1.0
+  max_donors: 64
+  seed: 0
+extract:
+  batch_episodes: 8
+  decode_batch: 64
+  item_batch: 48                           # 020 calibration 의 판독 배치와 같음
+smoke:
+  eval_episodes: [[a026, 0], [a248, 0]]    # 스모크: 항목 2개 (a026 rank 0 k=12 fill, a248 rank 0 k=12 erase)
+  runs: [[single_ind, 0]]                  # 모델 1개
+  ks: [12]
+  mini_ranks_per_level: 4                  # 020 mkmini_local 과 같은 미니 캐시 (9 레벨 x rank 0..3 + ind train 16)
+  mini_ind_train: 16
+  n_cal_episodes: 1
+  n_err_episodes: 4
+  own_pool_n: 4
+  bank_patches: 20000

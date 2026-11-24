@@ -1,0 +1,24 @@
+name: "020_spatial_drift/reanalysis R020"
+label: "exploratory, post hoc, no verdict"   # plan: notes/hypotheses.md, record "탐색 재분석 계획 R020 (2026-11-24"
+seed: 20241124            # bootstrap resampling (episode-cluster, shared draws across statistics); C2/C3 item bootstraps use seed+1, seed+2
+n_boot: 2000
+alpha: 0.05
+paths:
+  cache_root: "~/mylab_cache/exp020/main_dl/x"      # read only
+  cov: "main/cov.npy"                               # (1800,13,196) float16; rows 900..1799 = the 900 evaluation episodes (eval_idx), real area = 256 * sum(cov)
+  extract_dir: "results/main/extract"
+  results_json: "../results.json"                   # read only
+conditions: [single_ind, multi_60_ind_160]
+train_seeds: [0, 1, 2]
+readouts: [rd, rp_all9, rp_ind, rk]
+modes_r1: [real_tokens, tf1, ol_feedback]
+modes_reproduce: [ol_feedback, ol_reset, tf1, noise, persistence, real_tokens]
+reproduction_tol: 1.0e-6
+advisory_rule:            # as written in the plan; point estimates, no CI
+  level: ind
+  mode: tf1
+  readouts: [rd, rk]
+  band: [0.9, 1.1]
+limit_statement: >-
+  The true area of a predicted token is unknown, so R1 cannot separate readout error from model error.
+  Patch scores of the perturbed tokens were not stored, so the cause of C3 cannot be separated either.

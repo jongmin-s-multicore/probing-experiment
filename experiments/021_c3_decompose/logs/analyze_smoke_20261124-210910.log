@@ -1,0 +1,4 @@
+[2026-11-24 21:09:10] log file: /home/jaekyungkim/mylab/experiments/021_c3_decompose/logs/analyze_smoke_20261124-210910.log
+[2026-11-24 21:09:10] stage=analyze python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot=True approved={'hypothesis': True, 'gpu': False} smoke=True
+[2026-11-24 21:09:10] PREFLIGHT ERROR (no attempt consumed): 1 problems. First: no extraction files in /home/jaekyungkim/mylab/experiments/021_c3_decompose/results/smoke/extract
+PREFLIGHT ERROR (no attempt consumed): 1 problems. First: no extraction files in /home/jaekyungkim/mylab/experiments/021_c3_decompose/results/smoke/extract

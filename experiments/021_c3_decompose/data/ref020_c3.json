@@ -1,0 +1,1078 @@
+{
+  "source_path": "/home/jaekyungkim/mylab/experiments/020_spatial_drift/results.json",
+  "source_sha256": "6ea98d1af1a215d14902c62c85db24ac1fe1f9d3895f7ec904586f2fcbf44f72",
+  "source_status": "main",
+  "c3": {
+    "multi_60_ind_160": {
+      "0": {
+        "rd": {
+          "a248/k1": {
+            "rel_change": 0.0038673094762147198,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": 0.006527947776417742,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": 0.015700872957547185,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.0026038906971463938,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": 0.0048342943677557315,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.04813973303038899,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.08388996624290734,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 1.3064529593455214,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_all9": {
+          "a248/k1": {
+            "rel_change": -0.022952668919512975,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.06818701779247005,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.06884661994392172,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.07799683594848394,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.06083163363583266,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.12890500192472554,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.2550371064849022,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 1.0823255521108575,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_ind": {
+          "a248/k1": {
+            "rel_change": -0.02440610527531506,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.06468611328875307,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.06194056628418454,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.08270516032104946,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.07243256501641271,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.07935131855025435,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.2341021656886355,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 1.064188875721399,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rk": {
+          "a248/k1": {
+            "rel_change": -0.003869382527493914,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.012411749051551957,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.027269384599031166,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.06573286040603687,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.0016825234244504106,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.009328695161797684,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.2786732266915988,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 1.165399417923485,
+            "n_items": 24,
+            "status": "ok"
+          }
+        }
+      },
+      "1": {
+        "rd": {
+          "a248/k1": {
+            "rel_change": 0.004568478154308719,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": 0.02691132769476945,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": 0.06694226264296543,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.038556505223172,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": 0.03900877400995961,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.14853826311263973,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.5939560032590179,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 2.545574527757156,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_all9": {
+          "a248/k1": {
+            "rel_change": -0.028088207141060417,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.0029972462371631314,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": 0.034822521125305705,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.08118372671639662,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.013362031294284482,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.6821894886386173,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 1.023603408688384,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 2.475650890894859,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_ind": {
+          "a248/k1": {
+            "rel_change": -0.031020337043333512,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.007377756993748874,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": 0.025343898060202097,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.0614323684972764,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.029791419352609427,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.5491571139845308,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.8816705601039372,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 2.285583390783951,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rk": {
+          "a248/k1": {
+            "rel_change": -0.0030309518118378787,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": 0.01996547599170384,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": 0.050294858898792816,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.0063786609755194235,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.01800868953309054,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.2996098804524552,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.7550506627920874,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 2.279528852066488,
+            "n_items": 24,
+            "status": "ok"
+          }
+        }
+      },
+      "2": {
+        "rd": {
+          "a248/k1": {
+            "rel_change": 0.005890294911844229,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": 0.01929909731163515,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": 0.040335224986471685,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.03732616964770896,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.0015605305803972902,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.054408863256943496,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.28783983796837265,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 2.6554762903902644,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_all9": {
+          "a248/k1": {
+            "rel_change": 0.047295912203026313,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.025682391408759497,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.003818941385109742,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.038665208663177575,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": 0.29330893791835355,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.35905230202502647,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.6754509937080371,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 2.4827186737657123,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_ind": {
+          "a248/k1": {
+            "rel_change": 0.04436768328729945,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.02348103080489017,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.002265422791510985,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.02894292484129002,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": 0.24270630256801962,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.28514095480953583,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.5972266439616651,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 2.415571881444925,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rk": {
+          "a248/k1": {
+            "rel_change": -0.000621992108980618,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": 0.0026837696514647735,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": 0.011278550307587176,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.01855788826827065,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.009951769856055837,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.16801987203954605,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.469189389060374,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 2.3903783432218426,
+            "n_items": 24,
+            "status": "ok"
+          }
+        }
+      }
+    },
+    "single_ind": {
+      "0": {
+        "rd": {
+          "a248/k1": {
+            "rel_change": 0.008903413316231568,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": 0.01960431525235884,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": 0.03507947359425745,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.034777557092501965,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": 0.013137794072716202,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.033178897025855525,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.3512682551883166,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 1.5203118233001298,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_all9": {
+          "a248/k1": {
+            "rel_change": -0.02347928349191064,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.05595839577590045,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.045351550625719605,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.004708844368691789,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.058027511848715796,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.21216838840999563,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.45323687317025363,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 1.3190057710692935,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_ind": {
+          "a248/k1": {
+            "rel_change": -0.026794839843416574,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.057175874817277816,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.04407175132949959,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.013614498658715668,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.06836137821665256,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.15288161744469697,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.40252984672924685,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 1.2187645729006338,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rk": {
+          "a248/k1": {
+            "rel_change": -0.0019728962774676617,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.004762333979358435,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": 0.0029169792407144346,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": 0.019686599716313147,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.009219305237172293,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.02468969630162987,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.37629828672034527,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 1.3516231326219068,
+            "n_items": 24,
+            "status": "ok"
+          }
+        }
+      },
+      "1": {
+        "rd": {
+          "a248/k1": {
+            "rel_change": 0.0030361521922803725,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.027782713452121244,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.0392554562548858,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.08338854635165371,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.042177448719504795,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": -0.08865472427116261,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": -0.03862629246676519,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 0.5236978730530899,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_all9": {
+          "a248/k1": {
+            "rel_change": -0.01636779524456089,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.09457585979632654,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.16859056181269994,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.2335667556289649,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": 0.04029652507207748,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": -0.05360866819618704,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": -0.13469453711301027,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 0.20563064636923944,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_ind": {
+          "a248/k1": {
+            "rel_change": -0.0172272925801199,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.09242427650701468,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.16547356525186818,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.2408101118928493,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": 0.02381411991611171,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": -0.09967145627453666,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": -0.12980930491376264,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 0.21064288684225163,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rk": {
+          "a248/k1": {
+            "rel_change": -0.010821911682771801,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.02697221802662031,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.08317168223241544,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.13813722086895708,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.044546712247210185,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": -0.06382603106268436,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": -0.036740027297160194,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 0.39284266642994203,
+            "n_items": 24,
+            "status": "ok"
+          }
+        }
+      },
+      "2": {
+        "rd": {
+          "a248/k1": {
+            "rel_change": 0.0013685563803758072,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": 0.0020480424608240178,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.01664851853974436,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.03647226892082811,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.003414842368437143,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.006803229665071742,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.1742489270386267,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 0.4162193409860435,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_all9": {
+          "a248/k1": {
+            "rel_change": -0.008946323288935298,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.060080098439562524,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.0986971110797622,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.11177668517340922,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": 0.03759265625913266,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.08840361533662855,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.27531826278901184,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 0.44693539182574216,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rp_ind": {
+          "a248/k1": {
+            "rel_change": -0.011570614733730111,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -0.060901928252954485,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.10033331737210438,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.12300374692635518,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": 0.016843846365976356,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.03577337995751484,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.23748968988466168,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 0.36561544928912637,
+            "n_items": 24,
+            "status": "ok"
+          }
+        },
+        "rk": {
+          "a248/k1": {
+            "rel_change": -0.0032684100924711412,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k4": {
+            "rel_change": -7.14839855988636e-05,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k8": {
+            "rel_change": -0.031159862519649417,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a248/k12": {
+            "rel_change": -0.05768174345269794,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k1": {
+            "rel_change": -0.030969863864383274,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k4": {
+            "rel_change": 0.008347901956507586,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k8": {
+            "rel_change": 0.25140120114009745,
+            "n_items": 24,
+            "status": "ok"
+          },
+          "a026/k12": {
+            "rel_change": 0.3625819909509116,
+            "n_items": 24,
+            "status": "ok"
+          }
+        }
+      }
+    }
+  },
+  "prep020": {
+    "rp": {
+      "all9": [
+        {
+          "tau": 0.040000000000000036,
+          "n_fg_patches": 33345,
+          "n_bg_patches": 1029863,
+          "youden_j": 0.9355448504960928,
+          "n_patches": 1146600
+        },
+        {
+          "tau": 0.04999999999999982,
+          "n_fg_patches": 32871,
+          "n_bg_patches": 1030340,
+          "youden_j": 0.9369732744189303,
+          "n_patches": 1146600
+        }
+      ],
+      "ind": [
+        {
+          "tau": 0.10999999999999988,
+          "n_fg_patches": 17514,
+          "n_bg_patches": 693003,
+          "youden_j": 0.9438825693732251,
+          "n_patches": 764400
+        }
+      ]
+    },
+    "rk": {
+      "fold0": {
+        "bank_patches": 100000,
+        "mean_cov": 0.05402703210711479,
+        "frac_cov_ge_half": 0.05193
+      },
+      "fold1": {
+        "bank_patches": 100000,
+        "mean_cov": 0.0537969134747982,
+        "frac_cov_ge_half": 0.05194
+      }
+    },
+    "source_sets": {
+      "all9_f0": 450,
+      "all9_f1": 450,
+      "ind_train": 300
+    }
+  },
+  "cov020_sha256": "6170681312eacff5d462f882239f768c165994c2e532810531b1810585f297a2"
+}

@@ -1,6 +1,6 @@
 # 020_spatial_drift
 
-상태: **코드 작성, 미실행** (2026-11-24). CPU selftest 만 실행했다 (logs/selftest_*.log). GPU/Colab 은 쓰지 않았고 결과 없음. `config.yaml` 은 `pilot: true`, `approved.gpu_main_extract: false`.
+상태: **본 실행 완료 (2026-11-24)**, 공식 출력 `not_evaluable` (분기 B5_unresolved_valid_lt_2: 유효 판독기 0개). `config.yaml`: `pilot: false`, `approved.gpu_main_extract: true` (사용자 승인 2026-11-24). 탐색 재분석 R020 (사후, 판정 없음) 은 `reanalysis/` 에 있다.
 
 - 검증할 가설: notes/hypotheses.md "후보 P" (H020-a, H020-b, H020-c), 사용자 확정 2026-11-24. 원문 notes/specs/exp020_spatial_drift_spec.md, 설계 notes/specs/spatial_drift_design.md (2절 A~F, 3절).
 - 이 실험으로 내가 주장하려는 것: 002 (a) single_ind, (b) multi_60_ind_160 체크포인트 (seed 0/1/2, model_latest) 의 12-step open-loop 에서 서로 다른 판독기 3개 (디코더+HSV, 원형 점수, 패치 kNN) 로 읽은 천 면적의 크기 곡선 기울기 S_k 와 영역별 전경 점수 변화를 기록한다. 판독기 유효성은 정답을 아는 주입 (C1~C3) 으로 따로 잰다. 코드가 내는 것은 기계적 라벨 (criterion_met / criterion_not_met / not_evaluable) 뿐이고 원인을 증명한다고 주장하지 않는다. `interpretation` 은 항상 null.
@@ -20,10 +20,11 @@ src/exp020/
   extract.py            GPU: 체크포인트 1개의 rollout/teacher-forcing/잡음/실제 토큰을 판독기로 즉시 읽어 스칼라만 저장
   analyze.py, verdict.py  CPU: 지표, 유효성, 영역, 기계적 판정, pilot 차단
   stages.py, selftest.py
-colab/                  make_smoke_bundle.sh (로컬), colab_cli_smoke.py (Colab CLI 드라이버)
+colab/                  make_code_bundle.sh (로컬), colab_cli_smoke.py, colab_cli_main.py (Colab CLI 드라이버)
 data/action_stats.json  6개 체크포인트 학습 manifest 의 행동 평균/표준편차 (stats 단계)
 results/                attempts.json, <main|smoke>/extract/*.npz|json, smoke/cost_estimate.json
 results.json            analyze (main).   results_smoke.json: analyze --smoke
+reanalysis/             R020 탐색 재분석 (CPU, 사후, 판정 없음; run_r020.py, config_r020.yaml, results_r020.json, r*.csv, fig*.png, selftest_r020.log)
 ```
 
 재사용 (수정 없이 import): 002 `common`, `model_io` (load_world_model, encode_batch, acts_from_raw, to_u8, encoder_fingerprint), `masks.cloth_mask`; 018 `evalcore` (build_z, set_cond_slot, open_loop, 모두 proprio 값 0 으로 호출), `stages.action_stats_from_manifest`. 001 `extract.run_batch` 의 decode 규약 (`img, _ = decoder(lat)`) 과 `diagnose` 의 면적 정의를 따랐다.
@@ -79,4 +80,8 @@ colab download -s exp020 /content/out020.tgz ; colab stop -s exp020
 
 ## 결과
 
-없음 (미실행).
+- 본 실행: 2026-11-24 Colab L4, 6 모델 (002 (a) single_ind, (b) multi_60_ind_160, seed 0/1/2) x 900 평가 에피소드, 번들 sha256 c2d03c453e2af29ddad2e229f60d8389d79efba5c1573278f351fdec08255a27. `pilot: false`.
+- 공식 출력 (`results.json` `verdicts_main.primary`): H020-a `not_evaluable`, H020-b `not_evaluable`, 분기 B5_unresolved_valid_lt_2 (일치 목록에 B3_RP_RK_drop_RD_fails_C3 도 있음), 유효 판독기 0개, `interpretation: null`. 판정 코드와 문턱은 결과를 본 뒤 바꾸지 않았다.
+- 위치: `results.json` (analyze), `results/main/extract/*.npz|json` 의 원본은 `~/mylab_cache/exp020/main_dl/x/` 에도 있다, `results/attempts.json`, `results/main/` (timing, manifest, prep_meta), `logs/`. 스모크는 `results/smoke_colab/`.
+- 리뷰: `notes/reviews/020_prior.md`, `020_stats.md`, `020_skeptic.md`. 보고서: `reports/020_spatial_drift.md`. 분석가 보조 파일: `analysis/`.
+- 탐색 재분석 R020 (2026-11-24, 사용자 "Go", 사후 탐색, 판정 아님): 코드 `reanalysis/run_r020.py`, 결과 `reanalysis/results_r020.json`. 계획은 notes/hypotheses.md "탐색 재분석 계획 R020". 숫자는 `results_r020.json` 과 `reanalysis/*.csv` 에서만 가져온다.

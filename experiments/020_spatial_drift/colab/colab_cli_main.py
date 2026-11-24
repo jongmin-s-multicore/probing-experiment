@@ -1,4 +1,4 @@
-"""Driver for the approved 020 MAIN extraction (6 models x 900 episodes). NOT RUN. Same Colab session / venv / branch checkout as the smoke (colab_cli_smoke.py setup must have succeeded).
+"""Driver for the approved 020 MAIN extraction (6 models x 900 episodes). RUN 2026-11-24 (main extraction done, bundle sha256 c2d03c45...; see README.md). Same Colab session / venv / branch checkout as the smoke (colab_cli_smoke.py setup must have succeeded).
 Drive is mounted at /content/drive and is READ ONLY here (nothing is ever written under /content/drive). The main run is refused unless config.yaml has pilot: false AND approved.gpu_main_extract: true
 (a human flips both after the smoke; then rebuild the bundle with colab/make_code_bundle.sh <outdir> and upload it as /content/code020_main.tgz).
 Order (each is one `colab exec -s exp020 --env STEP=<step> [--env RUN=<cond:seed>] -f colab/colab_cli_main.py`):

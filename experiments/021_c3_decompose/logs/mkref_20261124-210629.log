@@ -1,0 +1,3 @@
+[2026-11-24 21:06:29] log file: /home/jaekyungkim/mylab/experiments/021_c3_decompose/logs/mkref_20261124-210629.log
+[2026-11-24 21:06:29] stage=mkref python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot=True approved={'hypothesis': True, 'gpu': False} smoke=False
+[2026-11-24 21:06:29] reference written: /home/jaekyungkim/mylab/experiments/021_c3_decompose/data/ref020_c3.json (source /home/jaekyungkim/mylab/experiments/020_spatial_drift/results.json sha256 6ea98d1af1a215d14902c62c85db24ac1fe1f9d3895f7ec904586f2fcbf44f72)

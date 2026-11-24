@@ -1,0 +1,26 @@
+[2026-11-24 21:06:35] log file: /home/jaekyungkim/mylab/experiments/021_c3_decompose/logs/check_20261124-210635.log
+[2026-11-24 21:06:35] stage=check python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot=True approved={'hypothesis': True, 'gpu': False} smoke=False
+[2026-11-24 21:06:35] OK   section levels equals 020 config 
+[2026-11-24 21:06:35] OK   section conditions equals 020 config 
+[2026-11-24 21:06:35] OK   section train_seeds equals 020 config 
+[2026-11-24 21:06:35] OK   section horizon equals 020 config 
+[2026-11-24 21:06:35] OK   section base equals 020 config 
+[2026-11-24 21:06:35] OK   section models equals 020 config 
+[2026-11-24 21:06:35] OK   section folds equals 020 config 
+[2026-11-24 21:06:35] OK   section readout_impl equals 020 config 
+[2026-11-24 21:06:35] OK   section regions equals 020 config 
+[2026-11-24 21:06:35] OK   section calibration equals 020 config 
+[2026-11-24 21:06:35] OK   c3_tol equals 020 c3_tol (0.1) 
+[2026-11-24 21:06:35] OK   seeds explicit (seed, bootstrap 20, calibration, arms) 
+[2026-11-24 21:06:35] OK   pilot flag is bool 
+[2026-11-24 21:06:35] OK   approved.hypothesis / approved.gpu are bool 
+[2026-11-24 21:06:35] OK   verdict cell definition (single_ind, a026, k 8/12, RD+RK, seeds 0-2) 
+[2026-11-24 21:06:35] OK   verdict level is the 020 fill level and ks are 020 ks 
+[2026-11-24 21:06:35] OK   reproduction tol is 1e-3 
+[2026-11-24 21:06:35] OK   chessboard distance 2 
+[2026-11-24 21:06:35] OK   smoke is 2 items x 1 model 
+[2026-11-24 21:06:35] OK   002 num_hist 1, frameskip 5 
+[2026-11-24 21:06:35] main-run flag problems (informational): ['config pilot is True, the main run needs pilot: false', 'config approved.gpu is False, the main run needs true']
+[2026-11-24 21:06:35] code assumptions (read from /home/jaekyungkim/acwm_phys_src): {"vit_attention_mask_hardcoded_cuda": true, "rollout_replaces_only_actions": true, "has_decoder_attribute": true, "decoder_called_as_tuple": true}
+[2026-11-24 21:06:35] INFO cache not present locally (/home/jaekyungkim/dinowm/exp002_cache/q1_tokens)
+[2026-11-24 21:06:35] data/ref020_c3.json present: True
