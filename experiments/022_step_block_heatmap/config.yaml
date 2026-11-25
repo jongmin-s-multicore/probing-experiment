@@ -1,11 +1,11 @@
 name: "022_step_block_heatmap"
 hypothesis: "후보 R (기술용, 판정 없음), notes/hypotheses.md"
-pilot: true              # 본 실행 전 사람이 false 로 바꾼다
+pilot: false             # 2026-11-25 사용자 본 실행 승인 ("승인해")
 seed: 0
 approved:
   registration: true     # 2026-11-25 사용자 "1, 2 둘다 실행"
   gpu_smoke: true        # 같은 승인. 스모크까지
-  gpu_main: false        # 스모크 실측 비용 보고 뒤 사용자 재확인 후 true
+  gpu_main: true         # 2026-11-25 스모크 보고 뒤 사용자 승인. 상한 cap_cu 3 은 그대로
 conditions: [single_ind, multi_60_ind_160]
 train_seeds: [0, 1, 2]
 checkpoint: model_latest
