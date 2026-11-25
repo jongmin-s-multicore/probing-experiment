@@ -1,0 +1,271 @@
+cumulative logged seconds so far: 114.9 (cap: 3 CU, check the CU balance by hand)
+$ /content/venv022/bin/python -u run.py extract --runs single_ind:0
+[2026-11-25 08:30:55] log file: /content/mylab/experiments/022_step_block_heatmap/logs/extract_20261125-083055.log
+[2026-11-25 08:30:55] stage=extract python=/content/venv022/bin/python conda_env=None pilot=False approved={'registration': True, 'gpu_smoke': True, 'gpu_main': True} smoke=False
+Downloading: "https://github.com/facebookresearch/dinov2/zipball/85a24602099d397264d5b30461ad7f3bfd726ca1" to /root/.cache/torch/hub/85a24602099d397264d5b30461ad7f3bfd726ca1.zip
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+Downloading: "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth" to /root/.cache/torch/hub/checkpoints/dinov2_vits14_pretrain.pth
+
+  0%|          | 0.00/84.2M [00:00<?, ?B/s]
+ 30%|##9       | 25.0M/84.2M [00:00<00:00, 262MB/s]
+ 59%|#####9    | 50.1M/84.2M [00:00<00:00, 235MB/s]
+ 86%|########6 | 72.7M/84.2M [00:00<00:00, 233MB/s]
+100%|##########| 84.2M/84.2M [00:00<00:00, 233MB/s]
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-25 08:31:01] extract exp002_single_ind_s0: epoch 15, rows 1800 (train 900), batch 8, model load 6.3s, spatial rows [900, 901, 1300, 1301, 1700, 1701]
+/content/mylab/experiments/002_single_size_sweep/src/exp002/model_io.py:146: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(np.asarray(u8)).float()
+/content/venv022/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-25 08:31:05] latent layout: visual 384, proprio slice(384, 394, None) (dim 10), action slice(394, 404, None) (dim 10)
+[2026-11-25 08:31:06] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 3.260922377981248e-07, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 3.260922377981248e-07, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 08:31:06] extract exp002_single_ind_s0 8/1800 (6s)
+[2026-11-25 08:31:32] extract exp002_single_ind_s0 168/1800 (31s)
+[2026-11-25 08:31:58] extract exp002_single_ind_s0 328/1800 (57s)
+[2026-11-25 08:32:24] extract exp002_single_ind_s0 488/1800 (83s)
+[2026-11-25 08:32:50] extract exp002_single_ind_s0 648/1800 (109s)
+[2026-11-25 08:33:16] extract exp002_single_ind_s0 808/1800 (135s)
+[2026-11-25 08:33:42] extract exp002_single_ind_s0 968/1800 (161s)
+[2026-11-25 08:34:08] extract exp002_single_ind_s0 1128/1800 (187s)
+[2026-11-25 08:34:34] extract exp002_single_ind_s0 1288/1800 (213s)
+[2026-11-25 08:35:00] extract exp002_single_ind_s0 1448/1800 (239s)
+[2026-11-25 08:35:26] extract exp002_single_ind_s0 1608/1800 (265s)
+[2026-11-25 08:35:52] extract exp002_single_ind_s0 1768/1800 (291s)
+[2026-11-25 08:36:01] extract exp002_single_ind_s0 finished in 306.2s, peak mem 0.8774204254150391 GiB
+>>> {'stage': 'extract', 'args': ['--runs', 'single_ind:0'], 'rc': 0, 'seconds': 308.6, 'utc': '2026-11-25 08:36:02', 'cumulative_logged_seconds': 423.5}
+cumulative logged seconds so far: 423.5 (cap: 3 CU, check the CU balance by hand)
+$ /content/venv022/bin/python -u run.py extract --runs single_ind:1
+[2026-11-25 08:36:03] log file: /content/mylab/experiments/022_step_block_heatmap/logs/extract_20261125-083603.log
+[2026-11-25 08:36:03] stage=extract python=/content/venv022/bin/python conda_env=None pilot=False approved={'registration': True, 'gpu_smoke': True, 'gpu_main': True} smoke=False
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-25 08:36:06] extract exp002_single_ind_s1: epoch 15, rows 1800 (train 900), batch 8, model load 2.7s, spatial rows []
+/content/mylab/experiments/002_single_size_sweep/src/exp002/model_io.py:146: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(np.asarray(u8)).float()
+/content/venv022/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-25 08:36:08] latent layout: visual 384, proprio slice(384, 394, None) (dim 10), action slice(394, 404, None) (dim 10)
+[2026-11-25 08:36:09] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 2.3641276723504269e-07, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 2.3641276723504269e-07, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 08:36:09] extract exp002_single_ind_s1 8/1800 (3s)
+[2026-11-25 08:36:35] extract exp002_single_ind_s1 168/1800 (29s)
+[2026-11-25 08:37:01] extract exp002_single_ind_s1 328/1800 (55s)
+[2026-11-25 08:37:27] extract exp002_single_ind_s1 488/1800 (81s)
+[2026-11-25 08:37:53] extract exp002_single_ind_s1 648/1800 (107s)
+[2026-11-25 08:38:18] extract exp002_single_ind_s1 808/1800 (133s)
+[2026-11-25 08:38:44] extract exp002_single_ind_s1 968/1800 (158s)
+[2026-11-25 08:39:10] extract exp002_single_ind_s1 1128/1800 (184s)
+[2026-11-25 08:39:36] extract exp002_single_ind_s1 1288/1800 (210s)
+[2026-11-25 08:40:02] extract exp002_single_ind_s1 1448/1800 (236s)
+[2026-11-25 08:40:28] extract exp002_single_ind_s1 1608/1800 (262s)
+[2026-11-25 08:40:54] extract exp002_single_ind_s1 1768/1800 (288s)
+[2026-11-25 08:41:00] extract exp002_single_ind_s1 finished in 296.4s, peak mem 0.8774204254150391 GiB
+>>> {'stage': 'extract', 'args': ['--runs', 'single_ind:1'], 'rc': 0, 'seconds': 298.9, 'utc': '2026-11-25 08:41:01', 'cumulative_logged_seconds': 722.4}
+cumulative logged seconds so far: 722.4 (cap: 3 CU, check the CU balance by hand)
+$ /content/venv022/bin/python -u run.py extract --runs single_ind:2
+[2026-11-25 08:41:02] log file: /content/mylab/experiments/022_step_block_heatmap/logs/extract_20261125-084102.log
+[2026-11-25 08:41:02] stage=extract python=/content/venv022/bin/python conda_env=None pilot=False approved={'registration': True, 'gpu_smoke': True, 'gpu_main': True} smoke=False
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-25 08:41:05] extract exp002_single_ind_s2: epoch 15, rows 1800 (train 900), batch 8, model load 2.7s, spatial rows []
+/content/mylab/experiments/002_single_size_sweep/src/exp002/model_io.py:146: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(np.asarray(u8)).float()
+/content/venv022/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-25 08:41:07] latent layout: visual 384, proprio slice(384, 394, None) (dim 10), action slice(394, 404, None) (dim 10)
+[2026-11-25 08:41:08] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 2.0387582901852644e-07, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 2.0387582901852644e-07, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 08:41:08] extract exp002_single_ind_s2 8/1800 (3s)
+[2026-11-25 08:41:34] extract exp002_single_ind_s2 168/1800 (29s)
+[2026-11-25 08:42:00] extract exp002_single_ind_s2 328/1800 (55s)
+[2026-11-25 08:42:26] extract exp002_single_ind_s2 488/1800 (81s)
+[2026-11-25 08:42:52] extract exp002_single_ind_s2 648/1800 (107s)
+[2026-11-25 08:43:18] extract exp002_single_ind_s2 808/1800 (133s)
+[2026-11-25 08:43:43] extract exp002_single_ind_s2 968/1800 (158s)
+[2026-11-25 08:44:09] extract exp002_single_ind_s2 1128/1800 (184s)
+[2026-11-25 08:44:35] extract exp002_single_ind_s2 1288/1800 (210s)
+[2026-11-25 08:45:01] extract exp002_single_ind_s2 1448/1800 (236s)
+[2026-11-25 08:45:27] extract exp002_single_ind_s2 1608/1800 (262s)
+[2026-11-25 08:45:53] extract exp002_single_ind_s2 1768/1800 (288s)
+[2026-11-25 08:45:58] extract exp002_single_ind_s2 finished in 295.9s, peak mem 0.8774204254150391 GiB
+>>> {'stage': 'extract', 'args': ['--runs', 'single_ind:2'], 'rc': 0, 'seconds': 298.3, 'utc': '2026-11-25 08:45:59', 'cumulative_logged_seconds': 1020.7}
+cumulative logged seconds so far: 1020.7 (cap: 3 CU, check the CU balance by hand)
+$ /content/venv022/bin/python -u run.py extract --runs multi_60_ind_160:0
+[2026-11-25 08:46:01] log file: /content/mylab/experiments/022_step_block_heatmap/logs/extract_20261125-084601.log
+[2026-11-25 08:46:01] stage=extract python=/content/venv022/bin/python conda_env=None pilot=False approved={'registration': True, 'gpu_smoke': True, 'gpu_main': True} smoke=False
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-25 08:46:03] extract exp002_multi_60_ind_160_s0: epoch 15, rows 1800 (train 900), batch 8, model load 2.7s, spatial rows [900, 901, 1300, 1301, 1700, 1701]
+/content/mylab/experiments/002_single_size_sweep/src/exp002/model_io.py:146: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(np.asarray(u8)).float()
+/content/venv022/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-25 08:46:05] latent layout: visual 384, proprio slice(384, 394, None) (dim 10), action slice(394, 404, None) (dim 10)
+[2026-11-25 08:46:06] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 2.727310661684138e-07, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 2.727310661684138e-07, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 08:46:06] extract exp002_multi_60_ind_160_s0 8/1800 (3s)
+[2026-11-25 08:46:32] extract exp002_multi_60_ind_160_s0 168/1800 (29s)
+[2026-11-25 08:46:58] extract exp002_multi_60_ind_160_s0 328/1800 (55s)
+[2026-11-25 08:47:24] extract exp002_multi_60_ind_160_s0 488/1800 (81s)
+[2026-11-25 08:47:50] extract exp002_multi_60_ind_160_s0 648/1800 (107s)
+[2026-11-25 08:48:17] extract exp002_multi_60_ind_160_s0 808/1800 (133s)
+[2026-11-25 08:48:43] extract exp002_multi_60_ind_160_s0 968/1800 (159s)
+[2026-11-25 08:49:09] extract exp002_multi_60_ind_160_s0 1128/1800 (185s)
+[2026-11-25 08:49:35] extract exp002_multi_60_ind_160_s0 1288/1800 (211s)
+[2026-11-25 08:50:00] extract exp002_multi_60_ind_160_s0 1448/1800 (237s)
+[2026-11-25 08:50:26] extract exp002_multi_60_ind_160_s0 1608/1800 (263s)
+[2026-11-25 08:50:52] extract exp002_multi_60_ind_160_s0 1768/1800 (289s)
+[2026-11-25 08:51:01] extract exp002_multi_60_ind_160_s0 finished in 300.3s, peak mem 0.8774204254150391 GiB
+>>> {'stage': 'extract', 'args': ['--runs', 'multi_60_ind_160:0'], 'rc': 0, 'seconds': 302.6, 'utc': '2026-11-25 08:51:02', 'cumulative_logged_seconds': 1323.3}
+cumulative logged seconds so far: 1323.3 (cap: 3 CU, check the CU balance by hand)
+$ /content/venv022/bin/python -u run.py extract --runs multi_60_ind_160:1
+[2026-11-25 08:51:03] log file: /content/mylab/experiments/022_step_block_heatmap/logs/extract_20261125-085103.log
+[2026-11-25 08:51:03] stage=extract python=/content/venv022/bin/python conda_env=None pilot=False approved={'registration': True, 'gpu_smoke': True, 'gpu_main': True} smoke=False
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-25 08:51:06] extract exp002_multi_60_ind_160_s1: epoch 15, rows 1800 (train 900), batch 8, model load 2.7s, spatial rows []
+/content/mylab/experiments/002_single_size_sweep/src/exp002/model_io.py:146: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(np.asarray(u8)).float()
+/content/venv022/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-25 08:51:08] latent layout: visual 384, proprio slice(384, 394, None) (dim 10), action slice(394, 404, None) (dim 10)
+[2026-11-25 08:51:09] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 1.6697940517758466e-07, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 1.6697940517758466e-07, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 08:51:09] extract exp002_multi_60_ind_160_s1 8/1800 (3s)
+[2026-11-25 08:51:35] extract exp002_multi_60_ind_160_s1 168/1800 (29s)
+[2026-11-25 08:52:01] extract exp002_multi_60_ind_160_s1 328/1800 (55s)
+[2026-11-25 08:52:27] extract exp002_multi_60_ind_160_s1 488/1800 (81s)
+[2026-11-25 08:52:53] extract exp002_multi_60_ind_160_s1 648/1800 (107s)
+[2026-11-25 08:53:19] extract exp002_multi_60_ind_160_s1 808/1800 (133s)
+[2026-11-25 08:53:45] extract exp002_multi_60_ind_160_s1 968/1800 (159s)
+[2026-11-25 08:54:11] extract exp002_multi_60_ind_160_s1 1128/1800 (185s)
+[2026-11-25 08:54:37] extract exp002_multi_60_ind_160_s1 1288/1800 (210s)
+[2026-11-25 08:55:02] extract exp002_multi_60_ind_160_s1 1448/1800 (236s)
+[2026-11-25 08:55:28] extract exp002_multi_60_ind_160_s1 1608/1800 (262s)
+[2026-11-25 08:55:54] extract exp002_multi_60_ind_160_s1 1768/1800 (288s)
+[2026-11-25 08:56:00] extract exp002_multi_60_ind_160_s1 finished in 296.2s, peak mem 0.8774204254150391 GiB
+>>> {'stage': 'extract', 'args': ['--runs', 'multi_60_ind_160:1'], 'rc': 0, 'seconds': 298.5, 'utc': '2026-11-25 08:56:00', 'cumulative_logged_seconds': 1621.8}
+cumulative logged seconds so far: 1621.8 (cap: 3 CU, check the CU balance by hand)
+$ /content/venv022/bin/python -u run.py extract --runs multi_60_ind_160:2
+[2026-11-25 08:56:02] log file: /content/mylab/experiments/022_step_block_heatmap/logs/extract_20261125-085602.log
+[2026-11-25 08:56:02] stage=extract python=/content/venv022/bin/python conda_env=None pilot=False approved={'registration': True, 'gpu_smoke': True, 'gpu_main': True} smoke=False
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-25 08:56:05] extract exp002_multi_60_ind_160_s2: epoch 15, rows 1800 (train 900), batch 8, model load 2.7s, spatial rows []
+/content/mylab/experiments/002_single_size_sweep/src/exp002/model_io.py:146: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(np.asarray(u8)).float()
+/content/venv022/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-25 08:56:06] latent layout: visual 384, proprio slice(384, 394, None) (dim 10), action slice(394, 404, None) (dim 10)
+[2026-11-25 08:56:08] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 2.0237945621851528e-07, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 2.0237945621851528e-07, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 08:56:08] extract exp002_multi_60_ind_160_s2 8/1800 (3s)
+[2026-11-25 08:56:33] extract exp002_multi_60_ind_160_s2 168/1800 (29s)
+[2026-11-25 08:56:59] extract exp002_multi_60_ind_160_s2 328/1800 (55s)
+[2026-11-25 08:57:25] extract exp002_multi_60_ind_160_s2 488/1800 (81s)
+[2026-11-25 08:57:51] extract exp002_multi_60_ind_160_s2 648/1800 (106s)
+[2026-11-25 08:58:17] extract exp002_multi_60_ind_160_s2 808/1800 (132s)
+[2026-11-25 08:58:43] extract exp002_multi_60_ind_160_s2 968/1800 (158s)
+[2026-11-25 08:59:09] extract exp002_multi_60_ind_160_s2 1128/1800 (184s)
+[2026-11-25 08:59:34] extract exp002_multi_60_ind_160_s2 1288/1800 (210s)
+[2026-11-25 09:00:00] extract exp002_multi_60_ind_160_s2 1448/1800 (236s)
+[2026-11-25 09:00:26] extract exp002_multi_60_ind_160_s2 1608/1800 (262s)
+[2026-11-25 09:00:52] extract exp002_multi_60_ind_160_s2 1768/1800 (288s)
+[2026-11-25 09:00:58] extract exp002_multi_60_ind_160_s2 finished in 295.6s, peak mem 0.8774204254150391 GiB
+>>> {'stage': 'extract', 'args': ['--runs', 'multi_60_ind_160:2'], 'rc': 0, 'seconds': 297.9, 'utc': '2026-11-25 09:00:58', 'cumulative_logged_seconds': 1919.7}

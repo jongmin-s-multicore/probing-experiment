@@ -1,0 +1,7 @@
+cumulative logged seconds so far: 105.5 (cap: 3 CU, check the CU balance by hand)
+$ /content/venv022/bin/python -u run.py pool 
+[2026-11-25 08:21:44] log file: /content/mylab/experiments/022_step_block_heatmap/logs/pool_20261125-082144.log
+[2026-11-25 08:21:44] stage=pool python=/content/venv022/bin/python conda_env=None pilot=False approved={'registration': True, 'gpu_smoke': True, 'gpu_main': True} smoke=False
+[2026-11-25 08:21:51] pooled tokens (1800, 13, 384) -> /content/out022/main/data/pooled_tokens.npy
+[2026-11-25 08:21:51] pool: 7.2s
+>>> {'stage': 'pool', 'args': [], 'rc': 0, 'seconds': 9.4, 'utc': '2026-11-25 08:21:51', 'cumulative_logged_seconds': 114.9}

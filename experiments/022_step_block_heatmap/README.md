@@ -1,5 +1,5 @@
 # 실험 설명: 022_step_block_heatmap
-- 상태: 코드 작성 완료, CPU selftest 77/77, Colab GPU 스모크 (모델 1개) 통과. **본 실행 (6 모델) 은 하지 않았다** (config `approved.gpu_main: false`, `pilot: true`). 스모크 실측 비용은 notes/log.md 와 아래 "스모크 기록". 결과 수치 (R2 등) 는 스모크에서도 해석하지 않는다.
+- 상태: 본 실행 (6 모델, Colab L4) 과 로컬 analyze/figures 완료, results.json 생성, 해석 없음 (리뷰 전). 점검 1-4 통과. 실행 사실은 CHANGES.md 21-23, notes/log.md. 스모크 기록은 아래.
 - 검증할 가설: 없음 (기술용). notes/hypotheses.md "후보 R". 성공/실패 문턱, 판정을 두지 않는다. results.json 의 `interpretation` 과 `verdict` 는 null.
 - 질문: 롤아웃 step k (1..12) 와 predictor 깊이 (입력 h0, 블록 1..6 출력 h1..h6, 최종 norm 출력 out) 에서 천 크기를 선형으로 읽을 수 있는 정도가 어떻게 생겼는가.
 
