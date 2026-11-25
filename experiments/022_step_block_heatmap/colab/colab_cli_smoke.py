@@ -78,6 +78,14 @@ if STEP == 'setup':
     gc = os.environ.get('GIT_COMMIT', '').strip()
     if not gc:
         fail('GIT_COMMIT env string missing (pass --env GIT_COMMIT=<commit of the bundled code>)')
+    import glob
+    parts = sorted(glob.glob('/content/smoke_inputs.tar.part*'))     # the Jupyter upload API refuses one 670 MB file: uploaded in 40 MB parts
+    if parts and not os.path.exists('/content/smoke_inputs.tar'):
+        with open('/content/smoke_inputs.tar', 'wb') as fo:
+            for pth in parts:
+                with open(pth, 'rb') as fi:
+                    shutil.copyfileobj(fi, fo)
+        print('reassembled smoke_inputs.tar from %d parts, sha256 %s' % (len(parts), sha256('/content/smoke_inputs.tar')), flush=True)
     UPLOADED = os.path.exists('/content/smoke_inputs.tar')           # no-Drive mode: mini cache + checkpoint files were read locally (rclone, read only) and uploaded
     if not UPLOADED:
         if not os.path.isdir(DRIVE):
