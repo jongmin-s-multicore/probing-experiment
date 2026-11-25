@@ -141,6 +141,11 @@ def dispatch(stage, cfg, cfg2, paths, args):
         sel = P.build_mini(cfg, args.out, args.remote)
         log("mini cache with %d rows -> %s" % (len(sel), args.out))
         return 0
+    if stage == "mkmini_rclone":
+        from . import prep as P
+        sel = P.build_mini_rclone(cfg, args.out, args.remote)
+        log("mini cache (rclone) with %d rows -> %s" % (len(sel), args.out))
+        return 0
     if stage == "pool":
         return stage_pool(cfg, cfg2, paths, args)
     if stage == "extract":

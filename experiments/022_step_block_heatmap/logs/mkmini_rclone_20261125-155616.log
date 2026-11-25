@@ -1,0 +1,7 @@
+[2026-11-25 15:56:16] log file: /home/jaekyungkim/mylab/experiments/022_step_block_heatmap/logs/mkmini_rclone_20261125-155616.log
+[2026-11-25 15:56:16] stage=mkmini_rclone python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=False
+[2026-11-25 16:00:21] rclone read failed (attempt 1/6): rc 1, 0 bytes: b'lp",\n    "links": [\n      {\n        "description": "Request a higher quota limit.",\n        "url": "https://cloud.google.com/docs/quotas/help/request_increase"\n      }\n    ]\n  }\n]\n, rateLimitExceeded\n'
+[2026-11-25 16:00:50] mini actions_raw: 78 rows in 12 reads
+[2026-11-25 16:07:46] mini tokens_dino: 78 rows in 12 reads
+[2026-11-25 16:12:50] mini frames_u8: 78 rows in 12 reads
+[2026-11-25 16:13:37] mini cache (rclone) with 78 rows -> /home/jaekyungkim/mylab_cache/exp022/smoke_inputs/cache022_smoke

@@ -1,6 +1,7 @@
 """Torch-free preparation: smoke mini cache from the (mounted, read only) 002 cache, and the patch-mean of the cached encoder tokens (the same pooled_tokens as 006 stage `pool`)."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -60,3 +61,67 @@ def pool_tokens(data_dir, out_path, chunk=32):
     np.save(out_path, out)
     log("pooled tokens %s -> %s" % (out.shape, out_path))
     return out.shape
+
+
+# ------------------------------------------------------------------------------------------------ rclone variant (added 2026-11-25: the Colab Drive mount needs an interactive user login)
+def rclone_cat(path, offset=None, count=None, retries=6, timeout=600):
+    """Read-only range read of a Drive file through the LOCAL rclone remote (stdout to memory)."""
+    import subprocess
+    import time
+    cmd = ["rclone", "cat", path] + (["--offset", str(int(offset)), "--count", str(int(count))] if count is not None else [])
+    last = ""
+    for a in range(retries):
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+        if r.returncode == 0 and (count is None or len(r.stdout) == count):
+            return r.stdout
+        last = "rc %d, %d bytes: %s" % (r.returncode, len(r.stdout), r.stderr[-200:])
+        log("rclone read failed (attempt %d/%d): %s" % (a + 1, retries, last))
+        time.sleep(min(60, 5 * 2 ** a))
+    raise RuntimeError("rclone cat %s failed after %d attempts: %s" % (path, retries, last))
+
+
+def npy_header_rc(path):
+    import io
+    b = rclone_cat(path, 0, 1024)
+    f = io.BytesIO(b)
+    v = np.lib.format.read_magic(f)
+    shape, fortran, dt = (np.lib.format.read_array_header_1_0(f) if v == (1, 0) else np.lib.format.read_array_header_2_0(f))
+    assert not fortran
+    return shape, dt, f.tell()
+
+
+def build_mini_rclone(cfg, out_dir, remote):
+    """Same output and row selection as build_mini, reading by range requests through rclone (remote like gdrive:exp002_work/exp002_cache/q1_tokens). Read only."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    rows = json.loads(rclone_cat(remote + "/episodes.json").decode())
+    sm = cfg["impl"]["smoke"]
+    sel = select_rows(rows, int(sm["eval_rank_per_level"]), int(sm["train_rank_per_level"]), list(cfg["probe_train_levels"]))
+    new_rows = []
+    for j, i in enumerate(sel):
+        r = dict(rows[i])
+        r["orig_id"], r["id"] = rows[i].get("id", i), j
+        new_rows.append(r)
+    B.write_json(new_rows, out / "episodes.json")
+    runs = []
+    for i in sel:
+        if runs and i == runs[-1][0] + runs[-1][1]:
+            runs[-1][1] += 1
+        else:
+            runs.append([i, 1])
+    for name in ("actions_raw", "tokens_dino", "frames_u8"):
+        src = "%s/%s.npy" % (remote, name)
+        shape, dt, hl = npy_header_rc(src)
+        per = int(np.prod(shape[1:])) * dt.itemsize
+        arr = np.lib.format.open_memmap(out / (name + ".npy"), mode="w+", dtype=dt, shape=(len(sel),) + tuple(shape[1:]))
+        j = 0
+        for first, n in runs:
+            arr[j:j + n] = np.frombuffer(rclone_cat(src, hl + first * per, n * per), dtype=dt).reshape((n,) + tuple(shape[1:]))
+            j += n
+        arr.flush()
+        log("mini %s: %d rows in %d reads" % (name, len(sel), len(runs)))
+    meta = json.loads(rclone_cat(remote + "/meta.json").decode())
+    meta["mini"] = {"selected_orig_rows": sel, "source": remote, "via": "rclone range reads"}
+    B.write_json(meta, out / "meta.json")
+    (out / "DONE").write_text("ok\n")
+    return sel

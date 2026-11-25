@@ -4,6 +4,7 @@ Stages (CPU unless marked GPU):
   check      config consistency, main-run refusal reasons, paths
   selftest   CPU synthetic tests incl. failure cases of the four checks (log in logs/)
   mkmini     (CPU) smoke mini cache from the mounted 002 cache   --out DIR --remote DIR
+  mkmini_rclone (CPU) same through the local rclone remote (range reads, read only)   --out DIR --remote gdrive:exp002_work/exp002_cache/q1_tokens
   pool       (CPU) patch means of the cached encoder tokens -> results/<main|smoke>/data   [--smoke]
   extract    (GPU) per model: 3 modes x 12 steps x 8 nodes pooled latents + checks 1-3 + patch latents of the map episodes -> results/<main|smoke>/extract/<run>/   [--smoke] [--runs cond:seed,...] [--force]
   analyze    (CPU) probes, differences, seed summaries, check 3/4, spatial maps -> ./results.json (smoke: ./results_smoke.json). A failed check writes NO results (exit 3)   [--smoke]
@@ -24,7 +25,7 @@ from exp022 import base as B  # noqa: E402
 from exp022.base import log, set_seed  # noqa: E402
 from exp002.common import start_file_log, log_exception, warn_conda  # noqa: E402
 
-STAGES = ["check", "selftest", "mkmini", "pool", "extract", "analyze", "figures"]
+STAGES = ["check", "selftest", "mkmini", "mkmini_rclone", "pool", "extract", "analyze", "figures"]
 
 
 def main():
@@ -43,11 +44,11 @@ def main():
     set_seed(cfg["seed"])
     start_file_log(paths, args.stage + ("_smoke" if args.smoke else ""))
     log("stage=%s python=%s conda_env=%s pilot=%s approved=%s smoke=%s" % (args.stage, sys.executable, os.environ.get("CONDA_DEFAULT_ENV"), cfg["pilot"], cfg["approved"], args.smoke))
-    if args.stage in ("mkmini",) and not (args.out and args.remote):
+    if args.stage in ("mkmini", "mkmini_rclone") and not (args.out and args.remote):
         ap.error("mkmini needs --out and --remote")
     from exp022 import stages as S
     key = "stage:" + args.stage + (":smoke" if args.smoke else "")
-    guard = args.stage not in ("check", "selftest", "mkmini")
+    guard = args.stage not in ("check", "selftest", "mkmini", "mkmini_rclone")
     if args.stage != "selftest":
         bad = S.preflight(cfg, cfg2, paths, args)
         if bad:

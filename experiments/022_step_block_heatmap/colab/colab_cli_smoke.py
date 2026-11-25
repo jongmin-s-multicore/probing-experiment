@@ -78,13 +78,15 @@ if STEP == 'setup':
     gc = os.environ.get('GIT_COMMIT', '').strip()
     if not gc:
         fail('GIT_COMMIT env string missing (pass --env GIT_COMMIT=<commit of the bundled code>)')
-    if not os.path.isdir(DRIVE):
-        fail('Drive is not mounted: %s does not exist (mount Drive in the Colab session first)' % DRIVE)
-    need = [CACHE_SRC + '/' + f for f in ('tokens_dino.npy', 'frames_u8.npy', 'actions_raw.npy', 'episodes.json', 'meta.json')]
-    need += ['%s/train_runs/outputs/%s/%s' % (DRIVE, r, f) for r in RUNS for f in CKPT_FILES]
-    miss = [p for p in need if not os.path.isfile(p)]
-    if miss:
-        fail('required Drive files missing: %s' % miss)
+    UPLOADED = os.path.exists('/content/smoke_inputs.tar')           # no-Drive mode: mini cache + checkpoint files were read locally (rclone, read only) and uploaded
+    if not UPLOADED:
+        if not os.path.isdir(DRIVE):
+            fail('Drive is not mounted: %s does not exist (mount Drive in the Colab session first, or upload /content/smoke_inputs.tar)' % DRIVE)
+        need = [CACHE_SRC + '/' + f for f in ('tokens_dino.npy', 'frames_u8.npy', 'actions_raw.npy', 'episodes.json', 'meta.json')]
+        need += ['%s/train_runs/outputs/%s/%s' % (DRIVE, r, f) for r in RUNS for f in CKPT_FILES]
+        miss = [p for p in need if not os.path.isfile(p)]
+        if miss:
+            fail('required Drive files missing: %s' % miss)
     if not os.path.exists('/content/code022.tgz'):
         fail('/content/code022.tgz not uploaded')
     if not os.path.isdir(R):
@@ -110,10 +112,18 @@ if STEP == 'setup':
         sh('git clone --no-checkout https://github.com/jongmin-s-multicore/thread0.git %s && git -C %s checkout --detach %s' % (SRC, SRC, COMMIT))
     tlog({'stage': 'git_checkout', 'seconds': round(time.time() - t0, 1)})
     sh('nvidia-smi --query-gpu=name,memory.total --format=csv; df -h /content | tail -1; nproc; free -g | head -2')
-    if run('mkmini', '--out', MINI, '--remote', CACHE_SRC) != 0:
-        fail('mkmini failed')
     manifest = {}
-    for r in RUNS:
+    if UPLOADED:
+        t0 = time.time()
+        tarfile.open('/content/smoke_inputs.tar').extractall('/content')
+        tlog({'stage': 'extract_uploaded_inputs', 'seconds': round(time.time() - t0, 1)})
+        manifest['smoke_inputs.tar'] = {'bytes': os.path.getsize('/content/smoke_inputs.tar'), 'sha256': sha256('/content/smoke_inputs.tar')}
+        for r in RUNS:
+            for f in CKPT_FILES:
+                manifest['%s/%s' % (r, f)] = {'bytes': os.path.getsize('/content/dinowm/train_runs/outputs/%s/%s' % (r, f))}
+    elif run('mkmini', '--out', MINI, '--remote', CACHE_SRC) != 0:
+        fail('mkmini failed')
+    for r in ([] if UPLOADED else RUNS):
         for f in CKPT_FILES:
             s = '%s/train_runs/outputs/%s/%s' % (DRIVE, r, f)
             d = '/content/dinowm/train_runs/outputs/%s/%s' % (r, f)

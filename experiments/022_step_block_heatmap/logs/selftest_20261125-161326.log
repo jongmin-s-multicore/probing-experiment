@@ -1,0 +1,127 @@
+[2026-11-25 16:13:26] log file: /home/jaekyungkim/mylab/experiments/022_step_block_heatmap/logs/selftest_20261125-161326.log
+[2026-11-25 16:13:26] stage=selftest python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=False
+C0 config
+  [ok] config: levels equal 002 levels 
+  [ok] config: modes are the 3 expected 
+  [ok] config: depth nodes h0..h6,out 
+  [ok] config: horizon 12, context frame 0 
+  [ok] config: probe seeds explicit (5) and seed explicit 
+  [ok] config: feature z_only 384 patch_mean 
+  [ok] config: probe kind linear_pooled 
+  [ok] config: 002 num_hist 1, frameskip 5 
+  [ok] config: random_init control off, proprio_reset on 
+  [ok] config: checks tolerances as fixed 
+  [ok] config: spatial maps: node out, levels a026/ind/a248, ranks 0,1, seed 0 
+  [ok] config: approved.gpu_smoke true; main needs gpu_main (not checked here) 
+  [ok] main run refused while pilot true / gpu_main false ['config pilot is True, the main run needs pilot: false', 'approved.gpu_main is False, the main run needs true (user decision after the smoke cost report)']
+  [ok] main run allowed only with pilot false and gpu_main true 
+  [ok] gpu_main false alone refuses 
+C1 nodes and modes (toy model)
+/home/jaekyungkim/mylab/experiments/002_single_size_sweep/src/exp002/model_io.py:146: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(np.asarray(u8)).float()
+  [ok] 8 nodes 
+  [ok] out node == model.predict 
+  [ok] h0 == input + pos embedding 
+  [ok] h1 == block 1 output 
+  [ok] h2 == block 2 output 
+  [ok] h3 == block 3 output 
+  [ok] h4 == block 4 output 
+  [ok] h5 == block 5 output 
+  [ok] h6 == block 6 output 
+  [ok] out == norm(h6) 
+  [ok] layout proprio/action slices 
+  [ok] open_loop out node == exp002 model_io.rollout (pooled, fp16 cast) 
+  [ok] teacher_forced out node == 006 extract.teacher_forced (pooled) 
+  [ok] step 1 identical in all modes, all nodes 
+  [ok] open_loop differs from teacher_forced at step 2 
+  [ok] proprio_reset: proprio part of every context == real encoded proprio of that frame 
+  [ok] proprio_reset visual part follows the model's own output 
+  [ok] open_loop keeps the predicted proprio part (differs from real) max diff 2.42
+  [ok] proprio_reset and open_loop differ from step 2 on 
+  [ok] model_checks pass on the toy model {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0}
+  [ok] check 1 fails when model.predict differs from the nodes' out rel 0.0196
+  [ok] check 2 fails when the step boundary is not an identity {'visual_rel': 0.6243459096022445, 'action_rel': 0.0, 'proprio_rel': 0.0}
+  [ok] check 3 fails when step 1 of OL differs from TF by 1e-3 
+[2026-11-25 16:13:26] extract exp002_single_ind_s0: epoch 0, rows 54 (train 18), batch 5, model load 0.0s, spatial rows [18, 19, 34, 35, 50, 51]
+[2026-11-25 16:13:26] latent layout: visual 8, proprio slice(8, 10, None) (dim 2), action slice(10, 13, None) (dim 3)
+[2026-11-25 16:13:26] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.019607843137247515, 'check1_out_vs_rollout_rel_all_steps': 0.2609511926648656, 'check1_tol': 0.001, 'check1_pass': False, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+  [ok] extract_run raises CheckFailed on a failing model 
+  [ok] no DONE / pooled.npy left after a failed check 
+C2 toy extract -> analyze -> figures
+[2026-11-25 16:13:26] extract exp002_single_ind_s0: epoch 0, rows 54 (train 18), batch 5, model load 0.0s, spatial rows [18, 19, 34, 35, 50, 51]
+[2026-11-25 16:13:26] latent layout: visual 8, proprio slice(8, 10, None) (dim 2), action slice(10, 13, None) (dim 3)
+[2026-11-25 16:13:26] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 16:13:26] extract exp002_single_ind_s0 5/54 (0s)
+  [ok] extract wrote DONE, pooled.npy, spatial.npz, meta.json 
+  [ok] pooled shape (E,3,12,8,d) (54, 3, 12, 8, 8)
+  [ok] meta checks pass, spatial rows = 6 (3 levels x 2 ranks) 
+  [ok] spatial arrays shapes (6, 13, 4, 4, 3)
+  [ok] spatial episodes are levels a026/ind/a248 ranks 0,1 
+[2026-11-25 16:13:26] pooled tokens (54, 13, 8) -> /tmp/tmpurc295v3/out/smoke/data/pooled_tokens.npy
+  [ok] pooled tokens == fp16-cast patch mean of the cache 
+  [ok] transfer probe == exp002 evalgrid.fit_apply_cells predictions max 0
+[2026-11-25 16:13:27] analyze: 54 rows (train 18, test 36), runs ['exp002_single_ind_s0']
+[2026-11-25 16:13:27] retrained: mode open_loop done
+[2026-11-25 16:13:28] retrained: mode teacher_forced done
+[2026-11-25 16:13:29] retrained: mode open_loop_proprio_reset done
+[2026-11-25 16:13:29] fixed_ruler: node h0 done
+[2026-11-25 16:13:29] fixed_ruler: node h1 done
+[2026-11-25 16:13:29] fixed_ruler: node h2 done
+[2026-11-25 16:13:29] fixed_ruler: node h3 done
+[2026-11-25 16:13:29] fixed_ruler: node h4 done
+[2026-11-25 16:13:29] fixed_ruler: node h5 done
+[2026-11-25 16:13:29] fixed_ruler: node h6 done
+[2026-11-25 16:13:29] fixed_ruler: node out done
+[2026-11-25 16:13:29] analyze: exp002_single_ind_s0 done (3s)
+  [ok] analyze returns cells for 3 probe kinds 
+  [ok] retrained cube shapes (3,12,8) 
+  [ok] transfer cube shape (3,12,1) 
+  [ok] step 1: OL == TF == reset in every cell of the retrained cube 
+  [ok] mode_diff open_loop_minus_teacher_forced == cube difference 
+  [ok] node_diff == difference along nodes 
+  [ok] spatial maps computed with passing assertions {'max_abs_diff_pooled_patch_latent_vs_stored_pooled': 0.0, 'tol_latent': 1e-05, 'max_abs_diff_patch_mean_pred_vs_pooled_pred': 8.939479434477704e-10, 'tol_pred': 0.0001, 'pass': True}
+  [ok] spatial map array shapes (6,12,4,4) 
+  [ok] check 4 recorded not_checked_smoke for smoke 
+  [ok] interpretation field absent until write; no verdict text in analysis dict 
+  [ok] figures built from results.json (png files) ['fig1_r2_step_x_node_unseen.png', 'fig1_r2_step_x_node_trained.png', 'fig2_mode_differences_unseen.png', 'fig2_mode_differences_trained.png', 'fig3_unrolled_node_line.png', 'fig4_patchmap_single_ind_s0_a026_r0.png', 'fig4_patchmap_single_ind_s0_a026_r1.png', 'fig4_patchmap_single_ind_s0_ind_r0.png', 'fig4_patchmap_single_ind_s0_ind_r1.png', 'fig4_patchmap_single_ind_s0_a248_r0.png', 'fig4_patchmap_single_ind_s0_a248_r1.png', 'fig5_size_level_x_step_transfer.png', 'fig5_size_level_x_step_retrained.png']
+  [ok] plotted_values_022.json written and small 
+[2026-11-25 16:13:55] analyze: 54 rows (train 18, test 36), runs ['exp002_single_ind_s0']
+[2026-11-25 16:13:55] CHECK FAILED (no results written): check 3 failed for exp002_single_ind_s0: {'max_abs_diff_step1_all_modes_all_nodes': 0.0010000020265579224, 'tol': 1e-06, 'pass': False}
+  [ok] check 3 failure: stage_analyze returns 3, writes no results_smoke.json, writes check_failed.json 
+C3 planted signals: cell indexing of retrained / fixed_ruler
+[2026-11-25 16:13:56] retrained: mode open_loop done
+[2026-11-25 16:13:57] retrained: mode teacher_forced done
+[2026-11-25 16:13:58] retrained: mode open_loop_proprio_reset done
+  [ok] retrained: planted cell (mode 1, step 3, node 5) has R2 near 1 1.000
+  [ok] retrained: all other cells are far below the planted one max other 0.021
+  [ok] common-variance R2 equals R2 when the role holds all levels (role all) 
+  [ok] common-variance R2 differs from split R2 for a role with smaller label variance (trained) 
+  [ok] level mean predictions of the planted cell follow the level labels 
+[2026-11-25 16:13:58] fixed_ruler: node h0 done
+[2026-11-25 16:13:58] fixed_ruler: node h1 done
+[2026-11-25 16:13:58] fixed_ruler: node h2 done
+[2026-11-25 16:13:58] fixed_ruler: node h3 done
+[2026-11-25 16:13:58] fixed_ruler: node h4 done
+[2026-11-25 16:13:58] fixed_ruler: node h5 done
+[2026-11-25 16:13:58] fixed_ruler: node h6 done
+[2026-11-25 16:13:58] fixed_ruler: node out done
+  [ok] fixed_ruler: TF cells of node 2 high (fitted ruler) 
+  [ok] fixed_ruler: OL cells of node 2 high only where planted 
+  [ok] fixed_ruler: reset mode and other nodes low 
+  [ok] check 4 passes when the cells equal 006 
+  [ok] check 4 fails when one 006 value differs by 0.01 
+  [ok] check 3 from pooled: equal arrays pass, 1e-4 difference fails 
+C4 spatial map assertions
+[2026-11-25 16:13:58] extract exp002_single_ind_s0: epoch 0, rows 54 (train 18), batch 5, model load 0.0s, spatial rows [18, 19, 34, 35, 50, 51]
+[2026-11-25 16:13:58] latent layout: visual 8, proprio slice(8, 10, None) (dim 2), action slice(10, 13, None) (dim 3)
+[2026-11-25 16:13:58] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 16:13:58] extract exp002_single_ind_s0 5/54 (0s)
+  [ok] spatial assertions pass on the toy extraction (patch mean == pooled) {'max_abs_diff_pooled_patch_latent_vs_stored_pooled': 0.0, 'tol_latent': 1e-05, 'max_abs_diff_patch_mean_pred_vs_pooled_pred': 8.939479434477704e-10, 'tol_pred': 0.0001, 'pass': True}
+  [ok] spatial assertion fails when a patch latent no longer matches the pooled one 
+C5 misc
+  [ok] downscale block mean 
+  [ok] mini row selection: 3 levels x 3 train + 9 levels x 2 test, train first 
+  [ok] attempts: 3 failures stop the stage 
+  [ok] 002/004/006 src folders have no uncommitted changes (imported unmodified) 
+
+selftest: 77 passed, 0 failed (33s)

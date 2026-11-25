@@ -1,0 +1,13 @@
+[2026-11-25 15:56:10] log file: /home/jaekyungkim/mylab/experiments/022_step_block_heatmap/logs/mkmini_rclone_20261125-155610.log
+[2026-11-25 15:56:10] stage=mkmini_rclone python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=False
+ERROR NameError: name 'json' is not defined
+Traceback (most recent call last):
+  File "/home/jaekyungkim/mylab/experiments/022_step_block_heatmap/run.py", line 70, in main
+    rc = S.dispatch(args.stage, cfg, cfg2, paths, args)
+  File "/home/jaekyungkim/mylab/experiments/022_step_block_heatmap/src/exp022/stages.py", line 146, in dispatch
+    sel = P.build_mini_rclone(cfg, args.out, args.remote)
+  File "/home/jaekyungkim/mylab/experiments/022_step_block_heatmap/src/exp022/prep.py", line 96, in build_mini_rclone
+    rows = json.loads(rclone_cat(remote + "/episodes.json").decode())
+NameError: name 'json' is not defined
+
+FAILED. See the log file shown at the top (logs/).
