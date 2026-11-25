@@ -169,7 +169,9 @@ def t_config(cfg, cfg2):
     print("C0 config")
     for n, ok, d in B.config_checks(cfg, cfg2):
         check("config: " + n, ok, d)
-    bad = B.flag_problems(cfg)
+    c0 = copy.deepcopy(cfg)
+    c0["pilot"], c0["approved"]["gpu_main"] = True, False
+    bad = B.flag_problems(c0)
     check("main run refused while pilot true / gpu_main false", len(bad) >= 2, str(bad))
     c2 = copy.deepcopy(cfg)
     c2["pilot"], c2["approved"]["gpu_main"] = False, True

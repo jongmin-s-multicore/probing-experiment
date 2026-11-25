@@ -25,3 +25,4 @@
 17. 스모크 첫 세션은 입력 준비 (rclone 17분) 동안 유휴로 서버에서 종료됨 (0.77 CU 소모), 두 번째 세션에서 실행. `colab exec` 첫 시도는 연결 끊김 (실행 시작 전) 으로 1회 재시도.
 18. figures 단계는 matplotlib 의 weakref 정리 경고 (`KeyError: 'changed'`) 를 로그에 남기나 그림은 정상 저장된다.
 19. 로컬 분석은 BLAS 스레드 과다 구독으로 느렸다 (스모크 326 s vs Colab 102 s). `OMP_NUM_THREADS=2` 에서 본 규모 한 run 의 retrained 288 칸이 약 134 s 로 추정 (합성 데이터로 잰 시간이며 결과 아님).
+20. 2026-11-25 (본 실행 승인 뒤): config 가 pilot false / gpu_main true 로 바뀌어 selftest 의 "main run refused" 항목이 live cfg 를 검사해 실패했다. 항목이 pilot true / gpu_main false 의 deepcopy 를 검사하도록 고쳤다. 다른 변경 없음.
