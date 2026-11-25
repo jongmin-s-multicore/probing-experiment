@@ -1,0 +1,4 @@
+[2026-11-25 07:27:47] log file: /content/mylab/experiments/022_step_block_heatmap/logs/pool_smoke_20261125-072747.log
+[2026-11-25 07:27:47] stage=pool python=/content/venv022/bin/python conda_env=None pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=True
+[2026-11-25 07:27:47] pooled tokens (78, 13, 384) -> /content/out022/smoke/data/pooled_tokens.npy
+[2026-11-25 07:27:47] pool: 0.3s

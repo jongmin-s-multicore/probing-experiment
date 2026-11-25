@@ -1,0 +1,63 @@
+{
+ "exp/logs/analyze_smoke_20261125-072813.log": {
+  "bytes": 1129,
+  "sha256": "7a02ac1b5a46dd1a4d4b44fc7d41fe410a3911c7b0e3cc0a2030c934ecec5e22"
+ },
+ "exp/logs/check_20261125-072507.log": {
+  "bytes": 1759,
+  "sha256": "2a8362250eadf466b2570cfa912c89b63cb69df763f653f3c7a1c1134314df3b"
+ },
+ "exp/logs/extract_smoke_20261125-072749.log": {
+  "bytes": 4147,
+  "sha256": "4f5979cfe066fd35d6dc21972eb196429a8fae6f4a8e68ef58830a003f109516"
+ },
+ "exp/logs/pool_smoke_20261125-072747.log": {
+  "bytes": 424,
+  "sha256": "af49d4e893106287ce0c95725e5698add5041bcab4a6e6af8e4fa87908191016"
+ },
+ "exp/logs/selftest_20261125-072509.log": {
+  "bytes": 10842,
+  "sha256": "2a777987a40b6725e3ccb847298156184cbc25fff7116db6f9f7d709abf01c00"
+ },
+ "exp/results_smoke.json": {
+  "bytes": 1548465,
+  "sha256": "f07aa631a8403e03ab5bb5bca8005a3db1739edb4b616b3425d2ae4e964bac9f"
+ },
+ "out022/attempts.json": {
+  "bytes": 83,
+  "sha256": "18feecff70dfb8f880b9a6b954d45c6ad220071a3a4d0c28c86b852f534a6414"
+ },
+ "out022/smoke/data/episodes.json": {
+  "bytes": 22296,
+  "sha256": "bce24b75b78a6392765c60e3fe3eda20715d185e00a4a051614504f4a873cbd0"
+ },
+ "out022/smoke/data/meta.json": {
+  "bytes": 1384,
+  "sha256": "507825ea8052c3eb2244fa06915d261e14f20fa843c0bff5bd9ddd9007e832f3"
+ },
+ "out022/smoke/data/pooled_tokens.npy": {
+  "bytes": 1557632,
+  "sha256": "7c073eb5d3f423abcde97df9a6f688ba78f5d3ec542bc1427a5ca13edf073bb8"
+ },
+ "out022/smoke/extract/exp002_single_ind_s0/DONE": {
+  "bytes": 3,
+  "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+ },
+ "out022/smoke/extract/exp002_single_ind_s0/meta.json": {
+  "bytes": 1880,
+  "sha256": "00c1cbfa388c9f58713a045fa75babb1496b5b04b4b4c85d8572201a416a496f"
+ },
+ "out022/smoke/extract/exp002_single_ind_s0/pooled.npy": {
+  "bytes": 34504832,
+  "sha256": "038209c96b0b12a0a0685214c6e36d298610910b58185974eea8c9e9896cb1a0"
+ },
+ "out022/smoke/extract/exp002_single_ind_s0/spatial.npz": {
+  "bytes": 31421094,
+  "sha256": "aa9a4691a9a2fc95194306209f1b8af785f80f44e1fefd88288aa601eab74357"
+ },
+ "_provenance": {
+  "git_commit": "872687e0bfb102cad8affc77bf21fed6d8c6a2a3",
+  "code022_sha256": "53ce03555dc8aceeffba2bb7a9cc8fca7d059fe7382656ffc261c6e46f61cdbf",
+  "utc": "2026-11-25 07:23:50"
+ }
+}

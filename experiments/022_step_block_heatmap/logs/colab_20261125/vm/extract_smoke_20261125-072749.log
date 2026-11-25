@@ -1,0 +1,32 @@
+[2026-11-25 07:27:49] log file: /content/mylab/experiments/022_step_block_heatmap/logs/extract_smoke_20261125-072749.log
+[2026-11-25 07:27:49] stage=extract python=/content/venv022/bin/python conda_env=None pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=True
+Downloading: "https://github.com/facebookresearch/dinov2/zipball/85a24602099d397264d5b30461ad7f3bfd726ca1" to /root/.cache/torch/hub/85a24602099d397264d5b30461ad7f3bfd726ca1.zip
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+Downloading: "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth" to /root/.cache/torch/hub/checkpoints/dinov2_vits14_pretrain.pth
+  0%|          | 0.00/84.2M [00:00<?, ?B/s] 36%|###6      | 30.5M/84.2M [00:00<00:00, 319MB/s] 87%|########7 | 73.6M/84.2M [00:00<00:00, 398MB/s]100%|##########| 84.2M/84.2M [00:00<00:00, 394MB/s]
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-25 07:27:53] extract exp002_single_ind_s0: epoch 15, rows 78 (train 60), batch 8, model load 3.8s, spatial rows [60, 61, 68, 69, 76, 77]
+/content/mylab/experiments/002_single_size_sweep/src/exp002/model_io.py:146: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(np.asarray(u8)).float()
+/content/venv022/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-25 07:27:54] latent layout: visual 384, proprio slice(384, 394, None) (dim 10), action slice(394, 404, None) (dim 10)
+[2026-11-25 07:27:56] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 3.260922377981248e-07, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 3.260922377981248e-07, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 07:27:56] extract exp002_single_ind_s0 8/78 (3s)
+[2026-11-25 07:28:11] extract exp002_single_ind_s0 finished in 21.8s, peak mem 0.8774204254150391 GiB

@@ -1,0 +1,9 @@
+{"stage": "venv", "seconds": 65.1, "utc": "2026-11-25 07:24:55"}
+{"stage": "git_checkout", "seconds": 2.1, "utc": "2026-11-25 07:24:57"}
+{"stage": "extract_uploaded_inputs", "seconds": 0.7, "utc": "2026-11-25 07:24:58"}
+{"stage": "check", "args": [], "rc": 0, "seconds": 2.0, "utc": "2026-11-25 07:25:08"}
+{"stage": "selftest", "args": [], "rc": 0, "seconds": 35.3, "utc": "2026-11-25 07:25:43"}
+{"stage": "setup_total", "seconds": 115.0, "utc": "2026-11-25 07:25:43"}
+{"stage": "pool", "args": ["--smoke"], "rc": 0, "seconds": 2.3, "utc": "2026-11-25 07:27:47"}
+{"stage": "extract", "args": ["--smoke"], "rc": 0, "seconds": 24.1, "utc": "2026-11-25 07:28:11"}
+{"stage": "analyze", "args": ["--smoke"], "rc": 0, "seconds": 101.9, "utc": "2026-11-25 07:29:53"}

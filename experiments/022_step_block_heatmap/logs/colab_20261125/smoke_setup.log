@@ -1,0 +1,305 @@
+
+[colab] A new version of Colab CLI is available: 0.8.0 (current: 0.7.5)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+reassembled smoke_inputs.tar from 17 parts, sha256 0b6b5788ee38af632b680be607719c6ee8de4d4caa297f77b09225a7901ae9b1
+provenance: {'git_commit': '872687e0bfb102cad8affc77bf21fed6d8c6a2a3', 'code022_sha256': '53ce03555dc8aceeffba2bb7a9cc8fca7d059fe7382656ffc261c6e46f61cdbf', 'utc': '2026-11-25 07:23:50'}
+$ pip install -q uv && uv venv --python 3.9 /content/venv022
+/tmp/ipykernel_1851/1467636461.py:104: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  tarfile.open('/content/code022.tgz').extractall('/content')
+warning: The `--system` flag has no effect, `uv venv` always ignores virtual environments when finding a Python interpreter; did you mean `--no-managed-python`?
+Downloading cpython-3.9.25-linux-x86_64-gnu (download) (27.0MiB)
+ Downloaded cpython-3.9.25-linux-x86_64-gnu (download)
+Using CPython 3.9.25
+Creating virtual environment at: venv022
+Activate with: source venv022/bin/activate
+$ uv pip install --python /content/venv022/bin/python --index-strategy unsafe-best-match -r /content/mylab/experiments/002_single_size_sweep/colab/requirements_colab.txt
+Using Python 3.9.25 environment at: venv022
+Resolved 55 packages in 39.78s
+   Building pathtools==0.1.2
+   Building antlr4-python3-runtime==4.9.3
+   Building promise==2.3
+Downloading triton (60.4MiB)
+Downloading torchvision (5.8MiB)
+Downloading setuptools (1.0MiB)
+Downloading sympy (6.0MiB)
+Downloading pywavelets (4.3MiB)
+Downloading opencv-python (58.1MiB)
+Downloading decord (13.0MiB)
+Downloading scipy (36.8MiB)
+Downloading cmake (28.8MiB)
+Downloading pillow (4.3MiB)
+Downloading numpy (17.4MiB)
+Downloading scikit-image (13.3MiB)
+Downloading wandb (1.7MiB)
+Downloading networkx (1.6MiB)
+Downloading torch (1.7GiB)
+      Built pathtools==0.1.2
+      Built antlr4-python3-runtime==4.9.3
+      Built promise==2.3
+ Downloaded networkx
+ Downloaded wandb
+ Downloaded setuptools
+ Downloaded torchvision
+   Building setproctitle==1.3.8
+ Downloaded pywavelets
+ Downloaded pillow
+ Downloaded sympy
+ Downloaded decord
+ Downloaded numpy
+ Downloaded scikit-image
+ Downloaded triton
+ Downloaded cmake
+ Downloaded scipy
+ Downloaded opencv-python
+      Built setproctitle==1.3.8
+ Downloaded torch
+Prepared 55 packages in 16.69s
+Installed 55 packages in 181ms
+ + accelerate==0.26.1
+ + antlr4-python3-runtime==4.9.3
+ + certifi==2026.11.20
+ + charset-normalizer==3.5.3
+ + click==8.1.8
+ + cloudpickle==3.1.3
+ + cmake==4.4.5
+ + decord==0.6.0
+ + docker-pycreds==0.4.0
+ + einops==0.4.1
+ + filelock==3.19.1
+ + fsspec==2025.10.0
+ + gitdb==4.0.12
+ + gitpython==3.2.1
+ + huggingface-hub==0.23.2
+ + hydra-core==1.2.0
+ + hydra-submitit-launcher==1.2.0
+ + idna==3.20
+ + imageio==2.37.2
+ + jinja2==3.1.6
+ + lit==23.1.6
+ + markupsafe==3.0.4
+ + mpmath==1.3.0
+ + networkx==3.2.1
+ + numpy==1.26.4
+ + omegaconf==2.3.0
+ + opencv-python==4.6.0.66
+ + packaging==26.3
+ + pathtools==0.1.2
+ + pillow==10.3.0
+ + promise==2.3
+ + protobuf==3.20.3
+ + psutil==5.9.8
+ + pywavelets==1.6.0
+ + pyyaml==6.0.3
+ + requests==2.32.5
+ + safetensors==0.7.0
+ + scikit-image==0.19.3
+ + scipy==1.13.1
+ + sentry-sdk==3.0.0
+ + setproctitle==1.3.8
+ + setuptools==80.10.2
+ + shortuuid==1.0.13
+ + six==1.17.0
+ + smmap==5.0.3
+ + submitit==1.5.1
+ + sympy==1.14.0
+ + tifffile==2024.8.30
+ + torch==2.0.1+cu117
+ + torchvision==0.15.2+cu117
+ + tqdm==4.70.1
+ + triton==2.0.0
+ + typing-extensions==4.16.0
+ + urllib3==2.6.3
+ + wandb==0.13.1
+$ uv pip install --python /content/venv022/bin/python matplotlib
+Using Python 3.9.25 environment at: venv022
+Resolved 14 packages in 552ms
+Downloading matplotlib (7.9MiB)
+Downloading kiwisolver (1.5MiB)
+Downloading fonttools (4.6MiB)
+ Downloaded kiwisolver
+ Downloaded fonttools
+ Downloaded matplotlib
+Prepared 10 packages in 1.22s
+Installed 10 packages in 12ms
+ + contourpy==1.3.0
+ + cycler==0.12.1
+ + fonttools==4.60.2
+ + importlib-resources==6.5.2
+ + kiwisolver==1.4.7
+ + matplotlib==3.9.4
+ + pyparsing==3.3.3
+ + python-dateutil==3.0.0
+ + tzdata==2026.6
+ + zipp==3.23.1
+>>> {'stage': 'venv', 'seconds': 65.1, 'utc': '2026-11-25 07:24:55'}
+$ git clone --no-checkout https://github.com/jongmin-s-multicore/thread0.git /content/dinowm/acwm_phys_src && git -C /content/dinowm/acwm_phys_src checkout --detach 5a640bed66002eca7bdb31d10b2bde59ad944551
+Cloning into '/content/dinowm/acwm_phys_src'...
+HEAD is now at 5a640be README: adding OoD episodes to training (rollout of the InD-only and InD+OoD models, with Real)
+>>> {'stage': 'git_checkout', 'seconds': 2.1, 'utc': '2026-11-25 07:24:57'}
+$ nvidia-smi --query-gpu=name,memory.total --format=csv; df -h /content | tail -1; nproc; free -g | head -2
+name, memory.total [MiB]
+NVIDIA L4, 23034 MiB
+overlay         236G  5.6G  231G   3% /
+12
+               total        used        free      shared  buff/cache   available
+Mem:              52           2          36           0          14          50
+/tmp/ipykernel_1851/1467636461.py:129: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  tarfile.open('/content/smoke_inputs.tar').extractall('/content')
+>>> {'stage': 'extract_uploaded_inputs', 'seconds': 0.7, 'utc': '2026-11-25 07:24:58'}
+$ /content/venv022/bin/python -c "import torch,hydra,cv2;print(torch.__version__,torch.cuda.is_available(),cv2.__version__)"
+2.0.1+cu117 True 4.6.0
+$ /content/venv022/bin/python -u run.py check 
+[2026-11-25 07:25:07] log file: /content/mylab/experiments/022_step_block_heatmap/logs/check_20261125-072507.log
+[2026-11-25 07:25:07] stage=check python=/content/venv022/bin/python conda_env=None pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=False
+[2026-11-25 07:25:07] OK  : levels equal 002 levels 
+[2026-11-25 07:25:07] OK  : modes are the 3 expected 
+[2026-11-25 07:25:07] OK  : depth nodes h0..h6,out 
+[2026-11-25 07:25:07] OK  : horizon 12, context frame 0 
+[2026-11-25 07:25:07] OK  : probe seeds explicit (5) and seed explicit 
+[2026-11-25 07:25:07] OK  : feature z_only 384 patch_mean 
+[2026-11-25 07:25:07] OK  : probe kind linear_pooled 
+[2026-11-25 07:25:07] OK  : 002 num_hist 1, frameskip 5 
+[2026-11-25 07:25:07] OK  : random_init control off, proprio_reset on 
+[2026-11-25 07:25:07] OK  : checks tolerances as fixed 
+[2026-11-25 07:25:07] OK  : spatial maps: node out, levels a026/ind/a248, ranks 0,1, seed 0 
+[2026-11-25 07:25:07] OK  : approved.gpu_smoke true; main needs gpu_main (not checked here) 
+[2026-11-25 07:25:07] main-run refusal reasons (empty = main allowed): ['config pilot is True, the main run needs pilot: false', 'approved.gpu_main is False, the main run needs true (user decision after the smoke cost report)']
+[2026-11-25 07:25:07] path data = /content/cache022_smoke exists=True
+[2026-11-25 07:25:07] path train = /content/dinowm/train_runs/outputs exists=True
+[2026-11-25 07:25:07] path acwm_src = /content/dinowm/acwm_phys_src exists=True
+[2026-11-25 07:25:07] path action_stats = /content/mylab/experiments/020_spatial_drift/data/action_stats.json exists=True
+[2026-11-25 07:25:07] path ref006 = /content/mylab/experiments/006_size_readout_reanalysis/results.json exists=True
+>>> {'stage': 'check', 'args': [], 'rc': 0, 'seconds': 2.0, 'utc': '2026-11-25 07:25:08'}
+$ /content/venv022/bin/python -u run.py selftest 
+[2026-11-25 07:25:09] log file: /content/mylab/experiments/022_step_block_heatmap/logs/selftest_20261125-072509.log
+[2026-11-25 07:25:09] stage=selftest python=/content/venv022/bin/python conda_env=None pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=False
+C0 config
+  [ok] config: levels equal 002 levels 
+  [ok] config: modes are the 3 expected 
+  [ok] config: depth nodes h0..h6,out 
+  [ok] config: horizon 12, context frame 0 
+  [ok] config: probe seeds explicit (5) and seed explicit 
+  [ok] config: feature z_only 384 patch_mean 
+  [ok] config: probe kind linear_pooled 
+  [ok] config: 002 num_hist 1, frameskip 5 
+  [ok] config: random_init control off, proprio_reset on 
+  [ok] config: checks tolerances as fixed 
+  [ok] config: spatial maps: node out, levels a026/ind/a248, ranks 0,1, seed 0 
+  [ok] config: approved.gpu_smoke true; main needs gpu_main (not checked here) 
+  [ok] main run refused while pilot true / gpu_main false ['config pilot is True, the main run needs pilot: false', 'approved.gpu_main is False, the main run needs true (user decision after the smoke cost report)']
+  [ok] main run allowed only with pilot false and gpu_main true 
+  [ok] gpu_main false alone refuses 
+C1 nodes and modes (toy model)
+/content/mylab/experiments/002_single_size_sweep/src/exp002/model_io.py:146: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  x = torch.as_tensor(np.asarray(u8)).float()
+  [ok] 8 nodes 
+  [ok] out node == model.predict 
+  [ok] h0 == input + pos embedding 
+  [ok] h1 == block 1 output 
+  [ok] h2 == block 2 output 
+  [ok] h3 == block 3 output 
+  [ok] h4 == block 4 output 
+  [ok] h5 == block 5 output 
+  [ok] h6 == block 6 output 
+  [ok] out == norm(h6) 
+  [ok] layout proprio/action slices 
+  [ok] open_loop out node == exp002 model_io.rollout (pooled, fp16 cast) 
+  [ok] teacher_forced out node == 006 extract.teacher_forced (pooled) 
+  [ok] step 1 identical in all modes, all nodes 
+  [ok] open_loop differs from teacher_forced at step 2 
+  [ok] proprio_reset: proprio part of every context == real encoded proprio of that frame 
+  [ok] proprio_reset visual part follows the model's own output 
+  [ok] open_loop keeps the predicted proprio part (differs from real) max diff 2.42
+  [ok] proprio_reset and open_loop differ from step 2 on 
+  [ok] model_checks pass on the toy model {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0}
+  [ok] check 1 fails when model.predict differs from the nodes' out rel 0.0196
+  [ok] check 2 fails when the step boundary is not an identity {'visual_rel': 0.6243459096022445, 'action_rel': 0.0, 'proprio_rel': 0.0}
+  [ok] check 3 fails when step 1 of OL differs from TF by 1e-3 
+[2026-11-25 07:25:09] extract exp002_single_ind_s0: epoch 0, rows 54 (train 18), batch 5, model load 0.0s, spatial rows [18, 19, 34, 35, 50, 51]
+[2026-11-25 07:25:09] latent layout: visual 8, proprio slice(8, 10, None) (dim 2), action slice(10, 13, None) (dim 3)
+[2026-11-25 07:25:09] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.019607843137247515, 'check1_out_vs_rollout_rel_all_steps': 0.2609511926648656, 'check1_tol': 0.001, 'check1_pass': False, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+  [ok] extract_run raises CheckFailed on a failing model 
+  [ok] no DONE / pooled.npy left after a failed check 
+C2 toy extract -> analyze -> figures
+[2026-11-25 07:25:09] extract exp002_single_ind_s0: epoch 0, rows 54 (train 18), batch 5, model load 0.0s, spatial rows [18, 19, 34, 35, 50, 51]
+[2026-11-25 07:25:09] latent layout: visual 8, proprio slice(8, 10, None) (dim 2), action slice(10, 13, None) (dim 3)
+[2026-11-25 07:25:09] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 07:25:09] extract exp002_single_ind_s0 5/54 (0s)
+  [ok] extract wrote DONE, pooled.npy, spatial.npz, meta.json 
+  [ok] pooled shape (E,3,12,8,d) (54, 3, 12, 8, 8)
+  [ok] meta checks pass, spatial rows = 6 (3 levels x 2 ranks) 
+  [ok] spatial arrays shapes (6, 13, 4, 4, 3)
+  [ok] spatial episodes are levels a026/ind/a248 ranks 0,1 
+[2026-11-25 07:25:10] pooled tokens (54, 13, 8) -> /tmp/tmp7wsy3afz/out/smoke/data/pooled_tokens.npy
+  [ok] pooled tokens == fp16-cast patch mean of the cache 
+  [ok] transfer probe == exp002 evalgrid.fit_apply_cells predictions max 0
+[2026-11-25 07:25:10] analyze: 54 rows (train 18, test 36), runs ['exp002_single_ind_s0']
+[2026-11-25 07:25:11] retrained: mode open_loop done
+[2026-11-25 07:25:11] retrained: mode teacher_forced done
+[2026-11-25 07:25:12] retrained: mode open_loop_proprio_reset done
+[2026-11-25 07:25:12] fixed_ruler: node h0 done
+[2026-11-25 07:25:12] fixed_ruler: node h1 done
+[2026-11-25 07:25:12] fixed_ruler: node h2 done
+[2026-11-25 07:25:12] fixed_ruler: node h3 done
+[2026-11-25 07:25:12] fixed_ruler: node h4 done
+[2026-11-25 07:25:12] fixed_ruler: node h5 done
+[2026-11-25 07:25:12] fixed_ruler: node h6 done
+[2026-11-25 07:25:12] fixed_ruler: node out done
+[2026-11-25 07:25:12] analyze: exp002_single_ind_s0 done (2s)
+  [ok] analyze returns cells for 3 probe kinds 
+  [ok] retrained cube shapes (3,12,8) 
+  [ok] transfer cube shape (3,12,1) 
+  [ok] step 1: OL == TF == reset in every cell of the retrained cube 
+  [ok] mode_diff open_loop_minus_teacher_forced == cube difference 
+  [ok] node_diff == difference along nodes 
+  [ok] spatial maps computed with passing assertions {'max_abs_diff_pooled_patch_latent_vs_stored_pooled': 0.0, 'tol_latent': 1e-05, 'max_abs_diff_patch_mean_pred_vs_pooled_pred': 8.939479434477704e-10, 'tol_pred': 0.0001, 'pass': True}
+  [ok] spatial map array shapes (6,12,4,4) 
+  [ok] check 4 recorded not_checked_smoke for smoke 
+  [ok] interpretation field absent until write; no verdict text in analysis dict 
+  [ok] figures built from results.json (png files) ['fig1_r2_step_x_node_unseen.png', 'fig1_r2_step_x_node_trained.png', 'fig2_mode_differences_unseen.png', 'fig2_mode_differences_trained.png', 'fig3_unrolled_node_line.png', 'fig4_patchmap_single_ind_s0_a026_r0.png', 'fig4_patchmap_single_ind_s0_a026_r1.png', 'fig4_patchmap_single_ind_s0_ind_r0.png', 'fig4_patchmap_single_ind_s0_ind_r1.png', 'fig4_patchmap_single_ind_s0_a248_r0.png', 'fig4_patchmap_single_ind_s0_a248_r1.png', 'fig5_size_level_x_step_transfer.png', 'fig5_size_level_x_step_retrained.png']
+  [ok] plotted_values_022.json written and small 
+[2026-11-25 07:25:39] analyze: 54 rows (train 18, test 36), runs ['exp002_single_ind_s0']
+[2026-11-25 07:25:39] CHECK FAILED (no results written): check 3 failed for exp002_single_ind_s0: {'max_abs_diff_step1_all_modes_all_nodes': 0.0010000020265579224, 'tol': 1e-06, 'pass': False}
+  [ok] check 3 failure: stage_analyze returns 3, writes no results_smoke.json, writes check_failed.json 
+C3 planted signals: cell indexing of retrained / fixed_ruler
+[2026-11-25 07:25:40] retrained: mode open_loop done
+[2026-11-25 07:25:41] retrained: mode teacher_forced done
+[2026-11-25 07:25:41] retrained: mode open_loop_proprio_reset done
+  [ok] retrained: planted cell (mode 1, step 3, node 5) has R2 near 1 1.000
+  [ok] retrained: all other cells are far below the planted one max other 0.021
+  [ok] common-variance R2 equals R2 when the role holds all levels (role all) 
+  [ok] common-variance R2 differs from split R2 for a role with smaller label variance (trained) 
+  [ok] level mean predictions of the planted cell follow the level labels 
+[2026-11-25 07:25:41] fixed_ruler: node h0 done
+[2026-11-25 07:25:42] fixed_ruler: node h1 done
+[2026-11-25 07:25:42] fixed_ruler: node h2 done
+[2026-11-25 07:25:42] fixed_ruler: node h3 done
+[2026-11-25 07:25:42] fixed_ruler: node h4 done
+[2026-11-25 07:25:42] fixed_ruler: node h5 done
+[2026-11-25 07:25:42] fixed_ruler: node h6 done
+[2026-11-25 07:25:42] fixed_ruler: node out done
+  [ok] fixed_ruler: TF cells of node 2 high (fitted ruler) 
+  [ok] fixed_ruler: OL cells of node 2 high only where planted 
+  [ok] fixed_ruler: reset mode and other nodes low 
+  [ok] check 4 passes when the cells equal 006 
+  [ok] check 4 fails when one 006 value differs by 0.01 
+  [ok] check 3 from pooled: equal arrays pass, 1e-4 difference fails 
+C4 spatial map assertions
+[2026-11-25 07:25:42] extract exp002_single_ind_s0: epoch 0, rows 54 (train 18), batch 5, model load 0.0s, spatial rows [18, 19, 34, 35, 50, 51]
+[2026-11-25 07:25:42] latent layout: visual 8, proprio slice(8, 10, None) (dim 2), action slice(10, 13, None) (dim 3)
+[2026-11-25 07:25:42] checks on batch 0: {'check1_out_vs_predict_rel_step1': 0.0, 'check1_out_vs_rollout_rel_all_steps': 0.0, 'check1_tol': 0.001, 'check1_pass': True, 'check2_worst_rel_by_mode': {'open_loop': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'teacher_forced': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}, 'open_loop_proprio_reset': {'visual_rel': 0.0, 'action_rel': 0.0, 'proprio_rel': 0.0}}, 'check2_tol': 0.001, 'check2_pass': True, 'check3_step1_max_abs_diff_batch0': 0.0, 'check3_tol': 1e-06, 'check3_pass': True}
+[2026-11-25 07:25:42] extract exp002_single_ind_s0 5/54 (0s)
+  [ok] spatial assertions pass on the toy extraction (patch mean == pooled) {'max_abs_diff_pooled_patch_latent_vs_stored_pooled': 0.0, 'tol_latent': 1e-05, 'max_abs_diff_patch_mean_pred_vs_pooled_pred': 8.939479434477704e-10, 'tol_pred': 0.0001, 'pass': True}
+  [ok] spatial assertion fails when a patch latent no longer matches the pooled one 
+C5 misc
+  [ok] downscale block mean 
+  [ok] mini row selection: 3 levels x 3 train + 9 levels x 2 test, train first 
+  [ok] attempts: 3 failures stop the stage 
+  [skip] not a git checkout (Colab bundle): unmodified-import check skipped
+
+selftest: 76 passed, 0 failed (33s)
+>>> {'stage': 'selftest', 'args': [], 'rc': 0, 'seconds': 35.3, 'utc': '2026-11-25 07:25:43'}
+>>> {'stage': 'setup_total', 'seconds': 115.0, 'utc': '2026-11-25 07:25:43'}
+SETUP OK

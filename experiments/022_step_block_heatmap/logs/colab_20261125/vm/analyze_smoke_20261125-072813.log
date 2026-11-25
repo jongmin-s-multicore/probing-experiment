@@ -1,0 +1,16 @@
+[2026-11-25 07:28:13] log file: /content/mylab/experiments/022_step_block_heatmap/logs/analyze_smoke_20261125-072813.log
+[2026-11-25 07:28:13] stage=analyze python=/content/venv022/bin/python conda_env=None pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=True
+[2026-11-25 07:28:13] analyze: 78 rows (train 60, test 18), runs ['exp002_single_ind_s0']
+[2026-11-25 07:28:44] retrained: mode open_loop done
+[2026-11-25 07:29:16] retrained: mode teacher_forced done
+[2026-11-25 07:29:47] retrained: mode open_loop_proprio_reset done
+[2026-11-25 07:29:47] fixed_ruler: node h0 done
+[2026-11-25 07:29:48] fixed_ruler: node h1 done
+[2026-11-25 07:29:48] fixed_ruler: node h2 done
+[2026-11-25 07:29:48] fixed_ruler: node h3 done
+[2026-11-25 07:29:49] fixed_ruler: node h4 done
+[2026-11-25 07:29:49] fixed_ruler: node h5 done
+[2026-11-25 07:29:50] fixed_ruler: node h6 done
+[2026-11-25 07:29:50] fixed_ruler: node out done
+[2026-11-25 07:29:52] analyze: exp002_single_ind_s0 done (98s)
+[2026-11-25 07:29:53] wrote /content/mylab/experiments/022_step_block_heatmap/results_smoke.json (1.5 MB) in 100s

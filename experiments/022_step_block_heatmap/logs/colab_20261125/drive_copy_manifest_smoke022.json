@@ -1,0 +1,15 @@
+{
+ "smoke_inputs.tar": {
+  "bytes": 674222080,
+  "sha256": "0b6b5788ee38af632b680be607719c6ee8de4d4caa297f77b09225a7901ae9b1"
+ },
+ "exp002_single_ind_s0/hydra.yaml": {
+  "bytes": 2204
+ },
+ "exp002_single_ind_s0/train_manifest.json": {
+  "bytes": 138707
+ },
+ "exp002_single_ind_s0/checkpoints/model_latest.pth": {
+  "bytes": 368657954
+ }
+}

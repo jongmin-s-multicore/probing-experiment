@@ -1,0 +1,16 @@
+[2026-11-25 16:30:40] log file: /home/jaekyungkim/mylab/experiments/022_step_block_heatmap/logs/analyze_smoke_20261125-163040.log
+[2026-11-25 16:30:40] stage=analyze python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=True
+[2026-11-25 16:30:40] analyze: 78 rows (train 60, test 18), runs ['exp002_single_ind_s0']
+[2026-11-25 16:32:35] retrained: mode open_loop done
+[2026-11-25 16:34:20] retrained: mode teacher_forced done
+[2026-11-25 16:36:01] retrained: mode open_loop_proprio_reset done
+[2026-11-25 16:36:03] fixed_ruler: node h0 done
+[2026-11-25 16:36:04] fixed_ruler: node h1 done
+[2026-11-25 16:36:06] fixed_ruler: node h2 done
+[2026-11-25 16:36:07] fixed_ruler: node h3 done
+[2026-11-25 16:36:09] fixed_ruler: node h4 done
+[2026-11-25 16:36:11] fixed_ruler: node h5 done
+[2026-11-25 16:36:12] fixed_ruler: node h6 done
+[2026-11-25 16:36:14] fixed_ruler: node out done
+[2026-11-25 16:36:16] analyze: exp002_single_ind_s0 done (326s)
+[2026-11-25 16:36:17] wrote /home/jaekyungkim/mylab/experiments/022_step_block_heatmap/results_smoke.json (1.5 MB) in 337s

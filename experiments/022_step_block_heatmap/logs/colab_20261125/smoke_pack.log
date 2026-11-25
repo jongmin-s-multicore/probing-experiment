@@ -1,0 +1,18 @@
+
+[colab] A new version of Colab CLI is available: 0.8.0 (current: 0.7.5)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+$ nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv
+name, memory.used [MiB], memory.total [MiB]
+NVIDIA L4, 0 MiB, 23034 MiB
+$ tar -czf /content/out022_smoke.tgz -C /content/out022 smoke attempts.json -C /content/mylab/experiments/022_step_block_heatmap logs results_smoke.json -C /content timing_smoke022.jsonl provenance.json drive_copy_manifest_smoke022.json pack_manifest_smoke022.json
+PACK_SHA256 3e33ddfa5c154acad3e5cd5958cbf75fc92397f917ade361aff01529e8cee2b5
+$ ls -l /content/out022_smoke.tgz; du -sh /content/out022/smoke; ls -l /content/out022/smoke/extract/*/
+-rw-r--r-- 1 root root 65397559 Nov 25 07:30 /content/out022_smoke.tgz
+65M	/content/out022/smoke
+total 64396
+-rw-r--r-- 1 root root        3 Nov 25 07:28 DONE
+-rw-r--r-- 1 root root     1880 Nov 25 07:28 meta.json
+-rw-r--r-- 1 root root 34504832 Nov 25 07:28 pooled.npy
+-rw-r--r-- 1 root root 31421094 Nov 25 07:28 spatial.npz

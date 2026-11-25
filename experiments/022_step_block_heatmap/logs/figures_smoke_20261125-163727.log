@@ -1,0 +1,262 @@
+[2026-11-25 16:37:27] log file: /home/jaekyungkim/mylab/experiments/022_step_block_heatmap/logs/figures_smoke_20261125-163727.log
+[2026-11-25 16:37:27] stage=figures python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=True
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd613f8b0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60cb1f0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60cbaf0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60d4430>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60d4d30>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60dc670>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60dcf70>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60e98b0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60f11f0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60f1af0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60fa430>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60fad30>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd6083670>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd6083f70>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd608c8b0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60961f0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd6096af0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60a0430>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60a0d30>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60a9670>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60a9f70>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60b28b0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60bd1f0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60bdaf0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd6046430>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd6046d30>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd604d670>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd604df70>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd60578b0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd605f1f0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd605faf0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd606b430>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd606bd30>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd6072670>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd6072f70>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd607d8b0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+Exception ignored in: <function WeakMethod.__new__.<locals>._cb at 0x796cd603bca0>
+Traceback (most recent call last):
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/weakref.py", line 61, in _cb
+    callback(self)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/matplotlib/cbook.py", line 248, in _remove_proxy
+    del self.callbacks[signal][cid]
+KeyError: 'changed'
+[2026-11-25 16:37:55] figures: ['fig1_r2_step_x_node_unseen.png', 'fig1_r2_step_x_node_trained.png', 'fig2_mode_differences_unseen.png', 'fig2_mode_differences_trained.png', 'fig3_unrolled_node_line.png', 'fig4_patchmap_single_ind_s0_a026_r0.png', 'fig4_patchmap_single_ind_s0_a026_r1.png', 'fig4_patchmap_single_ind_s0_ind_r0.png', 'fig4_patchmap_single_ind_s0_ind_r1.png', 'fig4_patchmap_single_ind_s0_a248_r0.png', 'fig4_patchmap_single_ind_s0_a248_r1.png', 'fig5_size_level_x_step_transfer.png', 'fig5_size_level_x_step_retrained.png']

@@ -1,5 +1,5 @@
 # 실험 설명: 022_step_block_heatmap
-- 상태: 코드 작성 완료, CPU selftest 통과, Colab GPU 스모크 (모델 1개) 실행. **본 실행 (6 모델) 은 하지 않았다** (config `approved.gpu_main: false`, `pilot: true`). 스모크 실측 비용은 notes/log.md 와 아래 "스모크 기록". 결과 수치 (R2 등) 는 스모크에서도 해석하지 않는다.
+- 상태: 코드 작성 완료, CPU selftest 77/77, Colab GPU 스모크 (모델 1개) 통과. **본 실행 (6 모델) 은 하지 않았다** (config `approved.gpu_main: false`, `pilot: true`). 스모크 실측 비용은 notes/log.md 와 아래 "스모크 기록". 결과 수치 (R2 등) 는 스모크에서도 해석하지 않는다.
 - 검증할 가설: 없음 (기술용). notes/hypotheses.md "후보 R". 성공/실패 문턱, 판정을 두지 않는다. results.json 의 `interpretation` 과 `verdict` 는 null.
 - 질문: 롤아웃 step k (1..12) 와 predictor 깊이 (입력 h0, 블록 1..6 출력 h1..h6, 최종 norm 출력 out) 에서 천 크기를 선형으로 읽을 수 있는 정도가 어떻게 생겼는가.
 
@@ -42,4 +42,7 @@ Colab 본 실행 (사용자 승인 뒤: `pilot: false`, `approved.gpu_main: true
 - 구조상 아는 것: num_hist 1 이므로 칸 (k, 노드) 의 특징은 (z_{k-1}, a) 의 결정론적 함수다.
 
 ## 스모크 기록
-(스모크 실행 뒤 채움)
+2026-11-25, Colab L4, 모델 single_ind s0, 미니 캐시 78 행 (학습 60 + 평가 18), 코드 커밋 872687e, 번들 sha256 53ce0355..., 입력은 Drive 마운트가 사용자 로그인을 요구해 (마운트 실패) 로컬 rclone 읽기 전용 범위 읽기로 만든 미니 캐시와 체크포인트를 업로드했다 (CHANGES 16).
+- 점검 1, 2, 3 통과 (meta.json: 점검 1 rel 0.0 / 0.0, 점검 2 최대 rel 3.3e-7 (action 부분), 점검 3 abs 0.0 (첫 배치와 전 행)). 점검 4 = not_checked_smoke. 패치 지도 assert 통과 (잠재 0.0, 예측 1.2e-7).
+- 시간: extract 21.8 s (모델 로드 3.8 s, 배치 8 에피소드당 인코딩 0.21 s + 3 모드 롤아웃 1.08 s 중앙값), peak VRAM 0.88 GiB, analyze (Colab CPU, 학습 60 행) 102 s, pool 2.3 s, setup 115 s (venv 65 s, selftest 35 s). 컴퓨트 유닛 세션 2회 (첫 세션은 입력 준비 중 유휴로 유실) 합 14.50 -> 13.42 (1.08 CU).
+- 산출: results_smoke.json (1.5 MB), results/smoke 65 MB (pooled.npy 34.5 MB, spatial.npz 31 MB), 그림 13장 + plotted_values_022.json 은 로컬에서 results_smoke.json 으로 생성 (analysis/smoke/). 스모크 R2 수치는 규모가 작아 (평가 18 행) 사용하지 않는다.

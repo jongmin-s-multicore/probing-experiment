@@ -21,3 +21,7 @@
 13. proprio 재설정은 실제 프레임 k 의 인코딩 proprio 로 교체한다 (프레임 k 는 예측 대상 프레임). 이 파이프라인에서는 proprio 입력이 0 이라 값은 상수다.
 14. Colab 스모크는 `uv pip install matplotlib` 를 추가한다 (selftest 가 그림을 만들기 때문). 002 requirements 에는 없다.
 15. 컴퓨트 상한 3 CU 는 코드로 강제하지 못한다 (CU 를 읽을 수 없음). 드라이버가 누적 초만 출력한다.
+16. **스모크 입력 경로 (Drive 마운트 실패)**: `colab drivemount` 가 `mount failed` (사용자 로그인 필요, 020 기록과 같음). 대신 로컬 rclone (읽기 전용, `gdrive:exp002_work/...` 의 episodes.json, 세 npy 의 선택 행, single_ind s0 의 hydra.yaml, train_manifest.json, model_latest.pth 만) 으로 미니 캐시를 만들어 40 MB 조각 17개로 업로드했다 (Jupyter 업로드가 670 MB 단일 파일을 400 으로 거부). 다른 Drive 폴더는 읽지 않았다. 본 실행의 8.9 GB 는 Drive 마운트 (사용자 로그인) 가 필요하다.
+17. 스모크 첫 세션은 입력 준비 (rclone 17분) 동안 유휴로 서버에서 종료됨 (0.77 CU 소모), 두 번째 세션에서 실행. `colab exec` 첫 시도는 연결 끊김 (실행 시작 전) 으로 1회 재시도.
+18. figures 단계는 matplotlib 의 weakref 정리 경고 (`KeyError: 'changed'`) 를 로그에 남기나 그림은 정상 저장된다.
+19. 로컬 분석은 BLAS 스레드 과다 구독으로 느렸다 (스모크 326 s vs Colab 102 s). `OMP_NUM_THREADS=2` 에서 본 규모 한 run 의 retrained 288 칸이 약 134 s 로 추정 (합성 데이터로 잰 시간이며 결과 아님).
