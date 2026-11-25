@@ -1,0 +1,20 @@
+[2026-11-25 15:45:24] log file: /home/jaekyungkim/mylab/experiments/022_step_block_heatmap/logs/check_20261125-154524.log
+[2026-11-25 15:45:24] stage=check python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot=True approved={'registration': True, 'gpu_smoke': True, 'gpu_main': False} smoke=False
+[2026-11-25 15:45:24] OK  : levels equal 002 levels 
+[2026-11-25 15:45:24] OK  : modes are the 3 expected 
+[2026-11-25 15:45:24] OK  : depth nodes h0..h6,out 
+[2026-11-25 15:45:24] OK  : horizon 12, context frame 0 
+[2026-11-25 15:45:24] OK  : probe seeds explicit (5) and seed explicit 
+[2026-11-25 15:45:24] OK  : feature z_only 384 patch_mean 
+[2026-11-25 15:45:24] OK  : probe kind linear_pooled 
+[2026-11-25 15:45:24] OK  : 002 num_hist 1, frameskip 5 
+[2026-11-25 15:45:24] OK  : random_init control off, proprio_reset on 
+[2026-11-25 15:45:24] OK  : checks tolerances as fixed 
+[2026-11-25 15:45:24] OK  : spatial maps: node out, levels a026/ind/a248, ranks 0,1, seed 0 
+[2026-11-25 15:45:24] OK  : approved.gpu_smoke true; main needs gpu_main (not checked here) 
+[2026-11-25 15:45:24] main-run refusal reasons (empty = main allowed): ['config pilot is True, the main run needs pilot: false', 'approved.gpu_main is False, the main run needs true (user decision after the smoke cost report)']
+[2026-11-25 15:45:24] path data = /home/jaekyungkim/dinowm_exp002_work/exp002_cache/q1_tokens exists=False
+[2026-11-25 15:45:24] path train = /home/jaekyungkim/dinowm_exp002_work/train_runs/outputs exists=False
+[2026-11-25 15:45:24] path acwm_src = /home/jaekyungkim/acwm_phys_src exists=True
+[2026-11-25 15:45:24] path action_stats = /home/jaekyungkim/mylab/experiments/020_spatial_drift/data/action_stats.json exists=True
+[2026-11-25 15:45:24] path ref006 = /home/jaekyungkim/mylab/experiments/006_size_readout_reanalysis/results.json exists=True

@@ -1,0 +1,59 @@
+name: "022_step_block_heatmap"
+hypothesis: "후보 R (기술용, 판정 없음), notes/hypotheses.md"
+pilot: true              # 본 실행 전 사람이 false 로 바꾼다
+seed: 0
+approved:
+  registration: true     # 2026-11-25 사용자 "1, 2 둘다 실행"
+  gpu_smoke: true        # 같은 승인. 스모크까지
+  gpu_main: false        # 스모크 실측 비용 보고 뒤 사용자 재확인 후 true
+conditions: [single_ind, multi_60_ind_160]
+train_seeds: [0, 1, 2]
+checkpoint: model_latest
+levels: [a026, a040, a060, a080, ind, a125, a160, a200, a248]
+probe_train_levels: [a060, ind, a160]
+horizon: 12
+context_frame: 0
+modes: [open_loop, teacher_forced, open_loop_proprio_reset]
+depth_nodes: [h0, h1, h2, h3, h4, h5, h6, out]   # h0 = 위치 임베딩 뒤, h6 = 블록 6 뒤(norm 전), out = transformer.norm 뒤 (006 이 읽은 자리)
+feature: {part: z_only, dims: 384, pool: patch_mean, cast: fp16_then_float32_mean}   # 006 과 같은 pooling
+probe:
+  kind: linear_pooled
+  seeds: [0, 1, 2, 3, 4]               # 006 과 같음
+  fixed_ruler: "TF hidden of the same node, all 12 steps of the probe-train rows"
+controls:
+  proprio_reset: true                  # 사용자 2026-11-25
+  random_init_predictor: false         # 사용자 2026-11-25 (선택 안 함)
+spatial_maps:                          # 사용자 2026-11-25 "넣기". 세부값은 메인 세션 제안 (결과 전 고정)
+  enabled: true
+  node: out
+  readout: "006 transfer probe (실제 인코더 토큰으로 맞춘 pooled 선형 probe) 를 패치 토큰마다 적용; 패치 평균 = pooled 예측 (점검)"
+  levels: [a026, ind, a248]
+  episodes_rank_in_level: [0, 1]
+  sources: [encoder_real, teacher_forced, open_loop]
+  train_seed: 0
+checks:                                # 결과 전 고정. 하나라도 실패하면 결과를 쓰지 않는다
+  out_vs_predict_rel_tol: 0.001
+  step_boundary_rel_tol: 0.001
+  step1_ol_eq_tf_abs_tol: 1.0e-6
+  reproduce_006_r2_abs_tol: 0.005      # out 노드, unseen, transfer/retrained 의 |R2 - 006| (002 재현 때 최대 1.46e-4)
+compute:
+  cap_cu: 3
+run:
+  max_attempts: 3
+impl:                                  # 구현 기본값 (impl, 2026-11-25 실험자 추가; 설계 값 아님, 결과 전 고정). 위 항목은 하나도 바꾸지 않았다
+  batch_episodes: 8                    # 006 extract.batch_episodes 와 같다
+  nodes_expected: 8
+  config002: "../002_single_size_sweep/config.yaml"
+  config002_sha256: "4d5261d68a5d7270d845bab6ef30f924bad31fd46f0b252b802303a3823fd1ce"   # 006 과 같다. 다르면 중단
+  acwm_commit: "5a640bed66002eca7bdb31d10b2bde59ad944551"
+  ref006_results: "../006_size_readout_reanalysis/results.json"
+  action_stats: "../020_spatial_drift/data/action_stats.json"      # 읽기만 (run 별 action mean/std)
+  smoke:
+    runs: ["single_ind:0"]
+    eval_rank_per_level: 2             # 평가 test 행: 레벨당 rank_in_level < 2 (9 레벨 x 2 = 18 행)
+    train_rank_per_level: 20           # probe 학습 행: a060/ind/a160 각각 rank_in_level < 20 (60 행)
+  spatial_image_px: 112                # 저장하는 실제 프레임 크기 (224 를 2x2 평균)
+  spatial_probe_seeds: [0, 1, 2, 3, 4] # 패치 지도 = 5 probe seed 의 패치별 예측 평균
+  spatial_assert_tol: {pooled_vs_patch_mean_latent: 1.0e-5, probe_patch_mean_vs_pooled: 1.0e-4}
+  retrain_probe_seed_note: "probe.seeds 와 같은 값을 retrained 의 GroupKFold 시드로 쓴다 (006 seeds.retrain_probe 와 같음)"
+  env: {data: EXP022_DATA, train: EXP022_TRAIN, out: EXP022_OUT, acwm_src: ACWM_PHYS_SRC}
