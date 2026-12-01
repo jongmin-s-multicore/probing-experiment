@@ -1,0 +1,15 @@
+[2026-12-01 21:08:03] log file: /home/jaekyungkim/mylab/experiments/023_phys_query/logs/check_20261201-210803.log
+[2026-12-01 21:08:03] stage=check dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=lab07 pilot=True approved={'gpu_smoke': False, 'gpu_main': False} results_dir=/home/jaekyungkim/mylab/experiments/023_phys_query/results
+[2026-12-01 21:08:03] OK   base num_hist 1, num_pred 1, frameskip 5, batch 24, predictor lr 5e-5 equal to the 002 config 
+[2026-12-01 21:08:03] OK   steps 5571 = 3 x 1857, batch 24, lrs 5e-5 / query 1e-4 (design doc 2.6) 
+[2026-12-01 21:08:03] OK   arms [N-ft, Q, Q-obj]; finetune seeds [0,1,2]; query init 23000 + seed 
+[2026-12-01 21:08:03] OK   900 training episodes = 3 levels x 300; split 0.9 / seed 42 as 002 
+[2026-12-01 21:08:03] OK   levels and strata match the 002 config 
+[2026-12-01 21:08:03] OK   query: K=4, d=384, 4 heads, grid 14, z 16, out 10 (= proprio_emb_dim) 
+[2026-12-01 21:08:03] OK   eval: horizon 12, visual 384 only, test 100 per level, 9 levels 
+[2026-12-01 21:08:03] OK   criteria: a -0.05, b 0.5 / 0.5, c -0.02, e1 -0.05, 3 seeds, bootstrap 2000 seed 20231201 
+[2026-12-01 21:08:03] OK   seeds explicit (global, cross-level swap 18001, bootstrap) 
+[2026-12-01 21:08:03] OK   pilot flag and approval flags are bool 
+[2026-12-01 21:08:03] code assumptions (read from /home/jaekyungkim/acwm_phys_src): {"F14_get_frames_zero_proprio": true, "F15_z_loss_includes_proprio": true, "F15_z_visual_loss_split": true, "F15_rollout_replaces_only_actions": true, "slicer_start_range": true, "split_uses_randperm_generator": true}
+[2026-12-01 21:08:03] OK   002 mask config present (cloth_orange, cloth_pink)
+[2026-12-01 21:08:03] approved flags: {'gpu_smoke': False, 'gpu_main': False}  pilot: True

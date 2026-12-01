@@ -521,3 +521,8 @@
 - 실행한 것: mkref (020 results.json -> data/ref020_c3.json, 192 칸), check, selftest. selftest: lab07 passed=25 failed=0 skipped=1 (cv2 없음), venv_stage0 passed=26 failed=0 skipped=0. 최대 RSS 각 0.61 GB, 1.24 GB.
 - 실행하지 않은 것: colab 명령 전부, GPU, Drive, 커밋/푸시. 스모크와 본 실행 없음. 실제 모델에서 020 C3 재현 (재현 점검 1e-3) 은 미확인. 코드 번들 sha256 ea8ef057e3be5b1b9ea15e46d9923beb018c2fcffea3618eeca64b6bfd47519e (~/mylab_cache/exp021/code_bundle/code021.tgz, 미커밋 코드, 이후 파일을 고치면 다시 만들어야 함).
 - 결과: 없음. 해석: 없음. 사람의 확인 필요 목록은 experiments/021_c3_decompose/CHANGES.md.
+
+## 2026-12-01 / 023_phys_query / 코드 작성과 CPU selftest (experimenter)
+- 변경점: experiments/023_phys_query 신규 (config.yaml 설계 문서 값 그대로, pilot true, approved.gpu_smoke / gpu_main false; run.py 단계 check / manifest / cache / train / evaluate / aggregate / selftest, GPU 단계는 승인 플래그 없으면 종료 코드 4; src/exp023 query, data, finetune, evalcore, stages, verdict, selftest; colab/ 스모크 드라이버, 번들 스크립트, 스모크 입력 도우미 (실행 안 함); README.md, CHANGES.md 에 설계 문서가 고정하지 않은 구현 선택 17개를 "확인 필요" 로 기록). 설계 문서 notes/specs/phys_query_design.md 와 hypotheses.md 후보 S 등록문을 함께 커밋.
+- 결과 (selftest 와 check 의 개수만): `conda run -n lab07 python run.py selftest` 통과 22, 실패 0, 건너뜀 2 (브랜치 VWorldModel / datasets.traj_dset import 에 torchvision, einops 가 필요한데 현재 lab07 에 없음; Colab 에서 실행). `run.py check` 통과 (설정 일치 10, 브랜치 코드 가정 6, 마스크 설정). 데이터, 체크포인트, GPU 를 쓰는 실행은 하지 않았다. results.json 없음.
+- 해석: 없음 (결과 없음). GPU 스모크와 본 실행은 사람 승인 대기.

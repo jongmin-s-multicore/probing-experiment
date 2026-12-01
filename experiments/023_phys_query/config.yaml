@@ -1,0 +1,90 @@
+name: "023_phys_query"
+hypothesis: "H023-a/b/c/e1 (notes/hypotheses.md '## 후보 S: frame-0 학습 질의 조건화'; design notes/specs/phys_query_design.md)"
+seed: 0                              # global seed (selftest toy data only); train / eval seeds are listed below
+pilot: true                          # stays true until a human changes it (hypothesis and GPU runs are not approved yet)
+approved:                            # run.py refuses cache / train / evaluate on real data unless the matching flag is true (CLAUDE.md: GPU needs human approval)
+  gpu_smoke: false
+  gpu_main: false
+
+# ---- fixed by notes/specs/phys_query_design.md (user delegated the choices to the main session on 2026-12-01); do not change after results ----
+arms: [N-ft, Q, Q-obj]
+finetune_seeds: [0, 1, 2]            # = base 002 (b) training seeds
+base:
+  condition: "multi_60_ind_160"
+  config002: "experiments/002_single_size_sweep/config.yaml"
+  run_name_pattern: "exp002_multi_60_ind_160_s{seed}"
+  checkpoint: "model_latest"
+  num_hist: 1
+  num_pred: 1
+  frameskip: 5
+  split_ratio: 0.9
+  val_split_seed: 42
+train:
+  steps: 5571                        # 3 epochs x 1,857 steps (002 (b) steps per epoch); checked against count_train_slices on the GPU
+  steps_per_epoch_expected: 1857
+  batch_size: 24
+  lr_predictor: 5.0e-5               # AdamW (002 predictor_lr)
+  lr_action_encoder: 5.0e-5          # design doc: "predictor+action_encoder+proprio_encoder lr 5e-5" (002 used 5e-4 for action/proprio encoders, see CHANGES.md)
+  lr_proprio_encoder: 5.0e-5
+  lr_query: 1.0e-4                   # AdamW, weight decay 0.01 (also used by torch default for the other groups)
+  wd_query: 0.01
+  query_init_seed_base: 23000        # query module init seed = 23000 + finetune seed
+  order_seed_base: 0                 # slice order of epoch e of finetune seed s: RandomState(order_seed_base + 1000 * s + e); identical for all arms
+  ckpt_every: 500                    # steps; resume support (Colab)
+  log_every: 50
+query:
+  n_queries: 4
+  d_model: 384
+  n_heads: 4
+  grid: 14                           # learned 2D position embedding 14 x 14 added to the keys
+  z_dim: 16
+  mlp_hidden: 128
+  out_dim_expected: 10               # = proprio_emb_dim of the base model (checked at load)
+  out_init: "zeros"                  # weight AND bias of Linear(16 -> 10)
+  obj_mask: {coverage_min: 0.25, pool: "avg 224 -> 14x14", empty_fallback: "all_patches"}
+cache:
+  train_dtype: "float16"
+  live_check: {n_frames: 16, rel_tol: 1.0e-3}
+data:
+  levels: [a026, a040, a060, a080, ind, a125, a160, a200, a248]
+  train_levels: [a060, ind, a160]
+  episodes_per_level_train: 300
+  eval_episodes_per_level: 100
+  strata: {trained: [a060, ind, a160], interp: [a080, a125], extrap: [a026, a040, a200, a248]}
+  smoke: {episodes_per_level_train: 16, eval_episodes_per_level: 3, steps: 50}
+  n_frames: 13
+eval:
+  horizon: 12
+  d_visual: 384
+  batch_episodes: 8
+  modes_N-ft: [main]
+  modes_Q: [main, swap_cross_level, swap_within_level, fixed_train_mean]
+  modes_Q-obj: [main, swap_cross_level, swap_within_level, fixed_train_mean]
+  swap_cross_level: {seed: 18001, kind: "level_derangement", source: "same rank_in_level episode of the assigned level"}
+  swap_within_level: {kind: "cyclic_shift", shift: 1}
+  fixed_train_mean: {kind: "mean z_phys over the training-part episodes (frame 0)"}
+  readout: {target: "log_nominal_area_ratio", cv: "leave_one_level_out", ridge_alpha: 1.0, features: ["z_phys", "frame0_mean_patch_token"]}
+criteria:                            # design doc section 4; verdict.py reads only these
+  primary_metric: "E12"
+  secondary_metric: "E1"
+  level_weighting: "equal_9"
+  n_seeds_required: 3
+  a_rel: -0.05                       # r_Q <= -0.05 each seed; pooled CI upper < 0
+  b_gain_fraction: 0.5               # cross-level increase >= 0.5 x gain, each seed; pooled increase CI lower > 0
+  b_within_fraction: 0.5             # within-level increase < 0.5 x cross-level increase
+  c_rel: -0.02                       # r_Qobj - r_Q <= -0.02 each seed; pooled CI upper < 0
+  e1_rel: -0.05
+  bootstrap: {n: 2000, seed: 20231201, ci: [2.5, 97.5], unit: "episode (same test episode index in all arms and seeds)", stratify: "level"}
+run:
+  max_attempts: 3
+paths:
+  acwm_src_env: "ACWM_PHYS_SRC"
+  default_acwm_src: "~/acwm_phys_src"
+  work_env: "DINO_WORK"
+  default_work: "~/dinowm"
+  data_env: "EXP023_DATA"            # <root>/<split>/{episode_*.mp4, metadata.pt}
+  default_data: "~/cloth_sim"
+  train_env: "EXP023_TRAIN"          # outputs/<run>/ ; default <work>/train_runs_023
+  train002_env: "DINO_TRAIN"         # 002 runs (read-only)
+  cache_env: "EXP023_CACHE"
+  default_cache: "~/mylab_cache/exp023"

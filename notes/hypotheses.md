@@ -635,3 +635,14 @@
 - 해석 제한: O 가 끌려가도 "잔차 편향" 으로 단정하지 않는다 (조건 무시, 조건 세기, 학습 밖 조건값, 1-step 손실이 남는다).
 - 순서: 020 → 문턱 고정 → 018. AdaLN 변형(arm A + 상수 조건 A0)은 018 기본 결과 이후, 별도 승인.
 - 미해결: 018 CHANGES 14번이 말하는 Colab 0단계 실행의 산출물이 로컬과 log.md 에 없음. 사용자 확인 대기.
+
+## 후보 S: frame-0 학습 질의 조건화 "Know what you are dealing with" (phys_query, 실험 023) (Claude 작성, 사용자 위임 2026-12-01; 023 결과 없음)
+- 출처: 사용자가 붙여 넣은 아이디어 (객체 탐지 + 물리 learnable query 로 k=1 전에 물체 파악). 설계: [notes/specs/phys_query_design.md](specs/phys_query_design.md).
+- 위임 기록 (2026-12-01, 사용자 "For the options that I have to choose, you go ahead and choose whats the best on your own. Also, write the hypothesis on your own and write the codes."): arm, 문턱, 학습량, 평가는 Claude 가 골랐다. **승인 범위 = 코드 작성과 CPU selftest.** GPU 스모크와 본 실행은 비용 보고 후 별도 승인 (CLAUDE.md).
+- 설정: 002 (b) multi_60_ind_160 seed 0/1/2 체크포인트에서 같은 조건으로 3 epoch (5,571 step) 미세조정. arm N-ft (추가 학습만), Q (학습 질의 4개가 프레임 0 의 패치 196개를 cross-attention → z_phys 16 차원 → 0 초기화 투영으로 proprio 슬롯에 더함), Q-obj (천 마스크 패치만 보는 Q). z_phys 는 실제 프레임 0 에서 한 번 계산해 rollout 내내 고정. 크기 라벨 미사용.
+- H023-a (주): E12 (018 정의, visual 384, 9 레벨 같은 가중) 의 짝지은 상대 차 r_Q = [E12(Q) − E12(N-ft)] / E12(N-ft) ≤ −0.05, seed 3/3, 합친 95% 군집 부트스트랩 CI 상한 < 0.
+- H023-b (사용, a 성립 시만): 레벨 간 z_phys 교체 시 E12(Q) 증가 ≥ 0.5 × 이득, seed 3/3, CI 하한 > 0, 그리고 레벨 내 교체 증가 < 레벨 간 증가의 절반.
+- H023-c (부): r_Q-obj − r_Q ≤ −0.02, seed 3/3, CI 상한 < 0.
+- H023-e1 (부): H023-a 규칙을 E1 (k=1) 에 적용.
+- 반증: 설계 문서 4절 문구. 해석 제한: 미세조정 결과, 데이터의 물체 속성은 크기뿐이라 "물리 추론" 이라 쓰지 않는다.
+- 사람 확인 대기: 위 문턱과 arm 은 결과 전 고정이며, 사용자가 바꾸려면 GPU 실행 전에 바꾼다.
