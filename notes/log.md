@@ -526,3 +526,9 @@
 - 변경점: experiments/023_phys_query 신규 (config.yaml 설계 문서 값 그대로, pilot true, approved.gpu_smoke / gpu_main false; run.py 단계 check / manifest / cache / train / evaluate / aggregate / selftest, GPU 단계는 승인 플래그 없으면 종료 코드 4; src/exp023 query, data, finetune, evalcore, stages, verdict, selftest; colab/ 스모크 드라이버, 번들 스크립트, 스모크 입력 도우미 (실행 안 함); README.md, CHANGES.md 에 설계 문서가 고정하지 않은 구현 선택 17개를 "확인 필요" 로 기록). 설계 문서 notes/specs/phys_query_design.md 와 hypotheses.md 후보 S 등록문을 함께 커밋.
 - 결과 (selftest 와 check 의 개수만): `conda run -n lab07 python run.py selftest` 통과 22, 실패 0, 건너뜀 2 (브랜치 VWorldModel / datasets.traj_dset import 에 torchvision, einops 가 필요한데 현재 lab07 에 없음; Colab 에서 실행). `run.py check` 통과 (설정 일치 10, 브랜치 코드 가정 6, 마스크 설정). 데이터, 체크포인트, GPU 를 쓰는 실행은 하지 않았다. results.json 없음.
 - 해석: 없음 (결과 없음). GPU 스모크와 본 실행은 사람 승인 대기.
+
+## 2026-12-01 / 023_phys_query / GPU 승인 반영, Colab L4 세션 생성 3회 실패, 스모크 미실행 (experimenter)
+- 승인 반영: config.yaml approved.gpu_smoke true, approved.gpu_main true, pilot true 유지 (스모크용), 승인 문구를 config 주석에 기록. 커밋 93ee567.
+- 준비 (로컬): 002 (b) 체크포인트 s0/s1/s2 (hydra.yaml, train_manifest.json, model_latest.pth) 를 `rclone copyto gdrive:` 로 ~/mylab_cache/exp023/ckpt/ 에 받음. 코드 번들 code023.tgz sha256 469ac9cd4b44cde2b757a4d2bd53e2f72e321927445ea22455b8b40f33ad5582 (번들 시점 HEAD 93ee567). smoke_inputs023.tar (393 MB, 40 MB x 10 조각) 생성. 본 실행용 colab/colab_cli_main.py 작성 (미실행, 미커밋 시점). 본 실행 입력 tar (전체 cloth_sim + 체크포인트 3개) 로컬 작성 시작.
+- 실행 시도: `colab new -s exp023 --gpu L4` 3회 모두 `ColabRequestError ... /tun/m/assign ... variant=GPU&accelerator=L4: Service Unavailable` (약 21:59, 22:02, 22:08 로컬 시각 부근). 세션 생성되지 않음 (`colab sessions`: No active sessions), 잔액 9.73 CU 유지 (시도 전후 동일). 인프라 오류 재시도 한도 3회 소진으로 중단. 다른 GPU 종류 (T4 등) 는 승인 범위 밖이라 시도하지 않음.
+- 스모크 selftest, 캐시, 학습, 평가: 실행 안 함. 스모크 성공 조건 (1)-(3) 평가 불가. 본 실행 안 함. 결과 없음, 해석 없음.
