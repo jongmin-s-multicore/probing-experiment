@@ -1,0 +1,17 @@
+{"stage": "venv", "seconds": 51.9, "utc": "2026-12-01 13:40:39"}
+{"stage": "check", "args": [], "rc": 0, "seconds": 2.0, "utc": "2026-12-01 13:40:52"}
+{"stage": "selftest", "args": [], "rc": 1, "seconds": 7.3, "utc": "2026-12-01 13:40:59"}
+{"stage": "venv", "seconds": 0.0, "utc": "2026-12-01 13:42:19"}
+{"stage": "check", "args": [], "rc": 0, "seconds": 1.9, "utc": "2026-12-01 13:42:24"}
+{"stage": "selftest", "args": [], "rc": 0, "seconds": 15.2, "utc": "2026-12-01 13:42:39"}
+{"stage": "setup_total", "seconds": 21.6, "utc": "2026-12-01 13:42:39"}
+{"stage": "manifest", "args": [], "rc": 0, "seconds": 3.8, "utc": "2026-12-01 13:42:55"}
+{"stage": "cache", "args": ["--kind", "train", "--smoke", "--seed", "0"], "rc": 0, "seconds": 45.5, "utc": "2026-12-01 13:43:40"}
+{"stage": "cache", "args": ["--kind", "eval", "--smoke", "--seed", "0"], "rc": 0, "seconds": 12.4, "utc": "2026-12-01 13:43:53"}
+{"stage": "train", "args": ["--arm", "N-ft", "--seed", "0", "--smoke"], "rc": 0, "seconds": 23.3, "utc": "2026-12-01 13:44:16"}
+{"stage": "evaluate", "args": ["--arm", "N-ft", "--seed", "0", "--smoke"], "rc": 0, "seconds": 9.3, "utc": "2026-12-01 13:44:25"}
+{"stage": "train", "args": ["--arm", "Q", "--seed", "0", "--smoke"], "rc": 0, "seconds": 23.4, "utc": "2026-12-01 13:44:49"}
+{"stage": "evaluate", "args": ["--arm", "Q", "--seed", "0", "--smoke"], "rc": 0, "seconds": 12.9, "utc": "2026-12-01 13:45:02"}
+{"stage": "train", "args": ["--arm", "Q-obj", "--seed", "0", "--smoke"], "rc": 0, "seconds": 24.4, "utc": "2026-12-01 13:45:26"}
+{"stage": "evaluate", "args": ["--arm", "Q-obj", "--seed", "0", "--smoke"], "rc": 0, "seconds": 13.9, "utc": "2026-12-01 13:45:40"}
+{"stage": "aggregate", "args": ["--smoke"], "rc": 0, "seconds": 2.3, "utc": "2026-12-01 13:45:43"}

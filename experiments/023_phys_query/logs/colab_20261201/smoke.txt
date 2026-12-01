@@ -1,0 +1,304 @@
+
+[colab] A new version of Colab CLI is available: 0.8.0 (current: 0.7.5)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py manifest 
+[2026-12-01 13:42:53] log file: /content/mylab/experiments/023_phys_query/logs/manifest_20261201-134253.log
+[2026-12-01 13:42:53] stage=manifest dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:42:53] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-12-01 13:42:54] manifest main: 900 episodes {'a060': 300, 'ind': 300, 'a160': 300}
+[2026-12-01 13:42:54] manifest smoke: 48 episodes {'a060': 16, 'ind': 16, 'a160': 16}
+[2026-12-01 13:42:55] eval rows main: 900
+[2026-12-01 13:42:55] eval rows smoke: 27
+>>> {'stage': 'manifest', 'args': [], 'rc': 0, 'seconds': 3.8, 'utc': '2026-12-01 13:42:55'}
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py cache --kind train --smoke --seed 0
+[2026-12-01 13:42:56] log file: /content/mylab/experiments/023_phys_query/logs/cache_s0_train_smoke_20261201-134256.log
+[2026-12-01 13:42:56] stage=cache dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:42:56] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+Downloading: "https://github.com/facebookresearch/dinov2/zipball/85a24602099d397264d5b30461ad7f3bfd726ca1" to /root/.cache/torch/hub/85a24602099d397264d5b30461ad7f3bfd726ca1.zip
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+Downloading: "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth" to /root/.cache/torch/hub/checkpoints/dinov2_vits14_pretrain.pth
+
+  0%|          | 0.00/84.2M [00:00<?, ?B/s]
+ 17%|#7        | 14.5M/84.2M [00:00<00:00, 152MB/s]
+ 43%|####2     | 36.0M/84.2M [00:00<00:00, 195MB/s]
+ 70%|#######   | 59.0M/84.2M [00:00<00:00, 212MB/s]
+ 96%|#########6| 81.0M/84.2M [00:00<00:00, 219MB/s]
+100%|##########| 84.2M/84.2M [00:00<00:00, 210MB/s]
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-12-01 13:43:03] action stats: max abs diff base-run manifest vs this manifest 6.196e-05
+[2026-12-01 13:43:03] train cache /content/cache023/train_smoke: 43 train-part episodes of 48, frames/episode max 65, base seed 0 epoch 15, encoder fp 6b2c03b98eae
+/content/venv023/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-12-01 13:43:06] cache train 1/43 (3 s)
+[2026-12-01 13:43:26] cache train 26/43 (23 s)
+[2026-12-01 13:43:40] live check: relative diff max 2.097e-04 mean 2.076e-04 (tol 1.0e-03)
+>>> {'stage': 'cache', 'args': ['--kind', 'train', '--smoke', '--seed', '0'], 'rc': 0, 'seconds': 45.5, 'utc': '2026-12-01 13:43:40'}
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py cache --kind eval --smoke --seed 0
+[2026-12-01 13:43:42] log file: /content/mylab/experiments/023_phys_query/logs/cache_s0_eval_smoke_20261201-134342.log
+[2026-12-01 13:43:42] stage=cache dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:43:42] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+/content/venv023/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-12-01 13:43:48] cache eval 8/27 (3 s)
+>>> {'stage': 'cache', 'args': ['--kind', 'eval', '--smoke', '--seed', '0'], 'rc': 0, 'seconds': 12.4, 'utc': '2026-12-01 13:43:53'}
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py train --arm N-ft --seed 0 --smoke
+[2026-12-01 13:43:55] log file: /content/mylab/experiments/023_phys_query/logs/train_N-ft_s0_smoke_20261201-134355.log
+[2026-12-01 13:43:55] stage=train dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:43:55] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[6, 16, 2, 7, 0, 5, 46, 34, 38, 29, 12, 9, 8, 17, 15, 37, 19, 47, 45, 28, 21, 13, 18, 3, 35, 11, 27, 42, 24, 1, 26, 22, 43, 14, 39, 4, 20, 30, 40, 33, 23, 10, 32], [36, 41, 44, 31, 25]]
+[2026-12-01 13:43:57] train exp023smoke_N-ft_s0 budget {'n_train_slices': 2365, 'steps_per_epoch': 99, 'steps': 50, 'epochs_equiv': 0.5050505050505051, 'branch_n_train_slices': 2365}
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-12-01 13:44:03] step 10/50 z_loss 0.23591 z_vis 0.24203 z_pro 0.00091
+[2026-12-01 13:44:06] step 20/50 z_loss 0.20961 z_vis 0.21504 z_pro 0.00095
+[2026-12-01 13:44:09] step 30/50 z_loss 0.20342 z_vis 0.20870 z_pro 0.00091
+[2026-12-01 13:44:12] step 40/50 z_loss 0.20444 z_vis 0.20973 z_pro 0.00097
+[2026-12-01 13:44:15] step 50/50 z_loss 0.20151 z_vis 0.20674 z_pro 0.00091
+>>> {'stage': 'train', 'args': ['--arm', 'N-ft', '--seed', '0', '--smoke'], 'rc': 0, 'seconds': 23.3, 'utc': '2026-12-01 13:44:16'}
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py evaluate --arm N-ft --seed 0 --smoke
+[2026-12-01 13:44:18] log file: /content/mylab/experiments/023_phys_query/logs/evaluate_N-ft_s0_smoke_20261201-134418.log
+[2026-12-01 13:44:18] stage=evaluate dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:44:18] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+/content/mylab/experiments/023_phys_query/src/exp023/evalcore.py:115: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  vt = torch.as_tensor(np.asarray(vis_tok[sl]), dtype=torch.float32, device=dev)
+[2026-12-01 13:44:25] exp023smoke_N-ft_s0 mode main: E12_9 0.38275 E1_9 0.50117
+>>> {'stage': 'evaluate', 'args': ['--arm', 'N-ft', '--seed', '0', '--smoke'], 'rc': 0, 'seconds': 9.3, 'utc': '2026-12-01 13:44:25'}
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py train --arm Q --seed 0 --smoke
+[2026-12-01 13:44:27] log file: /content/mylab/experiments/023_phys_query/logs/train_Q_s0_smoke_20261201-134427.log
+[2026-12-01 13:44:27] stage=train dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:44:27] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[6, 16, 2, 7, 0, 5, 46, 34, 38, 29, 12, 9, 8, 17, 15, 37, 19, 47, 45, 28, 21, 13, 18, 3, 35, 11, 27, 42, 24, 1, 26, 22, 43, 14, 39, 4, 20, 30, 40, 33, 23, 10, 32], [36, 41, 44, 31, 25]]
+[2026-12-01 13:44:28] train exp023smoke_Q_s0 budget {'n_train_slices': 2365, 'steps_per_epoch': 99, 'steps': 50, 'epochs_equiv': 0.5050505050505051, 'branch_n_train_slices': 2365}
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-12-01 13:44:35] step 10/50 z_loss 0.23591 z_vis 0.24203 z_pro 0.00091
+[2026-12-01 13:44:38] step 20/50 z_loss 0.20961 z_vis 0.21504 z_pro 0.00095
+[2026-12-01 13:44:41] step 30/50 z_loss 0.20342 z_vis 0.20870 z_pro 0.00091
+[2026-12-01 13:44:44] step 40/50 z_loss 0.20444 z_vis 0.20974 z_pro 0.00097
+[2026-12-01 13:44:47] step 50/50 z_loss 0.20151 z_vis 0.20674 z_pro 0.00091
+>>> {'stage': 'train', 'args': ['--arm', 'Q', '--seed', '0', '--smoke'], 'rc': 0, 'seconds': 23.4, 'utc': '2026-12-01 13:44:49'}
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py evaluate --arm Q --seed 0 --smoke
+[2026-12-01 13:44:51] log file: /content/mylab/experiments/023_phys_query/logs/evaluate_Q_s0_smoke_20261201-134451.log
+[2026-12-01 13:44:51] stage=evaluate dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:44:51] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+/content/mylab/experiments/023_phys_query/src/exp023/evalcore.py:70: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  t = torch.as_tensor(np.asarray(tokens0[s:s + batch]), dtype=torch.float32, device=dev)
+[2026-12-01 13:44:57] exp023smoke_Q_s0 mode main: E12_9 0.38277 E1_9 0.50117
+[2026-12-01 13:44:58] exp023smoke_Q_s0 mode swap_cross_level: E12_9 0.38277 E1_9 0.50117
+[2026-12-01 13:45:00] exp023smoke_Q_s0 mode swap_within_level: E12_9 0.38277 E1_9 0.50117
+[2026-12-01 13:45:01] exp023smoke_Q_s0 mode fixed_train_mean: E12_9 0.38277 E1_9 0.50117
+>>> {'stage': 'evaluate', 'args': ['--arm', 'Q', '--seed', '0', '--smoke'], 'rc': 0, 'seconds': 12.9, 'utc': '2026-12-01 13:45:02'}
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py train --arm Q-obj --seed 0 --smoke
+[2026-12-01 13:45:04] log file: /content/mylab/experiments/023_phys_query/logs/train_Q-obj_s0_smoke_20261201-134504.log
+[2026-12-01 13:45:04] stage=train dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:45:04] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[6, 16, 2, 7, 0, 5, 46, 34, 38, 29, 12, 9, 8, 17, 15, 37, 19, 47, 45, 28, 21, 13, 18, 3, 35, 11, 27, 42, 24, 1, 26, 22, 43, 14, 39, 4, 20, 30, 40, 33, 23, 10, 32], [36, 41, 44, 31, 25]]
+[2026-12-01 13:45:05] train exp023smoke_Q-obj_s0 budget {'n_train_slices': 2365, 'steps_per_epoch': 99, 'steps': 50, 'epochs_equiv': 0.5050505050505051, 'branch_n_train_slices': 2365}
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-12-01 13:45:11] step 10/50 z_loss 0.23591 z_vis 0.24203 z_pro 0.00091
+[2026-12-01 13:45:15] step 20/50 z_loss 0.20961 z_vis 0.21504 z_pro 0.00095
+[2026-12-01 13:45:18] step 30/50 z_loss 0.20342 z_vis 0.20870 z_pro 0.00091
+[2026-12-01 13:45:21] step 40/50 z_loss 0.20444 z_vis 0.20974 z_pro 0.00097
+[2026-12-01 13:45:25] step 50/50 z_loss 0.20151 z_vis 0.20674 z_pro 0.00091
+>>> {'stage': 'train', 'args': ['--arm', 'Q-obj', '--seed', '0', '--smoke'], 'rc': 0, 'seconds': 24.4, 'utc': '2026-12-01 13:45:26'}
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py evaluate --arm Q-obj --seed 0 --smoke
+[2026-12-01 13:45:29] log file: /content/mylab/experiments/023_phys_query/logs/evaluate_Q-obj_s0_smoke_20261201-134529.log
+[2026-12-01 13:45:29] stage=evaluate dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:45:29] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+/content/mylab/experiments/023_phys_query/src/exp023/evalcore.py:70: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  t = torch.as_tensor(np.asarray(tokens0[s:s + batch]), dtype=torch.float32, device=dev)
+[2026-12-01 13:45:35] exp023smoke_Q-obj_s0 mode main: E12_9 0.38277 E1_9 0.50117
+[2026-12-01 13:45:36] exp023smoke_Q-obj_s0 mode swap_cross_level: E12_9 0.38277 E1_9 0.50117
+[2026-12-01 13:45:38] exp023smoke_Q-obj_s0 mode swap_within_level: E12_9 0.38277 E1_9 0.50117
+[2026-12-01 13:45:39] exp023smoke_Q-obj_s0 mode fixed_train_mean: E12_9 0.38277 E1_9 0.50117
+>>> {'stage': 'evaluate', 'args': ['--arm', 'Q-obj', '--seed', '0', '--smoke'], 'rc': 0, 'seconds': 13.9, 'utc': '2026-12-01 13:45:40'}
+$ nvidia-smi --query-gpu=memory.used --format=csv,noheader
+0 MiB
+$ /content/venv023/bin/python -u run.py aggregate --smoke
+[2026-12-01 13:45:42] log file: /content/mylab/experiments/023_phys_query/logs/aggregate_smoke_20261201-134542.log
+[2026-12-01 13:45:42] stage=aggregate dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:45:42] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+[2026-12-01 13:45:42] aggregate: verdict status not_evaluable, missing runs ['N-ft_s1', 'N-ft_s2', 'Q_s1', 'Q_s2', 'Q-obj_s1', 'Q-obj_s2']
+>>> {'stage': 'aggregate', 'args': ['--smoke'], 'rc': 0, 'seconds': 2.3, 'utc': '2026-12-01 13:45:43'}

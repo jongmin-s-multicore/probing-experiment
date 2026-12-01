@@ -1,0 +1,33 @@
+[2026-12-01 13:42:56] log file: /content/mylab/experiments/023_phys_query/logs/cache_s0_train_smoke_20261201-134256.log
+[2026-12-01 13:42:56] stage=cache dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:42:56] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+Downloading: "https://github.com/facebookresearch/dinov2/zipball/85a24602099d397264d5b30461ad7f3bfd726ca1" to /root/.cache/torch/hub/85a24602099d397264d5b30461ad7f3bfd726ca1.zip
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+Downloading: "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth" to /root/.cache/torch/hub/checkpoints/dinov2_vits14_pretrain.pth
+  0%|          | 0.00/84.2M [00:00<?, ?B/s] 17%|#7        | 14.5M/84.2M [00:00<00:00, 152MB/s] 43%|####2     | 36.0M/84.2M [00:00<00:00, 195MB/s] 70%|#######   | 59.0M/84.2M [00:00<00:00, 212MB/s] 96%|#########6| 81.0M/84.2M [00:00<00:00, 219MB/s]100%|##########| 84.2M/84.2M [00:00<00:00, 210MB/s]
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-12-01 13:43:03] action stats: max abs diff base-run manifest vs this manifest 6.196e-05
+[2026-12-01 13:43:03] train cache /content/cache023/train_smoke: 43 train-part episodes of 48, frames/episode max 65, base seed 0 epoch 15, encoder fp 6b2c03b98eae
+/content/venv023/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-12-01 13:43:06] cache train 1/43 (3 s)
+[2026-12-01 13:43:26] cache train 26/43 (23 s)
+[2026-12-01 13:43:40] live check: relative diff max 2.097e-04 mean 2.076e-04 (tol 1.0e-03)

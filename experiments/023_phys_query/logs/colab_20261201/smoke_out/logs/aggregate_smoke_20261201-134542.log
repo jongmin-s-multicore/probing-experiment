@@ -1,0 +1,4 @@
+[2026-12-01 13:45:42] log file: /content/mylab/experiments/023_phys_query/logs/aggregate_smoke_20261201-134542.log
+[2026-12-01 13:45:42] stage=aggregate dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:45:42] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+[2026-12-01 13:45:42] aggregate: verdict status not_evaluable, missing runs ['N-ft_s1', 'N-ft_s2', 'Q_s1', 'Q_s2', 'Q-obj_s1', 'Q-obj_s2']

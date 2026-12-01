@@ -1,0 +1,5 @@
+[2026-12-01 13:42:32] log file: /content/mylab/experiments/023_phys_query/logs/cache_dry_train_20261201-134232.log
+[2026-12-01 13:42:32] stage=cache dry_run=True python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_main': False, 'gpu_smoke': False} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:42:32] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+[2026-12-01 13:42:32] PREFLIGHT ERROR (no attempt consumed): 2 problems. First: stage 'cache' (main) is refused: config approved.gpu_main is not true (CLAUDE.md: GPU runs need human approval); manifests missing - run: python run.py manifest
+PREFLIGHT ERROR (no attempt consumed): 2 problems. First: stage 'cache' (main) is refused: config approved.gpu_main is not true (CLAUDE.md: GPU runs need human approval); manifests missing - run: python run.py manifest

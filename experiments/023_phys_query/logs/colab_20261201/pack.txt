@@ -1,0 +1,10 @@
+
+[colab] A new version of Colab CLI is available: 0.8.0 (current: 0.7.5)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+$ nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv
+name, memory.used [MiB], memory.total [MiB]
+Tesla T4, 0 MiB, 15360 MiB
+$ tar -czf /content/out023_smoke.tgz -C /content/mylab/experiments/023_phys_query logs results results_smoke.json -C /content timing_smoke023.jsonl provenance023.json
+PACK_SHA256 5e4e66d3f93bef16edcfdaa649bb1ce3ed73d8661b03ac56a36e30309e72ad4b

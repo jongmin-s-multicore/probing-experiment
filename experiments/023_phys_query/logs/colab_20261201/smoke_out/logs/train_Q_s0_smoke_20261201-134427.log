@@ -1,0 +1,31 @@
+[2026-12-01 13:44:27] log file: /content/mylab/experiments/023_phys_query/logs/train_Q_s0_smoke_20261201-134427.log
+[2026-12-01 13:44:27] stage=train dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:44:27] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[6, 16, 2, 7, 0, 5, 46, 34, 38, 29, 12, 9, 8, 17, 15, 37, 19, 47, 45, 28, 21, 13, 18, 3, 35, 11, 27, 42, 24, 1, 26, 22, 43, 14, 39, 4, 20, 30, 40, 33, 23, 10, 32], [36, 41, 44, 31, 25]]
+[2026-12-01 13:44:28] train exp023smoke_Q_s0 budget {'n_train_slices': 2365, 'steps_per_epoch': 99, 'steps': 50, 'epochs_equiv': 0.5050505050505051, 'branch_n_train_slices': 2365}
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-12-01 13:44:35] step 10/50 z_loss 0.23591 z_vis 0.24203 z_pro 0.00091
+[2026-12-01 13:44:38] step 20/50 z_loss 0.20961 z_vis 0.21504 z_pro 0.00095
+[2026-12-01 13:44:41] step 30/50 z_loss 0.20342 z_vis 0.20870 z_pro 0.00091
+[2026-12-01 13:44:44] step 40/50 z_loss 0.20444 z_vis 0.20974 z_pro 0.00097
+[2026-12-01 13:44:47] step 50/50 z_loss 0.20151 z_vis 0.20674 z_pro 0.00091

@@ -1,0 +1,250 @@
+
+[colab] A new version of Colab CLI is available: 0.8.0 (current: 0.7.5)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+/tmp/ipykernel_1183/544673734.py:80: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  tarfile.open('/content/code023.tgz').extractall('/content')
+$ pip install -q uv && uv venv --python 3.9 /content/venv023
+warning: The `--system` flag has no effect, `uv venv` always ignores virtual environments when finding a Python interpreter; did you mean `--no-managed-python`?
+Downloading cpython-3.9.25-linux-x86_64-gnu (download) (27.0MiB)
+ Downloaded cpython-3.9.25-linux-x86_64-gnu (download)
+Using CPython 3.9.25
+Creating virtual environment at: venv023
+Activate with: source venv023/bin/activate
+$ uv pip install --python /content/venv023/bin/python --index-strategy unsafe-best-match -r /content/mylab/experiments/002_single_size_sweep/colab/requirements_colab.txt
+Using Python 3.9.25 environment at: venv023
+Resolved 55 packages in 3.07s
+   Building promise==2.3
+   Building antlr4-python3-runtime==4.9.3
+   Building pathtools==0.1.2
+Downloading scipy (36.8MiB)
+Downloading setuptools (1.0MiB)
+Downloading opencv-python (58.1MiB)
+Downloading cmake (29.8MiB)
+Downloading networkx (1.6MiB)
+Downloading numpy (17.4MiB)
+Downloading sympy (6.0MiB)
+Downloading decord (13.0MiB)
+Downloading pywavelets (4.3MiB)
+Downloading scikit-image (13.3MiB)
+Downloading pillow (4.3MiB)
+Downloading torchvision (5.8MiB)
+Downloading wandb (1.7MiB)
+Downloading triton (60.4MiB)
+Downloading torch (1.7GiB)
+      Built promise==2.3
+ Downloaded setuptools
+ Downloaded networkx
+      Built antlr4-python3-runtime==4.9.3
+ Downloaded wandb
+   Building setproctitle==1.3.8
+ Downloaded pywavelets
+ Downloaded pillow
+ Downloaded torchvision
+      Built pathtools==0.1.2
+ Downloaded sympy
+      Built setproctitle==1.3.8
+ Downloaded scikit-image
+ Downloaded decord
+ Downloaded numpy
+ Downloaded cmake
+ Downloaded scipy
+ Downloaded opencv-python
+ Downloaded triton
+ Downloaded torch
+Prepared 55 packages in 42.64s
+Installed 55 packages in 573ms
+ + accelerate==0.26.1
+ + antlr4-python3-runtime==4.9.3
+ + certifi==2026.11.20
+ + charset-normalizer==3.5.3
+ + click==8.1.8
+ + cloudpickle==3.1.3
+ + cmake==4.5.1
+ + decord==0.6.0
+ + docker-pycreds==0.4.0
+ + einops==0.4.1
+ + filelock==3.19.1
+ + fsspec==2025.10.0
+ + gitdb==4.0.12
+ + gitpython==3.2.1
+ + huggingface-hub==0.23.2
+ + hydra-core==1.2.0
+ + hydra-submitit-launcher==1.2.0
+ + idna==3.20
+ + imageio==2.37.2
+ + jinja2==3.1.6
+ + lit==23.1.6
+ + markupsafe==3.0.4
+ + mpmath==1.3.0
+ + networkx==3.2.1
+ + numpy==1.26.4
+ + omegaconf==2.3.0
+ + opencv-python==4.6.0.66
+ + packaging==26.3
+ + pathtools==0.1.2
+ + pillow==10.3.0
+ + promise==2.3
+ + protobuf==3.20.3
+ + psutil==5.9.8
+ + pywavelets==1.6.0
+ + pyyaml==6.0.3
+ + requests==2.32.5
+ + safetensors==0.7.0
+ + scikit-image==0.19.3
+ + scipy==1.13.1
+ + sentry-sdk==3.0.2
+ + setproctitle==1.3.8
+ + setuptools==80.10.2
+ + shortuuid==1.0.13
+ + six==1.17.0
+ + smmap==5.0.3
+ + submitit==1.5.1
+ + sympy==1.14.0
+ + tifffile==2024.8.30
+ + torch==2.0.1+cu117
+ + torchvision==0.15.2+cu117
+ + tqdm==4.70.1
+ + triton==2.0.0
+ + typing-extensions==4.16.0
+ + urllib3==2.6.3
+ + wandb==0.13.1
+>>> {'stage': 'venv', 'seconds': 51.9, 'utc': '2026-12-01 13:40:39'}
+$ git clone --no-checkout https://github.com/jongmin-s-multicore/thread0.git /content/dinowm/acwm_phys_src && git -C /content/dinowm/acwm_phys_src checkout --detach 5a640bed66002eca7bdb31d10b2bde59ad944551
+Cloning into '/content/dinowm/acwm_phys_src'...
+HEAD is now at 5a640be README: adding OoD episodes to training (rollout of the InD-only and InD+OoD models, with Real)
+/tmp/ipykernel_1183/544673734.py:100: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  tarfile.open('/content/smoke_inputs023.tar').extractall('/content')
+$ nvidia-smi --query-gpu=name,memory.total --format=csv; df -h /content | tail -1; nproc; free -g | head -2
+name, memory.total [MiB]
+Tesla T4, 15360 MiB
+overlay         236G  5.4G  231G   3% /
+2
+               total        used        free      shared  buff/cache   available
+Mem:              12           1           0           0          11          11
+$ /content/venv023/bin/python -c "import torch,hydra,decord,cv2,einops;print(torch.__version__,torch.cuda.is_available(),cv2.__version__)"
+2.0.1+cu117 True 4.6.0
+$ /content/venv023/bin/python -u run.py check 
+[2026-12-01 13:40:52] log file: /content/mylab/experiments/023_phys_query/logs/check_20261201-134052.log
+[2026-12-01 13:40:52] stage=check dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:40:52] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+[2026-12-01 13:40:52] OK   base num_hist 1, num_pred 1, frameskip 5, batch 24, predictor lr 5e-5 equal to the 002 config 
+[2026-12-01 13:40:52] OK   steps 5571 = 3 x 1857, batch 24, lrs predictor 5e-5, action/proprio encoders 5e-4, query 1e-4 (design doc 2.6) 
+[2026-12-01 13:40:52] OK   arms [N-ft, Q, Q-obj]; finetune seeds [0,1,2]; query init 23000 + seed 
+[2026-12-01 13:40:52] OK   900 training episodes = 3 levels x 300; split 0.9 / seed 42 as 002 
+[2026-12-01 13:40:52] OK   levels and strata match the 002 config 
+[2026-12-01 13:40:52] OK   query: K=4, d=384, 4 heads, grid 14, z 16, out 10 (= proprio_emb_dim) 
+[2026-12-01 13:40:52] OK   eval: horizon 12, visual 384 only, test 100 per level, 9 levels 
+[2026-12-01 13:40:52] OK   criteria: a -0.05, b 0.5 / 0.5, c -0.02, e1 -0.05, 3 seeds, bootstrap 2000 seed 20231201 
+[2026-12-01 13:40:52] OK   seeds explicit (global, cross-level swap 18001, bootstrap) 
+[2026-12-01 13:40:52] OK   pilot flag and approval flags are bool 
+[2026-12-01 13:40:52] code assumptions (read from /content/dinowm/acwm_phys_src): {"F14_get_frames_zero_proprio": true, "F15_z_loss_includes_proprio": true, "F15_z_visual_loss_split": true, "F15_rollout_replaces_only_actions": true, "slicer_start_range": true, "split_uses_randperm_generator": true}
+[2026-12-01 13:40:52] OK   002 mask config present (cloth_orange, cloth_pink)
+[2026-12-01 13:40:52] approved flags: {'gpu_smoke': True, 'gpu_main': True}  pilot: True
+>>> {'stage': 'check', 'args': [], 'rc': 0, 'seconds': 2.0, 'utc': '2026-12-01 13:40:52'}
+$ /content/venv023/bin/python -u run.py selftest 
+[2026-12-01 13:40:54] log file: /content/mylab/experiments/023_phys_query/logs/selftest_20261201-134054.log
+[2026-12-01 13:40:54] stage=selftest dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:40:54] ok   config consistency
+[2026-12-01 13:40:54] ok   (a) zero-init: Q and Q-obj at 0 steps give the base output (max abs diff < 1e-6, z_pred and E_k)
+[2026-12-01 13:40:55] ok   (a) step-0 gradient reaches the zero-init output layer only; optimizer groups lr 5e-5 / 5e-4 x2 / 1e-4, query wd 0.01
+[2026-12-01 13:40:55] ok   (b) cache-token path build_z == live encode (+ delta added to the proprio channels, repeat 1 and 2); set_slot touches only the proprio channels
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: Pro(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: Pro(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-12-01 13:40:55] FAIL (b) real branch VWorldModel: build_z == encode, fine-tune loss == forward z_loss / z_visual_loss: AttributeError("'Enc' object has no attribute 'patch_size'")
+Traceback (most recent call last):
+  File "/content/mylab/experiments/023_phys_query/src/exp023/selftest.py", line 24, in check
+    r = fn()
+  File "/content/mylab/experiments/023_phys_query/src/exp023/selftest.py", line 225, in t_b_branch
+    real = VWorldModel(image_size=32, num_hist=1, num_pred=1, encoder=m0.encoder, proprio_encoder=m0.proprio_encoder, action_encoder=m0.action_encoder, decoder=None, predictor=m0.predictor,
+  File "/content/dinowm/acwm_phys_src/models/visual_world_model.py", line 59, in __init__
+    self.encoder_image_size = num_side_patches * encoder.patch_size
+  File "/content/venv023/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1614, in __getattr__
+    raise AttributeError("'{}' object has no attribute '{}'".format(
+AttributeError: 'Enc' object has no attribute 'patch_size'
+[2026-12-01 13:40:55] ok   fine-tune N-ft loss == branch-formula z_loss / z_visual_loss (toy stand-in)
+[2026-12-01 13:40:55] ok   (c) mask restriction: Q-obj z_phys unchanged when masked-out patch tokens change; Q (no mask) responds
+[2026-12-01 13:40:55] ok   (c) coverage: 224->14x14 average pool, threshold >= 0.25 (inclusive), empty mask falls back to all patches and is counted
+[2026-12-01 13:40:55] ok   (d) rollout: z_phys computed once from real frame 0, slot re-set to the same embedding at all 12 steps (garbage predictor), N-ft slot = proprio_encoder(0)
+[2026-12-01 13:40:55] ok   E_k: perfect predictor gives 0, copy predictor gives 1 (018 e_curve), shape (E,12)
+[2026-12-01 13:40:55] ok   (e) swap maps: seed-18001 derangement == 018, same rank in the assigned level; within-level cyclic shift 1; fixed mean; reproducible
+[2026-12-01 13:40:56] ok   (f) verdict: a / b / c / e1 boundaries (<= inclusive, >= 0.5 gain, < 0.5 cross), per-seed 3/3, pooled CI, not_evaluable, interpretation None
+[2026-12-01 13:40:56] ok   bootstrap: seed 20231201 reproducible, level-stratified, same rows for every arm
+[2026-12-01 13:40:56] FAIL run.py refuses train / cache / evaluate (main and smoke) without approved flags: exit 4, message names the flag; committed config is not pre-approved: AssertionError()
+Traceback (most recent call last):
+  File "/content/mylab/experiments/023_phys_query/src/exp023/selftest.py", line 24, in check
+    r = fn()
+  File "/content/mylab/experiments/023_phys_query/src/exp023/selftest.py", line 445, in t_refusal
+    assert B.approval_problem(cfg, "train", False) is not None and B.approval_problem(cfg, "train", True) is not None
+AssertionError
+[2026-12-01 13:40:56] ok   slices: window (start, start+10) per the branch rule, epoch order covers each slice once, same for all arms of a seed, differs by seed/epoch
+[[42, 447, 58, 553, 750, 125, 424, 773, 474, 605, 278, 247, 494, 700, 311, 352, 479, 133, 237, 456, 569, 95, 391, 513, 515, 863, 283, 333, 507, 678, 132, 47, 739, 421, 869, 209, 335, 725, 778, 411, 846, 612, 811, 115, 415, 10, 109, 339, 657, 489, 670, 684, 694, 156, 88, 439, 379, 728, 398, 472, 86, 647, 362, 43, 826, 576, 483, 5, 319, 103, 847, 844, 71, 613, 480, 134, 463, 848, 104, 676, 554, 292, 620, 835, 850, 165, 293, 468, 659, 400, 11, 838, 829, 309, 181, 320, 757, 343, 851, 161, 770, 495, 423, 839, 689, 171, 531, 153, 745, 380, 635, 618, 403, 302, 128, 6, 508, 259, 155, 227, 359, 299, 675, 560, 368, 404, 93, 433, 68, 124, 467, 251, 428, 706, 53, 26, 312, 131, 150, 142, 779, 384, 575, 51, 90, 802, 552, 791, 788, 894, 322, 0, 216, 571, 432, 267, 834, 653, 12, 454, 726, 429, 409, 652, 229, 413, 733, 307, 630, 589, 139, 764, 326, 442, 31, 459, 338, 558, 730, 622, 488, 393, 407, 33, 872, 296, 110, 372, 570, 596, 812, 190, 192, 230, 666, 753, 301, 471, 856, 477, 226, 530, 378, 672, 735, 146, 49, 253, 373, 279, 149, 891, 154, 159, 214, 240, 599, 719, 327, 7, 478, 772, 218, 287, 96, 501, 884, 262, 476, 525, 255, 44, 101, 65, 61, 280, 241, 594, 129, 41, 236, 97, 289, 147, 173, 435, 310, 528, 200, 517, 23, 744, 55, 795, 668, 873, 370, 417, 197, 800, 780, 143, 100, 1, 274, 741, 897, 699, 62, 617, 527, 350, 451, 342, 314, 305, 388, 713, 782, 13, 263, 803, 69, 257, 493, 48, 330, 845, 836, 511, 550, 799, 820, 540, 277, 84, 837, 500, 538, 420, 556, 269, 356, 475, 857, 300, 122, 899, 245, 539, 304, 710, 395, 547, 542, 89, 52, 823, 634, 714, 775, 316, 751, 707, 841, 616, 626, 559, 523, 671, 696, 418, 567, 361, 855, 29, 189, 790, 663, 389, 414, 56, 754, 807, 682, 592, 212, 842, 107, 709, 849, 145, 520, 763, 232, 644, 661, 25, 264, 206, 387, 105, 276, 75, 119, 179, 437, 116, 586, 658, 685, 18, 256, 825, 784, 609, 126, 759, 22, 81, 130, 817, 266, 796, 752, 32, 510, 505, 396, 9, 882, 303, 615, 40, 650, 514, 308, 648, 577, 273, 819, 843, 598, 783, 731, 365, 98, 683, 491, 896, 233, 4, 673, 646, 436, 202, 30, 664, 67, 419, 821, 385, 469, 138, 317, 37, 632, 14, 804, 8, 566, 416, 336, 572, 655, 822, 787, 246, 261, 64, 205, 363, 716, 729, 243, 377, 244, 875, 220, 582, 833, 182, 3, 329, 77, 603, 597, 228, 144, 175, 485, 777, 765, 734, 583, 768, 375, 677, 600, 458, 740, 324, 610, 334, 702, 196, 868, 794, 498, 151, 434, 892, 141, 698, 504, 595, 774, 492, 568, 185, 889, 543, 660, 121, 608, 533, 430, 170, 708, 808, 390, 640, 534, 885, 38, 386, 639, 76, 771, 54, 374, 898, 50, 294, 859, 441, 619, 705, 186, 761, 460, 883, 809, 331, 224, 271, 628, 211, 593, 721, 786, 422, 580, 70, 117, 524, 16, 268, 656, 748, 351, 561, 91, 402, 864, 638, 499, 614, 701, 862, 738, 686, 688, 536, 17, 545, 651, 177, 357, 438, 879, 341, 358, 818, 895, 401, 270, 715, 870, 59, 367, 431, 756, 249, 99, 394, 720, 15, 123, 258, 443, 631, 444, 522, 113, 541, 893, 382, 591, 24, 886, 353, 448, 178, 755, 625, 184, 461, 867, 39, 345, 135, 621, 758, 874, 880, 198, 425, 588, 746, 546, 349, 557, 712, 332, 248, 348, 364, 35, 871, 282, 325, 814, 649, 481, 346, 252, 470, 466, 337, 180, 204, 457, 446, 797, 72, 724, 412, 623, 662, 555, 167, 450, 815, 235, 162, 544, 281, 767, 219, 760, 399, 762, 2, 584, 164, 562, 80, 831, 549, 723, 94, 526, 866, 376, 587, 158, 118, 57, 793, 152, 590, 801, 629, 695, 789, 643, 877, 703, 482, 207, 172, 810, 496, 191, 108, 355, 487, 210, 315, 136, 519, 137, 711, 225, 665, 298, 188, 92, 854, 503, 286, 604, 87, 27, 858, 691, 769, 328, 157, 679, 445, 624, 397, 607, 217, 28, 114, 865, 160, 535, 564, 223, 285, 602, 722, 736, 462, 73, 306, 455, 453, 221, 792, 183, 830, 239, 46, 168, 636, 242, 687, 747, 532, 347, 140, 667, 887, 383, 354, 529, 427, 781, 318, 340, 578, 853, 681, 832, 215, 452, 518, 704, 106, 606, 827, 692, 82, 497, 313, 213, 516, 254, 742, 669, 127, 426, 74, 861, 690, 392, 585, 371, 737, 717, 85, 627, 20, 187, 521, 79, 486, 840, 366, 732, 633, 888, 195, 102, 208, 166, 563, 502, 680, 718, 112, 693, 785, 360, 512], [766, 193, 798, 194, 291, 581, 816, 473, 408, 490, 410, 295, 642, 148, 464, 641, 290, 805, 201, 637, 878, 163, 176, 36, 776, 63, 440, 573, 203, 369, 344, 537, 60, 449, 601, 743, 83, 860, 574, 806, 250, 260, 284, 509, 174, 852, 222, 34, 275, 19, 321, 78, 465, 484, 45, 727, 381, 828, 231, 288, 813, 169, 881, 66, 323, 120, 111, 579, 506, 234, 406, 565, 890, 697, 405, 551, 654, 611, 824, 674, 199, 265, 297, 238, 21, 876, 272, 749, 548, 645]]
+[2026-12-01 13:40:56] ok   split_indices == branch split_traj_datasets (0.9 / seed 42; skipped when the branch import fails)
+[2026-12-01 13:40:56] ok   TrainCache reader: frames (s, s+5), frame-0 tokens, normalized grouped actions (30), DONE required; padding and unbiased action stats
+[2026-12-01 13:40:56] ok   fine-tune resume: 6 steps + resume to 8 == 8 straight steps (parameters equal), parameters changed by training
+[2026-12-01 13:40:56] ok   encoder stays frozen; predictor / action_encoder / proprio_encoder / query train
+[2026-12-01 13:40:56] ok   readout: leave-one-level-out ridge recovers a linear signal, not noise
+[2026-12-01 13:40:56] ok   summaries: E12_9 / E1_9 equal-weight over 9 levels, strata
+[2026-12-01 13:40:56] ok   attempts: a stage that failed 3 times is stopped (CLAUDE.md), success resets
+[2026-12-01 13:40:56] N-ft mode main: E12_9 0.62803 E1_9 0.62872
+[2026-12-01 13:40:56] Q mode main: E12_9 0.62852 E1_9 0.62983
+[2026-12-01 13:40:57] Q mode swap_cross_level: E12_9 0.62855 E1_9 0.62988
+[2026-12-01 13:40:57] Q mode swap_within_level: E12_9 0.62852 E1_9 0.62989
+[2026-12-01 13:40:57] Q mode fixed_train_mean: E12_9 0.62859 E1_9 0.62996
+[2026-12-01 13:40:57] Q-obj mode main: E12_9 0.62858 E1_9 0.62986
+[2026-12-01 13:40:57] Q-obj mode swap_cross_level: E12_9 0.62859 E1_9 0.62990
+[2026-12-01 13:40:57] Q-obj mode swap_within_level: E12_9 0.62855 E1_9 0.62996
+[2026-12-01 13:40:57] Q-obj mode fixed_train_mean: E12_9 0.62859 E1_9 0.62996
+[2026-12-01 13:40:57] ok   evaluate_arm (toy): modes per arm, per-episode E_k (E,12), z_phys saved, readouts, swap modes change E12
+[2026-12-01 13:40:57] train exp023smoke_N-ft_s0 budget {'n_train_slices': 180, 'steps_per_epoch': 8, 'steps': 6, 'epochs_equiv': 0.75, 'branch_n_train_slices': 180}
+[2026-12-01 13:40:59] FAIL stage glue (toy base model, fake caches): train -> evaluate -> aggregate for 3 arms, DONE skip, checkpoint files, results_smoke.json not_evaluable with 1 seed: RuntimeError('Input type (torch.cuda.FloatTensor) and weight type (torch.FloatTensor) should be the same')
+Traceback (most recent call last):
+  File "/content/mylab/experiments/023_phys_query/src/exp023/selftest.py", line 24, in check
+    r = fn()
+  File "/content/mylab/experiments/023_phys_query/src/exp023/selftest.py", line 692, in t_stage_integration
+    assert S.run_train(c2, cfg2, paths, a) == 0
+  File "/content/mylab/experiments/023_phys_query/src/exp023/stages.py", line 335, in run_train
+    recs, last = FT.run_finetune(model, query, get_batch, steps, t, rd / "ckpt_latest.pt", dev, use_mask=use_mask, log_path=rd / "train_log.jsonl",
+  File "/content/mylab/experiments/023_phys_query/src/exp023/finetune.py", line 111, in run_finetune
+    z_loss, z_vis, z_pro = forward_loss(model, query, batch, device, use_mask)
+  File "/content/mylab/experiments/023_phys_query/src/exp023/finetune.py", line 49, in forward_loss
+    z = EC.build_z(model, vis, acts, add)                                                    # (B,2,P,D)
+  File "/content/mylab/experiments/023_phys_query/src/exp023/evalcore.py", line 19, in build_z
+    pe = zero_proprio_emb(model, B, T, vis_tok.device)
+  File "/content/mylab/experiments/023_phys_query/src/exp023/evalcore.py", line 12, in zero_proprio_emb
+    return model.encode_proprio(torch.zeros(B, T, 1, device=device))                      # (B,T,pd)
+  File "/content/mylab/experiments/023_phys_query/src/exp023/selftest.py", line 95, in encode_proprio
+    return self.proprio_encoder(p)
+  File "/content/venv023/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1501, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/content/mylab/experiments/023_phys_query/src/exp023/selftest.py", line 62, in forward
+    return self.patch_embed(x.permute(0, 2, 1)).permute(0, 2, 1)
+  File "/content/venv023/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1501, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/content/venv023/lib/python3.9/site-packages/torch/nn/modules/conv.py", line 313, in forward
+    return self._conv_forward(input, self.weight, self.bias)
+  File "/content/venv023/lib/python3.9/site-packages/torch/nn/modules/conv.py", line 309, in _conv_forward
+    return F.conv1d(input, weight, bias, self.stride,
+RuntimeError: Input type (torch.cuda.FloatTensor) and weight type (torch.FloatTensor) should be the same
+[2026-12-01 13:40:59] selftest: passed=21 failed=3 skipped=0
+[2026-12-01 13:40:59]   FAILED (b) real branch VWorldModel: build_z == encode, fine-tune loss == forward z_loss / z_visual_loss: AttributeError("'Enc' object has no attribute 'patch_size'")
+[2026-12-01 13:40:59]   FAILED run.py refuses train / cache / evaluate (main and smoke) without approved flags: exit 4, message names the flag; committed config is not pre-approved: AssertionError()
+[2026-12-01 13:40:59]   FAILED stage glue (toy base model, fake caches): train -> evaluate -> aggregate for 3 arms, DONE skip, checkpoint files, results_smoke.json not_evaluable with 1 seed: RuntimeError('Input type (torch.cuda.FloatTensor) and weight type (torch.FloatTensor) should be the same')
+>>> {'stage': 'selftest', 'args': [], 'rc': 1, 'seconds': 7.3, 'utc': '2026-12-01 13:40:59'}
+SETUP FAILED: stage(s) failed in setup: ['selftest']
+An exception has occurred, use %tb to see the full traceback.
+[0;31mSystemExit[0m[0;31m:[0m 2
+
+/usr/local/lib/python3.13/dist-packages/IPython/core/interactiveshell.py:3561: UserWarning: To exit: use 'exit', 'quit', or Ctrl-D.
+  warn("To exit: use 'exit', 'quit', or Ctrl-D.", stacklevel=1)

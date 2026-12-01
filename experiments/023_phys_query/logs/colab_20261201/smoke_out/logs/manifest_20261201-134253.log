@@ -1,0 +1,9 @@
+[2026-12-01 13:42:53] log file: /content/mylab/experiments/023_phys_query/logs/manifest_20261201-134253.log
+[2026-12-01 13:42:53] stage=manifest dry_run=False python=/content/venv023/bin/python conda_env=None pilot=True approved={'gpu_smoke': True, 'gpu_main': True} results_dir=/content/mylab/experiments/023_phys_query/results
+[2026-12-01 13:42:53] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv023/bin/python). Continuing.
+/content/venv023/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-12-01 13:42:54] manifest main: 900 episodes {'a060': 300, 'ind': 300, 'a160': 300}
+[2026-12-01 13:42:54] manifest smoke: 48 episodes {'a060': 16, 'ind': 16, 'a160': 16}
+[2026-12-01 13:42:55] eval rows main: 900
+[2026-12-01 13:42:55] eval rows smoke: 27

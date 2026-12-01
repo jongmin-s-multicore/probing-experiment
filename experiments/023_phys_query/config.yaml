@@ -1,7 +1,7 @@
 name: "023_phys_query"
 hypothesis: "H023-a/b/c/e1 (notes/hypotheses.md '## 후보 S: frame-0 학습 질의 조건화'; design notes/specs/phys_query_design.md)"
 seed: 0                              # global seed (selftest toy data only); train / eval seeds are listed below
-pilot: true                          # true for the smoke; the experimenter sets it false only if every smoke-success condition holds (notes/hypotheses.md candidate S)
+pilot: false                         # true for the smoke; the experimenter sets it false only if every smoke-success condition holds (notes/hypotheses.md candidate S)
 # APPROVAL (user, 2026-12-01): "confirm and do the smoke test. once the moke test is done, do the main run automatically"
 # scope: Colab L4 smoke; main run only if the smoke-success rule in notes/hypotheses.md (candidate S) holds.
 approved:                            # run.py refuses cache / train / evaluate on real data unless the matching flag is true (CLAUDE.md: GPU needs human approval)
