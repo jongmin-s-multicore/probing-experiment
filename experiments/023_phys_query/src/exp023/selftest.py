@@ -186,10 +186,10 @@ def run(cfg, cfg2):
         assert float(q.out.weight.grad.abs().sum()) > 0 and float(q.out.bias.grad.abs().sum()) > 0, "output layer must receive gradient at step 0"
         assert float(q.queries.grad.abs().sum()) == 0.0, "upstream gets zero gradient while the output layer is zero (expected)"
         opt = FT.make_optimizer(m, q, t)
-        assert [g["lr"] for g in opt.param_groups] == [5e-5, 5e-5, 5e-5, 1e-4] and opt.param_groups[3]["weight_decay"] == 0.01
+        assert [g["lr"] for g in opt.param_groups] == [5e-5, 5e-4, 5e-4, 1e-4] and opt.param_groups[3]["weight_decay"] == 0.01
         opt.step()
         assert float(q.out.weight.abs().sum()) > 0
-    check("(a) step-0 gradient reaches the zero-init output layer only; optimizer groups lr 5e-5 x3 / 1e-4, query wd 0.01", t_a_grad)
+    check("(a) step-0 gradient reaches the zero-init output layer only; optimizer groups lr 5e-5 / 5e-4 x2 / 1e-4, query wd 0.01", t_a_grad)
 
     # ---------------------------------------------------------------- (b) cache path == live path
     def t_b_live():

@@ -24,8 +24,8 @@ train:
   steps_per_epoch_expected: 1857
   batch_size: 24
   lr_predictor: 5.0e-5               # AdamW (002 predictor_lr)
-  lr_action_encoder: 5.0e-5          # design doc: "predictor+action_encoder+proprio_encoder lr 5e-5" (002 used 5e-4 for action/proprio encoders, see CHANGES.md)
-  lr_proprio_encoder: 5.0e-5
+  lr_action_encoder: 5.0e-4          # main session decision 2026-12-01 (before 023 results): match 002 (branch default action_encoder_lr 5e-4, shared optimizer for action + proprio encoders)
+  lr_proprio_encoder: 5.0e-4
   lr_query: 1.0e-4                   # AdamW, weight decay 0.01 (also used by torch default for the other groups)
   wd_query: 0.01
   query_init_seed_base: 23000        # query module init seed = 23000 + finetune seed

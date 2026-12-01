@@ -3,7 +3,7 @@
 설계 문서 (`notes/specs/phys_query_design.md`) 의 값 (arm, 문턱, step 수, lr, seed, 부트스트랩) 은 그대로 썼다. 아래는 설계 문서가 고정하지 않아 구현자가 정한 것이다. **확인 필요** 항목은 GPU 실행 전에 사람이 승인하거나 바꾼다. 해석은 적지 않는다. 다른 실험과 `~/acwm_phys_src` 는 import 만 하고 수정하지 않았다.
 
 ## 확인 필요
-1. **action / proprio 인코더 lr**: 설계 문서 2.6 은 "predictor / action_encoder / proprio_encoder lr 5e-5 (002 와 같음)" 이다. 그러나 002 학습 명령은 `training.predictor_lr` 만 바꿨고 (018 `build_cmd` 와 같은 override 목록), 브랜치 `conf/train.yaml` 의 `action_encoder_lr` 는 5e-4 이며 이것이 action / proprio 인코더를 학습한다. 문서의 문자 그대로 세 개 모두 5e-5 로 구현했다 (`config train.lr_action_encoder`, `lr_proprio_encoder`). 002 와 같게 하려면 이 둘을 5e-4 로 바꾸면 된다.
+1. **action / proprio 인코더 lr (해결: 메인 세션 결정 2026-12-01, 023 결과 전)**: 002 와 같게 `train.lr_action_encoder`, `lr_proprio_encoder` 를 5.0e-4 로 둔다 (브랜치 기본 action_encoder_lr 5e-4). 설계 문서 2절 6항도 수정됨. 처음 구현은 문서 문자 그대로 5e-5 였다.
 2. **옵티마이저 상태**: base 체크포인트의 옵티마이저 상태는 읽지 않고 AdamW 를 새로 만든다. 002 는 predictor 와 (action + proprio 인코더) 에 옵티마이저 2개를 썼고, 여기서는 param group 4개를 가진 AdamW 하나 (동치, torch 기본 wd 0.01). fp32, autocast 없음, gradient clipping 없음 (브랜치 train.py 에 없음). accelerate 미사용.
 3. **slice 순서**: 브랜치 로더는 생성 시 한 번 `np.random.permutation` 한 순서를 모든 epoch 에서 재사용한다. 여기서는 epoch 마다 `RandomState(1000 x seed + epoch)` 로 새로 섞는다 (arm 과 무관하게 같음, seed 마다 다름). 마지막 batch 는 부분 batch (DataLoader drop_last False 와 같음). 학습 slice 수는 train 단계에서 브랜치 `count_train_slices` 와 같은지 assert 한다 (Colab 에서만 가능; 로컬 lab07 에는 einops 가 없다).
 4. **학습 분할 재현**: 0.9/0.1, seed 42 의 `torch.randperm` 분할을 `data.split_indices` 로 복제했다. 브랜치 `split_traj_datasets` 와의 일치는 selftest 항목이 확인하지만 로컬 lab07 에서는 브랜치 import (einops) 가 안 돼 **건너뜀 (SKIP)**. Colab selftest 에서 처음 실행된다.

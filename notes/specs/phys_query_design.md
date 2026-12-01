@@ -31,7 +31,7 @@
 3. **0 초기화**: z_phys → 10 차원 투영의 가중치와 편향을 0 으로 둔다. 학습 0 step 에서 Q, Q-obj 는 base 모델과 수치상 같다 (selftest 로 확인). 차이는 학습으로만 생긴다.
 4. **학습 맥락 프레임**: 학습 slice (프레임 t → t+1, frameskip 5) 마다 그 에피소드의 **프레임 0** 을 맥락으로 함께 준다. 시험의 "프레임 0 에서 한 번" 과 같은 입력 분포.
 5. **손실**: base 와 같은 z_loss (visual 384 + proprio 10 차원, MSE, teacher-forced 1-step, num_hist 1). 디코더는 쓰지 않고 학습하지 않는다 (디코더 손실은 predictor 로 역전파되지 않으므로 predictor 학습에 영향 없음; 007 리뷰 일치 사항).
-6. **학습량**: 3 epoch 분량 = 3 × 1,857 = 5,571 step, batch 24, predictor / action_encoder / proprio_encoder lr 5e-5 (002 와 같음), 질의 모듈 lr 1e-4 (AdamW, wd 0.01; 임의 선택), base 와 같은 0.9/0.1 에피소드 분할 (seed 42) 의 학습 부분만 사용. 미세조정 seed = base 학습 seed (0/1/2), 질의 모듈 초기화 seed = 23000 + seed.
+6. **학습량**: 3 epoch 분량 = 3 × 1,857 = 5,571 step, batch 24, predictor lr 5e-5, action_encoder / proprio_encoder lr 5e-4 (둘 다 002 와 같음; 2026-12-01 정정: 처음에 셋 다 5e-5 로 잘못 적었음, 002 는 predictor_lr 만 바꾸고 action/proprio 는 branch 기본값 5e-4. 023 결과 전 정정), 질의 모듈 lr 1e-4 (AdamW, wd 0.01; 임의 선택), base 와 같은 0.9/0.1 에피소드 분할 (seed 42) 의 학습 부분만 사용. 미세조정 seed = base 학습 seed (0/1/2), 질의 모듈 초기화 seed = 23000 + seed.
 7. **토큰 캐시**: 학습 900 에피소드의 모든 원시 프레임을 동결 DINOv2 로 한 번 인코딩해 fp16 으로 저장 (추정 약 7 GB). 학습은 캐시에서 predictor 만 돌린다. 점검: 캐시 토큰 대 `model.encode_obs` 의 상대 차 < 1e-3 (fp16 반올림 허용, 결과 전 고정).
 
 ## 3. 평가

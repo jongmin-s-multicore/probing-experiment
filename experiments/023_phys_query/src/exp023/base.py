@@ -100,8 +100,8 @@ def consistency_checks(cfg, cfg2):
     add("base num_hist 1, num_pred 1, frameskip 5, batch 24, predictor lr 5e-5 equal to the 002 config",
         b["num_hist"] == 1 == cfg2["train"]["num_hist"] and b["num_pred"] == cfg2["train_impl"]["num_pred"] == 1 and b["frameskip"] == cfg2["data_impl"]["frameskip"] == 5
         and t["batch_size"] == cfg2["train"]["batch_size"] == 24 and t["lr_predictor"] == cfg2["train_impl"]["predictor_lr"] == 5e-5)
-    add("steps 5571 = 3 x 1857, batch 24, lrs 5e-5 / query 1e-4 (design doc 2.6)", t["steps"] == 3 * t["steps_per_epoch_expected"] == 5571 and t["steps_per_epoch_expected"] == 1857
-        and t["lr_action_encoder"] == t["lr_proprio_encoder"] == 5e-5 and t["lr_query"] == 1e-4 and t["wd_query"] == 0.01)
+    add("steps 5571 = 3 x 1857, batch 24, lrs predictor 5e-5, action/proprio encoders 5e-4, query 1e-4 (design doc 2.6)", t["steps"] == 3 * t["steps_per_epoch_expected"] == 5571 and t["steps_per_epoch_expected"] == 1857
+        and t["lr_action_encoder"] == t["lr_proprio_encoder"] == 5e-4 and t["lr_query"] == 1e-4 and t["wd_query"] == 0.01)
     add("arms [N-ft, Q, Q-obj]; finetune seeds [0,1,2]; query init 23000 + seed", list(cfg["arms"]) == ARMS and list(cfg["finetune_seeds"]) == [0, 1, 2] and t["query_init_seed_base"] == 23000)
     add("900 training episodes = 3 levels x 300; split 0.9 / seed 42 as 002", cfg["data"]["train_levels"] == cfg2["data"]["train_levels_b"] and cfg["data"]["episodes_per_level_train"] == 300
         and b["split_ratio"] == 0.9 and b["val_split_seed"] == cfg2["data_impl"]["val_split_seed"] == 42)
