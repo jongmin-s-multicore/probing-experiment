@@ -43,6 +43,7 @@ def make_toy(seed=0, pd=10, ad=10, repeat=1, A=30, P=P_TOY):
     class Enc(nn.Module):
         name = "dino_toy"
         emb_dim = 384
+        patch_size = 16          # VWorldModel: encoder_image_size = (image_size // 16) * patch_size = image_size (identity resize at 32)
 
         def __init__(self):
             super().__init__()
@@ -442,24 +443,29 @@ def run(cfg, cfg2):
 
     # ---------------------------------------------------------------- refusal without approval
     def t_refusal():
-        assert B.approval_problem(cfg, "train", False) is not None and B.approval_problem(cfg, "train", True) is not None
-        assert B.approval_problem(cfg, "manifest", False) is None and B.approval_problem(cfg, "aggregate", False) is None
-        c2 = copy.deepcopy(cfg)
+        cfg_u = copy.deepcopy(cfg)                      # the committed config may be approved (GPU runs); the refusal logic is tested on an unapproved copy
+        cfg_u["approved"]["gpu_smoke"] = False
+        cfg_u["approved"]["gpu_main"] = False
+        assert B.approval_problem(cfg_u, "train", False) is not None and B.approval_problem(cfg_u, "train", True) is not None
+        assert B.approval_problem(cfg_u, "manifest", False) is None and B.approval_problem(cfg_u, "aggregate", False) is None
+        c2 = copy.deepcopy(cfg_u)
         c2["approved"]["gpu_smoke"] = True
         assert B.approval_problem(c2, "evaluate", True) is None and B.approval_problem(c2, "evaluate", False) is not None
         c2["approved"]["gpu_main"] = True
         assert B.approval_problem(c2, "cache", False) is None
-        c3 = copy.deepcopy(cfg)
+        c3 = copy.deepcopy(cfg_u)
         c3["approved"]["gpu_main"] = "yes"
         assert B.approval_problem(c3, "train", False) is not None, "only literal true counts"
-        assert cfg["approved"]["gpu_smoke"] is False and cfg["approved"]["gpu_main"] is False, "committed config must not be pre-approved"
+        import yaml
+        cfg_file = Path(tempfile.mkdtemp()) / "config_unapproved.yaml"
+        cfg_file.write_text(yaml.safe_dump(cfg_u))
         run_py = B.EXP_DIR / "run.py"
         for args, flag in ((["train", "--arm", "Q", "--seed", "0"], "gpu_main"), (["train", "--arm", "Q", "--seed", "0", "--smoke"], "gpu_smoke"), (["cache", "--kind", "train", "--dry-run"], "gpu_main"), (["cache", "--kind", "eval"], "gpu_main"),
                            (["evaluate", "--arm", "N-ft", "--seed", "1", "--smoke"], "gpu_smoke")):
-            r = subprocess.run([sys.executable, str(run_py)] + args, capture_output=True, text=True, timeout=300)
+            r = subprocess.run([sys.executable, str(run_py), "--config", str(cfg_file)] + args, capture_output=True, text=True, timeout=300)
             assert r.returncode == B.EXIT_PREFLIGHT, (args, r.returncode, r.stderr[-300:])
             assert "approved.%s" % flag in r.stderr and "refused" in r.stderr, (args, r.stderr[-300:])
-    check("run.py refuses train / cache / evaluate (main and smoke) without approved flags: exit 4, message names the flag; committed config is not pre-approved", t_refusal)
+    check("run.py refuses train / cache / evaluate (main and smoke) without approved flags (tested on an unapproved copy of the config): exit 4, message names the flag", t_refusal)
 
     # ---------------------------------------------------------------- data logic
     def t_slices():
@@ -647,6 +653,7 @@ def run(cfg, cfg2):
     def t_stage_integration():
         """run_train -> run_evaluate -> run_aggregate on a toy base model and fake caches (monkeypatched model loader); exercises the stage glue without GPU / hydra."""
         import argparse
+        import torch
         import exp002.data as D2
         import exp018.stages as S18
         from exp002 import model_io as M
@@ -680,6 +687,8 @@ def run(cfg, cfg2):
         B.write_json(rows, paths["exp"] / "manifests" / "eval_rows_smoke.json")
         B.write_json({"episodes": []}, paths["exp"] / "manifests" / "train_smoke.json")
         orig = (S._load_base, D2.count_train_slices, S18.action_stats_from_manifest)
+        orig_cuda = torch.cuda.is_available
+        torch.cuda.is_available = lambda: False          # toy base model lives on the CPU; on a GPU machine the stages would otherwise pick cuda
         S._load_base = lambda cfg_, paths_, seed, dev: (copy.deepcopy(toy), None, 7, tmp / "base")
         D2.count_train_slices = lambda *a, **k: (len(D.TrainCache(cd)), 0)
         S18.action_stats_from_manifest = lambda *a, **k: (torch.zeros(6), torch.ones(6), 3)
@@ -703,6 +712,7 @@ def run(cfg, cfg2):
             assert out["verdict"]["status"] == "not_evaluable" and out["interpretation"] is None and len(out["missing_runs"]) == 6
         finally:
             S._load_base, D2.count_train_slices, S18.action_stats_from_manifest = orig
+            torch.cuda.is_available = orig_cuda
     check("stage glue (toy base model, fake caches): train -> evaluate -> aggregate for 3 arms, DONE skip, checkpoint files, results_smoke.json not_evaluable with 1 seed", t_stage_integration)
 
     log("selftest: passed=%d failed=%d skipped=%d" % (len(PASS), len(FAIL), len(SKIP)))
