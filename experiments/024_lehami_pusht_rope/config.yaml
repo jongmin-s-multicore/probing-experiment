@@ -36,14 +36,14 @@ train:
   lr: 3.0e-4
   weight_decay: 0.01
   amp: true
-  num_workers: 64          # was 16; raised 2026-12-04 during the main run (user confirmed): GPU idle ~80% waiting on mp4 decoding; workers only decode/resize, shuffling is in the main process
+  num_workers: 12          # 16 -> 64 -> 12 (2026-12-04/05, speed only; workers decode/resize, shuffling is in the main process). RunPod L40S pod: cgroup cpu.max 13.6 cores, memory.max 125 GB; 64 workers hit the memory limit (worker SIGKILL), 16 already used the whole CPU quota
   max_train_batches: 2000  # per epoch; null = the whole training set
   max_val_batches: 100
 
 evaluate:
   horizons: [1, 2, 4]
   batch_size: 32
-  num_workers: 64          # was 16; same change as train.num_workers
+  num_workers: 12          # same as train.num_workers
   max_batches: 50
 
 datasets:
