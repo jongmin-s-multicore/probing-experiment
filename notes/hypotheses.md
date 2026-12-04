@@ -660,3 +660,13 @@
 - 이 실험 전에 본 결과: 합성 데이터 CPU 기능 확인, 그리고 PushT / Rope 픽스처 스모크 (PushT 는 시뮬레이터로 만든 8 + 8 에피소드, Rope 는 형식만 맞춘 가짜 프레임). 실제 PushT / Rope 데이터로 LeHami 를 돌린 결과는 없다. thread0/README.md 의 DINO-WM 벤치마크 표는 봤다. 문턱 0.10 은 그 표에서 유도하지 않은, 근거가 약한 제안값이다.
 - 해석 제한: (1) seed 3개 (df 2) 이고 Rope 는 10쌍이라 seed 간 유의성을 주장하지 않는다. (2) DINO-WM 과의 우열은 판정하지 않는다. LeHami 는 proprio 를 쓰지 않고 학습량과 튜닝이 다르며 DINO-WM 체크포인트는 하나다. (3) 기준을 충족해도 Z_K 가 운동량을 담는다거나 leapfrog 구조가 원인이라는 주장은 할 수 없다. 구조를 뺀 대조 모델이 없다. (4) MPC 는 반복마다 성공을 검사하므로 PushT 의 start 는 검사 횟수가 다르다. untrained 대조가 이를 맞춘다. (5) planner 는 시작 이미지를 한 장만 주므로 Z_K 는 움직임 정보 없이 시작한다 (학습 rollout 의 절반을 같은 조건으로 시작).
 - 사람 확인 대기: (a) 학습 설정 (epoch, step 수) 과 GPU 본 실행 승인. 서버 스모크의 stage_seconds 로 비용을 보고한 뒤 `approved: true`, (b) Rope DINO-WM 체크포인트가 서버의 `$DINO_TRAIN/outputs/train_rope` 에 있는지.
+
+## 후보 U: LeHami planning 비용의 Z_K 가중치 (alpha) 탐색 (lehami_alpha_sweep, 실험 025) (사용자 설계 선택 2026-12-04; 025 결과 없음, 024 결과 없음)
+- 작성: 메인 세션 (Claude), 2026-12-04. 사용자 선택 (질문 폼, 2026-12-04): 024 를 바꾸지 않는 새 실험 025, 024 의 학습 체크포인트 재사용 (재학습 없음), 024 와 같은 RunPod L40S 에서 024 다음에 실행, alpha 격자는 측정한 분산비 r 의 배수, PushT 만, 성공 문턱 0.05.
+- 배경: 사용자 지적. Z_V 와 Z_K 의 크기 (분산) 가 다르면 alpha (λ_K) 의 체감 민감도가 달라진다. 추출 시점의 두 토큰은 비-affine LayerNorm 으로 토큰별 크기가 같지만 (`lehami/models/lehami_world_model.py:50`), rollout 의 예측 토큰은 다시 정규화되지 않고, MSE 비용의 민감도를 정하는 것은 상태 간 차이의 분산이다. 024 는 alpha 0 (Z_V 만) 으로 고정했다.
+- 질문: planning 비용에 Z_K 항을 더하면 (alpha > 0) PushT 성공률이 alpha 0 보다 높아지는가. 시작/목표 이미지가 한 장이라 둘의 Z_K 는 움직임 정보가 없으므로, alpha > 0 은 "목표에서 멈춰라" 항처럼 작동할 것으로 추정한다.
+- 분산비: 학습 seed 마다 024 체크포인트로 PushT 검증 분할에서 r = Var(Z_V 의 상태 간 차이) / Var(Z_K 의 상태 간 차이) 를 측정한다 (정의와 표본은 실험 README 에서 결과 전에 고정).
+- 탐색: alpha ∈ {0, 0.1r, 0.3r, r, 3r, 10r} (seed 마다 그 seed 의 r). 탐색 쌍 = planning seed 100 으로 뽑은 PushT 20쌍 (024 의 seed 99 쌍과 겹치지 않게). 탐색 쌍 성공률이 가장 높은 alpha > 0 을 seed 마다 고른다 (동률이면 작은 alpha).
+- H025-P: 학습 seed 0/1/2 각각에서, 고른 alpha 의 024 평가 쌍 (seed 99, 50쌍) 성공률 − 같은 쌍의 alpha 0 성공률 (024 의 plan 결과) ≥ 0.05. 3/3 이면 criterion_met, 하나라도 미달이면 criterion_not_met, 024 의 PushT plan 이 없거나 실패했으면 not_evaluable.
+- 해석 제한: (1) 탐색적 문턱 (50쌍의 이항 표준오차 약 0.02–0.07), 유의성 검정 아님. (2) 024 의 LeHami PushT 결과에 의존한다. (3) 효과가 있어도 Z_K 가 운동량을 담는다는 증거는 아니다 (멈춤 항 해석은 추정).
+- 사람 확인 대기: 위 가설과 기준의 확정, 그리고 024 다음에 같은 pod 에서 실행하는 GPU 비용 (024 와 합쳐 $30 상한 안).
