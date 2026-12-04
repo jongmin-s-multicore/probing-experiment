@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 624" width="1180" height="624" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#111111">
+  <title>Symplectic cross-attention world model: overview and one leapfrog step</title>
+  <desc>Panel (a): frames pass through a frozen encoder and a token extractor that produces momentum tokens Z_K from frame differences and position tokens Z_V from the current frame; a leapfrog cross-attention predictor rolls them out under actions and is trained with four losses. Panel (b): one leapfrog step, a half-step kick of Z_K, a full-step drift of Z_V and a second half-step kick of Z_K with shared force-block weights.</desc>
+  <defs>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#555555"/></marker>
+    <marker id="aK" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#D55E00"/></marker>
+    <marker id="aV" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0072B2"/></marker>
+    <marker id="aU" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#009E73"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1180" height="624" fill="#FFFFFF"/>
+
+  <!-- ===================== (a) Overview ===================== -->
+  <text x="20" y="30" font-size="15" font-weight="bold">(a) Overview</text>
+
+  <rect x="28" y="112" width="42" height="42" fill="#E9E9E9" stroke="#555555"/>
+  <rect x="38" y="124" width="42" height="42" fill="#F6F6F6" stroke="#555555"/>
+  <text x="54" y="186" font-size="11" text-anchor="middle">frames</text>
+  <path d="M86 140H106" stroke="#555555" stroke-width="1.5" fill="none" marker-end="url(#aG)"/>
+
+  <rect x="108" y="112" width="112" height="56" rx="6" fill="#F3F3F3" stroke="#555555"/>
+  <text x="164" y="137" text-anchor="middle">Frozen encoder</text>
+  <text x="164" y="154" font-size="11" text-anchor="middle">(e.g. DINOv2)</text>
+  <text x="164" y="186" font-size="11" text-anchor="middle">patch features</text>
+
+  <path d="M220 140H250V100H282" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M250 140V180H282" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+  <path d="M220 140H250" stroke="#555555" stroke-width="1.5" fill="none"/>
+
+  <rect x="272" y="62" width="272" height="150" rx="8" fill="none" stroke="#888888" stroke-dasharray="5 4"/>
+  <text x="408" y="55" font-size="11" font-weight="bold" text-anchor="middle">TokenExtractor</text>
+
+  <rect x="284" y="80" width="112" height="40" rx="6" fill="#FBE3D4" stroke="#D55E00"/>
+  <text x="340" y="104" text-anchor="middle">frame difference</text>
+  <rect x="284" y="160" width="112" height="40" rx="6" fill="#D6E8F5" stroke="#0072B2"/>
+  <text x="340" y="184" text-anchor="middle">current frame</text>
+  <path d="M396 100H418" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M396 180H418" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+  <rect x="420" y="80" width="112" height="40" rx="6" fill="#FBE3D4" stroke="#D55E00"/>
+  <text x="476" y="104" text-anchor="middle">query pooling</text>
+  <rect x="420" y="160" width="112" height="40" rx="6" fill="#D6E8F5" stroke="#0072B2"/>
+  <text x="476" y="184" text-anchor="middle">query pooling</text>
+  <path d="M532 100H560" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M532 180H560" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+
+  <rect x="562" y="80" width="90" height="40" rx="6" fill="#FFFFFF" stroke="#D55E00" stroke-width="2"/>
+  <text x="607" y="97" text-anchor="middle" font-weight="bold"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="9">K</tspan></text>
+  <text x="607" y="113" font-size="10" text-anchor="middle">momentum tokens</text>
+  <rect x="562" y="160" width="90" height="40" rx="6" fill="#FFFFFF" stroke="#0072B2" stroke-width="2"/>
+  <text x="607" y="177" text-anchor="middle" font-weight="bold"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="9">V</tspan></text>
+  <text x="607" y="193" font-size="10" text-anchor="middle">position tokens</text>
+  <path d="M652 100H676" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M652 180H676" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+
+  <text x="753" y="52" text-anchor="middle" fill="#00735A">action <tspan font-style="italic">a</tspan><tspan dy="3" font-size="9">t</tspan><tspan dy="-3"> → MLP → </tspan><tspan font-style="italic">U</tspan></text>
+  <path d="M753 58V70" stroke="#009E73" stroke-width="1.5" fill="none" marker-end="url(#aU)"/>
+  <rect x="678" y="72" width="150" height="136" rx="8" fill="#F3F3F3" stroke="#555555" stroke-width="1.5"/>
+  <text x="753" y="122" text-anchor="middle" font-weight="bold">Leapfrog</text>
+  <text x="753" y="139" text-anchor="middle" font-weight="bold">cross-attention step</text>
+  <text x="753" y="160" text-anchor="middle">× <tspan font-style="italic">H</tspan> (rollout)</text>
+  <text x="753" y="180" font-size="11" text-anchor="middle" fill="#555555">see panel (b)</text>
+  <path d="M828 100H858" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M828 180H858" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+
+  <rect x="860" y="80" width="90" height="40" rx="6" fill="#FFFFFF" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 3"/>
+  <text x="905" y="97" text-anchor="middle" font-weight="bold"><tspan font-style="italic">Ẑ</tspan><tspan dy="3" font-size="9">K</tspan></text>
+  <text x="905" y="113" font-size="10" text-anchor="middle">t+1 … t+H</text>
+  <rect x="860" y="160" width="90" height="40" rx="6" fill="#FFFFFF" stroke="#0072B2" stroke-width="2" stroke-dasharray="6 3"/>
+  <text x="905" y="177" text-anchor="middle" font-weight="bold"><tspan font-style="italic">Ẑ</tspan><tspan dy="3" font-size="9">V</tspan></text>
+  <text x="905" y="193" font-size="10" text-anchor="middle">t+1 … t+H</text>
+  <path d="M950 100H972" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M950 180H972" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+
+  <rect x="974" y="72" width="190" height="136" rx="8" fill="#FFFFFF" stroke="#555555" stroke-width="1.5"/>
+  <text x="1069" y="92" text-anchor="middle" font-weight="bold">Training loss</text>
+  <text x="986" y="113" font-size="11"><tspan font-style="italic">L</tspan><tspan dy="3" font-size="8">pred</tspan><tspan dy="-3">  multi-step MSE</tspan></text>
+  <text x="986" y="131" font-size="11"><tspan font-style="italic">L</tspan><tspan dy="3" font-size="8">nce</tspan><tspan dy="-3">  batch InfoNCE</tspan></text>
+  <text x="986" y="149" font-size="11"><tspan font-style="italic">L</tspan><tspan dy="3" font-size="8">cross</tspan><tspan dy="-3">  K ↔ ΔV consistency</tspan></text>
+  <text x="986" y="167" font-size="11"><tspan font-style="italic">L</tspan><tspan dy="3" font-size="8">orth</tspan><tspan dy="-3">  K / V decorrelation</tspan></text>
+  <path d="M986 177H1152" stroke="#BBBBBB" stroke-width="1" fill="none"/>
+  <text x="1069" y="193" font-size="10" text-anchor="middle" fill="#555555">targets: tokens of future frames</text>
+
+  <path d="M20 236H1160" stroke="#CCCCCC" stroke-width="1" fill="none"/>
+
+  <!-- ===================== (b) One leapfrog step ===================== -->
+  <text x="20" y="268" font-size="15" font-weight="bold">(b) One leapfrog step</text>
+  <text x="196" y="268" font-size="11" fill="#555555">δ = Δt / number of sub-steps; blocks output updates only (no internal skip connection)</text>
+
+  <!-- rails -->
+  <path d="M120 330H389" stroke="#D55E00" stroke-width="2.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M411 330H878" stroke="#D55E00" stroke-width="2.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M964 330H989" stroke="#D55E00" stroke-width="2.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M1011 330H1070" stroke="#D55E00" stroke-width="2.5" fill="none" marker-end="url(#aK)"/>
+  <path d="M120 530H689" stroke="#0072B2" stroke-width="2.5" fill="none" marker-end="url(#aV)"/>
+  <path d="M711 530H1070" stroke="#0072B2" stroke-width="2.5" fill="none" marker-end="url(#aV)"/>
+
+  <!-- input / output states -->
+  <rect x="30" y="312" width="90" height="36" rx="6" fill="#FFFFFF" stroke="#D55E00" stroke-width="2"/>
+  <text x="75" y="334" text-anchor="middle" font-weight="bold"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="9">K</tspan></text>
+  <rect x="30" y="512" width="90" height="36" rx="6" fill="#FFFFFF" stroke="#0072B2" stroke-width="2"/>
+  <text x="75" y="534" text-anchor="middle" font-weight="bold"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="9">V</tspan></text>
+  <rect x="1072" y="312" width="90" height="36" rx="6" fill="#FFFFFF" stroke="#D55E00" stroke-width="2"/>
+  <text x="1117" y="334" text-anchor="middle" font-weight="bold"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="9">K</tspan><tspan dy="-9" font-size="9">next</tspan></text>
+  <rect x="1072" y="512" width="90" height="36" rx="6" fill="#FFFFFF" stroke="#0072B2" stroke-width="2"/>
+  <text x="1117" y="534" text-anchor="middle" font-weight="bold"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="9">V</tspan><tspan dy="-9" font-size="9">next</tspan></text>
+
+  <!-- intermediate state labels -->
+  <text x="485" y="320" text-anchor="middle" fill="#A84A00"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="9">K</tspan><tspan dy="-9" font-size="9">mid</tspan></text>
+  <text x="785" y="520" text-anchor="middle" fill="#005A8C"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="9">V</tspan><tspan dy="-9" font-size="9">next</tspan></text>
+
+  <!-- step 1: half-step kick -->
+  <rect x="200" y="402" width="140" height="56" rx="6" fill="#FBE3D4" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="270" y="426" text-anchor="middle" font-weight="bold">Force block <tspan font-style="italic">F</tspan></text>
+  <text x="270" y="444" font-size="11" text-anchor="middle">cross-attention + MLP</text>
+  <circle cx="225" cy="330" r="3.5" fill="#D55E00"/>
+  <path d="M225 330V400" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <text x="219" y="372" font-size="11" text-anchor="end" fill="#555555">query</text>
+  <circle cx="270" cy="530" r="3.5" fill="#0072B2"/>
+  <path d="M270 530V460" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+  <text x="277" y="500" font-size="11" fill="#555555">context</text>
+  <rect x="130" y="416" width="44" height="28" rx="14" fill="#D5F0E6" stroke="#009E73" stroke-width="1.5"/>
+  <text x="152" y="435" text-anchor="middle" font-style="italic" font-weight="bold">U</text>
+  <path d="M174 430H198" stroke="#009E73" stroke-width="1.5" fill="none" marker-end="url(#aU)"/>
+  <path d="M340 430H400V343" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <text x="407" y="392" fill="#A84A00">− ½ δ</text>
+  <circle cx="400" cy="330" r="11" fill="#FFFFFF" stroke="#D55E00" stroke-width="2"/>
+  <path d="M394 330H406M400 324V336" stroke="#D55E00" stroke-width="2" fill="none"/>
+
+  <!-- step 2: full-step drift -->
+  <rect x="500" y="402" width="140" height="56" rx="6" fill="#D6E8F5" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="570" y="426" text-anchor="middle" font-weight="bold">Velocity block <tspan font-style="italic">v</tspan></text>
+  <text x="570" y="444" font-size="11" text-anchor="middle">cross-attention + MLP</text>
+  <circle cx="525" cy="530" r="3.5" fill="#0072B2"/>
+  <path d="M525 530V460" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+  <text x="519" y="500" font-size="11" text-anchor="end" fill="#555555">query</text>
+  <circle cx="570" cy="330" r="3.5" fill="#D55E00"/>
+  <path d="M570 330V400" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <text x="577" y="372" font-size="11" fill="#555555">context</text>
+  <path d="M640 430H700V517" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+  <text x="707" y="480" fill="#005A8C">+ δ</text>
+  <circle cx="700" cy="530" r="11" fill="#FFFFFF" stroke="#0072B2" stroke-width="2"/>
+  <path d="M694 530H706M700 524V536" stroke="#0072B2" stroke-width="2" fill="none"/>
+
+  <!-- step 3: half-step kick, shared weights -->
+  <rect x="800" y="402" width="140" height="56" rx="6" fill="#FBE3D4" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="870" y="426" text-anchor="middle" font-weight="bold">Force block <tspan font-style="italic">F</tspan></text>
+  <text x="870" y="444" font-size="11" text-anchor="middle" >same weights as step ①</text>
+  <circle cx="825" cy="330" r="3.5" fill="#D55E00"/>
+  <path d="M825 330V400" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <text x="819" y="372" font-size="11" text-anchor="end" fill="#555555">query</text>
+  <circle cx="870" cy="530" r="3.5" fill="#0072B2"/>
+  <path d="M870 530V460" stroke="#0072B2" stroke-width="1.5" fill="none" marker-end="url(#aV)"/>
+  <text x="877" y="500" font-size="11" fill="#555555">context</text>
+  <rect x="730" y="416" width="44" height="28" rx="14" fill="#D5F0E6" stroke="#009E73" stroke-width="1.5"/>
+  <text x="752" y="435" text-anchor="middle" font-style="italic" font-weight="bold">U</text>
+  <path d="M774 430H798" stroke="#009E73" stroke-width="1.5" fill="none" marker-end="url(#aU)"/>
+  <rect x="880" y="316" width="84" height="28" rx="4" fill="#FFFFFF" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="922" y="335" text-anchor="middle">× (1 − γ)</text>
+  <text x="922" y="308" font-size="10" text-anchor="middle" fill="#555555">optional damping</text>
+  <path d="M940 430H1000V343" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#aK)"/>
+  <text x="1007" y="392" fill="#A84A00">− ½ δ</text>
+  <circle cx="1000" cy="330" r="11" fill="#FFFFFF" stroke="#D55E00" stroke-width="2"/>
+  <path d="M994 330H1006M1000 324V336" stroke="#D55E00" stroke-width="2" fill="none"/>
+
+  <!-- captions -->
+  <text x="270" y="584" text-anchor="middle" font-weight="bold">① half-step kick</text>
+  <text x="270" y="604" font-size="11" text-anchor="middle"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">K</tspan><tspan dy="-8" font-size="8">mid</tspan><tspan dy="5"> = </tspan><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">K</tspan><tspan dy="-3"> − ½δ · </tspan><tspan font-style="italic">F</tspan>(<tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">K</tspan><tspan dy="-3"> ; [</tspan><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">V</tspan><tspan dy="-3">, </tspan><tspan font-style="italic">U</tspan>])</text>
+  <text x="570" y="584" text-anchor="middle" font-weight="bold">② full-step drift</text>
+  <text x="570" y="604" font-size="11" text-anchor="middle"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">V</tspan><tspan dy="-8" font-size="8">next</tspan><tspan dy="5"> = </tspan><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">V</tspan><tspan dy="-3"> + δ · </tspan><tspan font-style="italic">v</tspan>(<tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">V</tspan><tspan dy="-3"> ; </tspan><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">K</tspan><tspan dy="-8" font-size="8">mid</tspan><tspan dy="5">)</tspan></text>
+  <text x="870" y="584" text-anchor="middle" font-weight="bold">③ half-step kick</text>
+  <text x="870" y="604" font-size="11" text-anchor="middle"><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">K</tspan><tspan dy="-8" font-size="8">next</tspan><tspan dy="5"> = (1−γ) </tspan><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">K</tspan><tspan dy="-8" font-size="8">mid</tspan><tspan dy="5"> − ½δ · </tspan><tspan font-style="italic">F</tspan>(<tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">K</tspan><tspan dy="-8" font-size="8">mid</tspan><tspan dy="5"> ; [</tspan><tspan font-style="italic">Z</tspan><tspan dy="3" font-size="8">V</tspan><tspan dy="-8" font-size="8">next</tspan><tspan dy="5">, </tspan><tspan font-style="italic">U</tspan>])</text>
+</svg>
