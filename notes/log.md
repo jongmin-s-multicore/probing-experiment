@@ -532,3 +532,14 @@
 - 준비 (로컬): 002 (b) 체크포인트 s0/s1/s2 (hydra.yaml, train_manifest.json, model_latest.pth) 를 `rclone copyto gdrive:` 로 ~/mylab_cache/exp023/ckpt/ 에 받음. 코드 번들 code023.tgz sha256 469ac9cd4b44cde2b757a4d2bd53e2f72e321927445ea22455b8b40f33ad5582 (번들 시점 HEAD 93ee567). smoke_inputs023.tar (393 MB, 40 MB x 10 조각) 생성. 본 실행용 colab/colab_cli_main.py 작성 (미실행, 미커밋 시점). 본 실행 입력 tar (전체 cloth_sim + 체크포인트 3개) 로컬 작성 시작.
 - 실행 시도: `colab new -s exp023 --gpu L4` 3회 모두 `ColabRequestError ... /tun/m/assign ... variant=GPU&accelerator=L4: Service Unavailable` (약 21:59, 22:02, 22:08 로컬 시각 부근). 세션 생성되지 않음 (`colab sessions`: No active sessions), 잔액 9.73 CU 유지 (시도 전후 동일). 인프라 오류 재시도 한도 3회 소진으로 중단. 다른 GPU 종류 (T4 등) 는 승인 범위 밖이라 시도하지 않음.
 - 스모크 selftest, 캐시, 학습, 평가: 실행 안 함. 스모크 성공 조건 (1)-(3) 평가 불가. 본 실행 안 함. 결과 없음, 해석 없음.
+
+## 2026-12-04 / 024_lehami_pusht_rope / 코드 작성과 로컬 확인, 실제 데이터 실행 없음 (메인 세션)
+- 변경점: `lehami/` 신규 (모델, 합성 데이터, 지표, 학습, 평가, thread0 연결부 benchmarks.py, 실행기 experiment.py, 판정 verdict.py). `experiments/024_lehami_pusht_rope` 신규 (config.yaml: 학습 seed 0/1/2, planning seed 99, `approved: false`; run.py; README.md). hypotheses.md 에 후보 T 를 미확정으로 등록. thread0 코드는 수정하지 않았다 (확인에 쓴 커밋 11ba488).
+- 결과 (통과 여부만, 측정 지표는 기록하지 않음):
+  - lab07: `python -m lehami.evaluate --smoke_test` 통과. 합성 데이터 실험 스모크 (`lehami/configs/synthetic.yaml --smoke`, seed 2개, train / evaluate / plan / untrained) 종료 코드 0.
+  - 임시 venv (lab07 위에 hydra-core 1.2.0, einops 0.4.1, gym 0.23.1, pymunk 6.8.0, torchvision 0.29.1 등; lab07 자체는 수정하지 않았고 venv 는 지웠다) 에서 thread0 의 실제 로더, DINOv2, MPC-CEM, PushT 시뮬레이터로 024 config 의 스모크: PushT 픽스처 (시뮬레이터로 만든 8 + 8 에피소드) seed 0/1 의 train / evaluate / plan 과 untrained 종료 코드 0, 세 planning 실행의 시작/목표 쌍 동일. Rope 픽스처 (형식만 맞춘 가짜 프레임) seed 0/1 의 train / evaluate 종료 코드 0.
+  - baseline 단계: thread0 의 planning_main 을 모델 로더만 LeHami 어댑터로 바꿔 실행해 통과 (thread0 의 DINO-WM predictor 가 CUDA 를 요구). 빈 체크포인트 파일로는 단계가 종료 코드 1 로 실패하고 results 에 오류가 남는 것을 확인.
+  - 판정 규칙 (`lehami/verdict.py`): 충족, 미충족, 스모크, 결과 누락, 단계 실패, 쌍 수 불일치, 대조 평균 0, 부동소수 경계의 동작 확인.
+  - 실행하지 않은 것: 실제 PushT / Rope 데이터, GPU 와 AMP, Rope planning (FleX 없음), DINO-WM 체크포인트 로딩, 실제 Drive 업로드, Python 3.9 + torch 2.3 (문법 호환만 검사). results.json 없음.
+- 작성 중 고친 것: 대조 단계 이름을 `null` 로 두었더니 YAML 이 빈 값으로 읽어 단계가 조용히 빠졌다. 이름을 `untrained` 로 바꾸고 config 의 모르는 단계 이름은 오류로 처리한다.
+- 해석: 없음 (결과 없음). 가설 확정, 학습 설정, GPU 본 실행은 사람 승인 대기.

@@ -646,3 +646,17 @@
 - H023-e1 (부): H023-a 규칙을 E1 (k=1) 에 적용.
 - 반증: 설계 문서 4절 문구. 해석 제한: 미세조정 결과, 데이터의 물체 속성은 크기뿐이라 "물리 추론" 이라 쓰지 않는다.
 - 사람 확인 대기: 위 문턱과 arm 은 결과 전 고정이며, 사용자가 바꾸려면 GPU 실행 전에 바꾼다.
+
+## 후보 T: LeHami 식 leapfrog cross-attention world model 의 planning (lehami_pusht_rope, 실험 024) (미확정, 사람 승인 대기; 024 결과 없음)
+- 작성: 메인 세션 (Copilot), 2026-12-04. 사용자 요청 "실험 폴더와 notes/hypotheses.md 도 ... 만들어". 사용자 선택 (같은 날, 질문 폼 답변): 주 판정 = 시작 상태 대비 planning 개선, 학습 seed 0/1/2, Rope 에서도 DINO-WM 비교, Drive `gdrive_rw:exp024_work`. **문턱 0.10, 무학습 대조, 학습 설정은 메인 세션 제안값이고 사용자가 확정하지 않았다.**
+- 질문: 프레임 차분에서 뽑은 토큰 (Z_K) 과 현재 프레임에서 뽑은 토큰 (Z_V) 을 leapfrog 순서로 갱신하는 world model 의 latent rollout 이, 행동이 있는 환경에서 planner 의 비용으로 쓸 만한가.
+- 모델: `lehami/` (frozen DINOv2 ViT-S/14 패치 토큰 → Z_K, Z_V 각 8 토큰 x 128 차원 → leapfrog cross-attention predictor). proprio 미사용. 구조 설명과 한계는 `lehami/models/lehami_world_model.py` 의 docstring (엄밀한 symplectic 이 아님).
+- 데이터와 프로토콜: thread0 의 PushT (pusht_noise, frameskip 5) 와 Rope (deformable/rope, frameskip 1). planning 은 thread0 의 MPC-CEM 과 시뮬레이터, 설정은 thread0/repro/jobs/benchmark.txt 의 pusht_mpc, rope_mpc 와 같다 (PushT 50쌍, goal_source dset, goal_H 5, max_iter 10; Rope 10쌍, random_state, goal_H 5, max_iter 5; seed 99). LeHami 의 목표 비용은 Z_V 의 MSE 만 (alpha 0). 데이터셋의 첫 planning 실행이 뽑은 시작/목표 쌍을 이후 모든 planning 실행이 파일로 재사용한다.
+- 대조 (같은 쌍): start = 시작 상태에 환경의 목표 판정을 적용한 값 (시뮬레이터 없음, 아무것도 하지 않은 결과), untrained = 학습하지 않은 LeHami (seed 0 초기화) 로 같은 planner 실행, DINO-WM = thread0 의 planning_main 과 기존 체크포인트 (PushT 는 OSF 공개본, Rope 는 thread0 의 100 epoch 실행). DINO-WM 은 판정에 쓰지 않고 나란히 보고한다.
+- H024-P (PushT): 학습 seed 0/1/2 각각에서 success rate(LeHami) − success rate(start) ≥ 0.10 이고 success rate(LeHami) − success rate(untrained) ≥ 0.10. 3/3 이면 criterion_met.
+- H024-R (Rope): 학습 seed 0/1/2 각각에서 1 − 평균 CD(LeHami) / 평균 CD(start) ≥ 0.10 이고 1 − 평균 CD(LeHami) / 평균 CD(untrained) ≥ 0.10. 3/3 이면 criterion_met.
+- 반증: 한 seed 라도 미달이면 criterion_not_met. 필요한 단계가 실패했거나 없으면, 쌍 수가 다르면 not_evaluable (기준을 사후에 바꾸지 않는다).
+- 판정 코드: `lehami/verdict.py` 가 `experiments/024_lehami_pusht_rope/config.yaml` 의 `criteria` 를 읽는다. 경계 비교 허용차 1e-9. 규칙별 동작은 로컬에서 확인했다 (log.md 2026-12-04).
+- 이 실험 전에 본 결과: 합성 데이터 CPU 기능 확인, 그리고 PushT / Rope 픽스처 스모크 (PushT 는 시뮬레이터로 만든 8 + 8 에피소드, Rope 는 형식만 맞춘 가짜 프레임). 실제 PushT / Rope 데이터로 LeHami 를 돌린 결과는 없다. thread0/README.md 의 DINO-WM 벤치마크 표는 봤다. 문턱 0.10 은 그 표에서 유도하지 않은, 근거가 약한 제안값이다.
+- 해석 제한: (1) seed 3개 (df 2) 이고 Rope 는 10쌍이라 seed 간 유의성을 주장하지 않는다. (2) DINO-WM 과의 우열은 판정하지 않는다. LeHami 는 proprio 를 쓰지 않고 학습량과 튜닝이 다르며 DINO-WM 체크포인트는 하나다. (3) 기준을 충족해도 Z_K 가 운동량을 담는다거나 leapfrog 구조가 원인이라는 주장은 할 수 없다. 구조를 뺀 대조 모델이 없다. (4) MPC 는 반복마다 성공을 검사하므로 PushT 의 start 는 검사 횟수가 다르다. untrained 대조가 이를 맞춘다. (5) planner 는 시작 이미지를 한 장만 주므로 Z_K 는 움직임 정보 없이 시작한다 (학습 rollout 의 절반을 같은 조건으로 시작).
+- 사람 확인 대기: (a) 가설과 문턱 확정, (b) 학습 설정 (epoch, step 수) 과 GPU 본 실행 승인. 서버 스모크의 stage_seconds 로 비용을 보고한 뒤 `approved: true`, (c) Rope DINO-WM 체크포인트가 서버의 `$DINO_TRAIN/outputs/train_rope` 에 있는지.

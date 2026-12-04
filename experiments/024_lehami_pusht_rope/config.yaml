@@ -1,0 +1,142 @@
+name: "024_lehami_pusht_rope"
+hypothesis: "H024-P, H024-R (notes/hypotheses.md '## 후보 T: LeHami 식 leapfrog cross-attention world model 의 planning'; 미확정, 사람 승인 대기)"
+seeds: [0, 1, 2]         # LeHami training seeds (user choice 2026-12-04). The planning seed is 99, see datasets.*.plan
+approved: false          # APPROVAL: set to true only after the user approves the full GPU run (CLAUDE.md); --smoke does not need it
+output_dir: experiments/024_lehami_pusht_rope/outputs   # relative to the repository root; not tracked by git
+thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner)
+device: auto
+stages: [train, evaluate, plan, untrained, baseline]
+
+drive:
+  remote: gdrive_rw:exp024_work   # the output directory is copied to <remote>/<name> at the end; null disables the upload
+  flags: []                       # extra rclone flags, e.g. ["--transfers", "1"]
+
+# ---- judged by lehami/verdict.py; proposed values, fixed before any result on real data (notes/hypotheses.md, 후보 T) ----
+# The trained model must pass against both references, for every training seed, on the same start/goal pairs:
+#   start = the start states (not acting), untrained = the same planner with an untrained LeHami model.
+criteria:
+  pusht: {metric: success, rule: gain, margin: 0.10}                   # success rate - reference success rate >= 0.10
+  rope: {metric: chamfer_distance, rule: reduction, margin: 0.10}      # 1 - mean CD / reference mean CD >= 0.10
+
+# ---- model and training: starting values, not tuned (README "확인 필요") ----
+model:
+  dim: 128
+  num_k_tokens: 8
+  num_v_tokens: 8
+  num_heads: 4
+  history: 2               # frames per extracted state; Z_K comes from their difference
+  num_substeps: 1
+  damping: false
+  static_init_prob: 0.5    # share of training rollouts started from one frame, as the planner starts
+
+train:
+  epochs: 10
+  batch_size: 32
+  rollout_horizon: 4
+  lr: 3.0e-4
+  weight_decay: 0.01
+  amp: true
+  num_workers: 16
+  max_train_batches: 2000  # per epoch; null = the whole training set
+  max_val_batches: 100
+
+evaluate:
+  horizons: [1, 2, 4]
+  batch_size: 32
+  num_workers: 16
+  max_batches: 50
+
+datasets:
+  pusht:
+    type: thread0
+    frameskip: 5
+    image_size: 224
+    encoder: dinov2_vits14
+    loader: datasets.pusht_dset.load_pusht_slice_train_val     # as thread0/conf/env/pusht.yaml
+    loader_kwargs:
+      data_path: $DATASET_DIR/pusht_noise
+      n_rollout: null
+      normalize_action: true
+      with_velocity: true
+    env:
+      name: pusht
+      kwargs: {with_velocity: true, with_target: true}
+      vector: subproc
+    evaluate:
+      horizons: [1, 2, 4, 6]   # the shortest episode has 49 frames = 9 frames at frameskip 5
+    plan:
+      base: plan_pusht.yaml    # thread0/conf; MPC-CEM, 300 samples, 30 optimisation steps
+      overrides:               # as the pusht_mpc job in thread0/repro/jobs/benchmark.txt
+        seed: 99
+        n_evals: 50
+        goal_source: dset
+        goal_H: 5
+        planner: {max_iter: 10}
+      lehami_overrides:
+        objective: {alpha: 0}  # weight of Z_K in the goal distance; the goal image has no motion information
+    baseline:                  # DINO-WM checkpoint planned with on the same start/goal pairs
+      enabled: true
+      ckpt_base_path: $DINO_CKPT   # the released checkpoint (OSF): $DINO_CKPT/outputs/pusht
+      model_name: pusht
+      model_epoch: latest
+
+  rope:
+    type: thread0
+    frameskip: 1
+    image_size: 224
+    encoder: dinov2_vits14
+    loader: datasets.deformable_env_dset.load_deformable_dset_slice_train_val   # as thread0/conf/env/deformable_env.yaml
+    loader_kwargs:
+      data_path: $DATASET_DIR/deformable
+      object_name: rope
+      n_rollout: null
+      normalize_action: true
+      split_ratio: 0.9
+    env:
+      name: deformable_env
+      kwargs: {object_name: rope}
+      vector: serial
+    train:
+      epochs: 50
+      num_workers: 8
+      max_train_batches: null  # 900 training trajectories of 20 frames
+    evaluate:
+      horizons: [1, 2, 4, 8]
+      num_workers: 8
+    plan:
+      base: plan.yaml
+      planner: mpc_cem         # thread0/conf/planner/mpc_cem.yaml
+      overrides:               # as the rope_mpc job in thread0/repro/jobs/benchmark.txt
+        seed: 99
+        n_evals: 10
+        goal_source: random_state
+        goal_H: 5
+        planner: {max_iter: 5, sub_planner: {eval_every: 1000}}
+      lehami_overrides:
+        objective: {alpha: 0}
+    baseline:                  # user choice 2026-12-04: compare on Rope as well
+      enabled: true
+      ckpt_base_path: $DINO_TRAIN  # the 100-epoch Rope run of thread0: $DINO_TRAIN/outputs/train_rope
+      model_name: train_rope
+      model_epoch: latest
+
+# Applied on top of everything above by --smoke; its train / evaluate values also win over the per-dataset ones.
+smoke:
+  seeds: [0, 1]
+  train: {epochs: 1, batch_size: 4, max_train_batches: 3, max_val_batches: 2, num_workers: 2}
+  evaluate: {batch_size: 4, max_batches: 2, num_workers: 2}
+  datasets:
+    pusht:
+      loader_kwargs: {n_rollout: 8}
+      plan:
+        overrides:
+          n_evals: 2
+          n_plot_samples: 2
+          planner: {max_iter: 1, sub_planner: {num_samples: 16, topk: 4, opt_steps: 2}}
+    rope:
+      loader_kwargs: {n_rollout: 20}
+      plan:
+        overrides:
+          n_evals: 2
+          n_plot_samples: 2
+          planner: {max_iter: 1, sub_planner: {num_samples: 16, topk: 4, opt_steps: 2}}
