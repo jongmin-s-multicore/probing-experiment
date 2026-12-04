@@ -1,5 +1,5 @@
 name: "024_lehami_pusht_rope"
-hypothesis: "H024-P, H024-R (notes/hypotheses.md '## 후보 T: LeHami 식 leapfrog cross-attention world model 의 planning'; 미확정, 사람 승인 대기)"
+hypothesis: "H024-P, H024-R (notes/hypotheses.md '## 후보 T: LeHami 식 leapfrog cross-attention world model 의 planning'; 가설과 성공 기준 승인, GPU 본 실행 별도 승인 대기)"
 seeds: [0, 1, 2]         # LeHami training seeds (user choice 2026-12-04). The planning seed is 99, see datasets.*.plan
 approved: false          # APPROVAL: set to true only after the user approves the full GPU run (CLAUDE.md); --smoke does not need it
 output_dir: experiments/024_lehami_pusht_rope/outputs   # relative to the repository root; not tracked by git
@@ -11,7 +11,7 @@ drive:
   remote: gdrive_rw:exp024_work   # the output directory is copied to <remote>/<name> at the end; null disables the upload
   flags: []                       # extra rclone flags, e.g. ["--transfers", "1"]
 
-# ---- judged by lehami/verdict.py; proposed values, fixed before any result on real data (notes/hypotheses.md, 후보 T) ----
+# ---- judged by lehami/verdict.py; approved before any result on real data (notes/hypotheses.md, 후보 T) ----
 # The trained model must pass against both references, for every training seed, on the same start/goal pairs:
 #   start = the start states (not acting), untrained = the same planner with an untrained LeHami model.
 criteria:

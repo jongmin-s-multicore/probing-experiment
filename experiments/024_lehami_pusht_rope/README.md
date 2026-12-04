@@ -6,7 +6,7 @@ LeHami 식 leapfrog cross-attention world model (`lehami/`) 을 PushT 와 Rope �
 
 ## 검증할 가설
 
-[notes/hypotheses.md](../../notes/hypotheses.md) 의 "후보 T" (H024-P, H024-R). **미확정, 사람 승인 대기.** 문턱은 메인 세션의 제안값이다.
+[notes/hypotheses.md](../../notes/hypotheses.md) 의 "후보 T" (H024-P, H024-R). 가설과 성공 기준은 2026-12-04 사용자 승인. GPU 본 실행과 학습 설정은 별도 승인 대기다. 문턱은 탐색적 제안값으로, 통계적 유의성 기준은 아니다.
 
 - H024-P (PushT): 학습한 LeHami 로 planning 한 성공률이 시작 상태의 성공률과 무학습 모델로 planning 한 성공률보다 각각 0.10 이상 높다. 학습 seed 0, 1, 2 모두에서.
 - H024-R (Rope): 학습한 LeHami 로 planning 한 뒤의 평균 Chamfer distance 가 시작 상태와 무학습 모델 planning 의 평균보다 각각 10% 이상 작다. 학습 seed 0, 1, 2 모두에서.
@@ -91,7 +91,7 @@ python experiments/024_lehami_pusht_rope/run.py            # 본 실행 → resu
 
 ## 확인 필요 (설계가 고정하지 않은 구현 선택)
 
-1. 문턱 0.10 (두 데이터셋). 근거가 약한 제안값이다.
+1. 문턱 0.10 (두 데이터셋). 사용자 승인한 탐색적 기준이며 근거는 약하다.
 2. 학습 설정 (`model`, `train`) 은 튜닝하지 않은 시작값이다.
 3. `untrained` 는 seed 0 초기화 하나만 쓴다.
 4. LeHami 의 planning 비용은 `Z_V` 만 쓴다 (`alpha: 0`).
