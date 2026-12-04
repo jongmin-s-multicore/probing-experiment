@@ -5,11 +5,14 @@ whole episode for EVERY sample (``__getitem__`` asks for ``range(seq_length)``, 
 few frames) and then runs the image transform on all of them. On a CPU-limited pod this is the bottleneck.
 
 What: every episode is decoded once, with the very same decord call (``VideoReader(path, num_threads=1)
-.get_batch(range(T))``), into ``<dir>/<split>/ep_<idx>.npy`` (uint8, ``(T, H, W, 3)``, the raw decord output).
-At run time the dataset reads from these files through ``np.load(mmap_mode="r")`` (opened lazily per call, so
-DataLoader workers share the OS page cache and never hold the cache in their own memory) and applies the same
-``/ 255.0``, ``T H W C -> T C H W`` and transform as thread0. Only the frames that the slice needs are read and
-transformed (the transform is per frame; ``verify`` checks the equality on real data).
+.get_batch(range(T))``), and stored in ONE file ``<dir>/<split>/ep_<idx>.zfr``: every frame (raw uint8 ``(H, W, 3)``
+bytes) compressed on its own with ``zlib.compress(frame.tobytes(), 1)`` (lossless; PushT frames compress ~27x), the
+compressed frames concatenated, preceded by a small header and an int64 offsets array (``T + 1`` entries). At run time
+a frame is read with ``os.pread`` (header + offsets + only the bytes of the requested frames), ``zlib.decompress`` and
+``np.frombuffer(...).reshape(H, W, 3)``; nothing is mapped or cached in the process, so DataLoader workers share only
+the OS page cache. The dataset then applies the same ``/ 255.0``, ``T H W C -> T C H W`` and transform as thread0.
+Only the frames that the slice needs are decompressed and transformed (the transform is per frame; ``verify`` checks
+the equality on real data).
 
 thread0 is not edited: ``attach`` wraps the slice datasets (``CachedSlices``) and replaces ``PushTDataset.get_frames``
 at class level (for data directories that were registered only) from here.
@@ -20,7 +23,7 @@ Build / verify::
     python -m lehami.frame_cache --config ... --dataset pusht --verify 200
     python -m lehami.frame_cache --config ... --dataset pusht --dry-run        # projection only
 
-Layout (``<dir>`` = ``frame_cache.dir``): ``<dir>/<split>/ep_<idx:06d>.npy`` and ``<dir>/<split>/manifest.json``
+Layout (``<dir>`` = ``frame_cache.dir``): ``<dir>/<split>/ep_<idx:06d>.zfr`` and ``<dir>/<split>/manifest.json``
 (written last; ``complete: true`` only when every episode exists). ``split`` is the directory name under the data
 path (``train``, ``val``). Episode files are written to ``*.tmp.<pid>`` and renamed, so a killed build leaves only
 whole files and is resumed by running the same command again.
@@ -34,16 +37,23 @@ import os
 import pickle
 import random
 import shutil
+import struct
 import sys
 import time
+import zlib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-FORMAT = 1
-NPY_HEADER_BYTES = 128  # np.save header of a 4-d array (approximate; used in the projection only)
+FORMAT = 2
+COMPRESSION = "zlib-level1-per-frame"
+ZLIB_LEVEL = 1
+MAGIC = b"LHFRMC02"
+HEADER_FMT = "<8sqqqq"  # magic, T, H, W, C ; then (T + 1) int64 offsets ; then the payload
+HEADER_BYTES = struct.calcsize(HEADER_FMT)
+SAFETY = 1.5  # refusal factor on the estimated remaining size
 SPLIT_OF = {"train": "train", "valid": "val"}  # thread0 loader key -> directory name
 
 
@@ -68,7 +78,7 @@ def settings(spec: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def ep_file(split_dir: Path, idx: int) -> Path:
-    return Path(split_dir) / f"ep_{int(idx):06d}.npy"
+    return Path(split_dir) / f"ep_{int(idx):06d}.zfr"
 
 
 def source_video(data_path: Path, split: str, idx: int) -> Path:
@@ -138,28 +148,65 @@ def frame_size(video_path: str) -> Tuple[int, int, int, int]:
     return len(reader), int(h), int(w), int(c)
 
 
-def _write_npy_atomic(path: Path, arr: np.ndarray) -> None:
+def pack_episode(arr: np.ndarray) -> bytes:
+    """Container bytes of a uint8 ``(T, H, W, C)`` array: header, int64 offsets (T + 1), zlib-compressed frames."""
+    if arr.dtype != np.uint8 or arr.ndim != 4 or arr.shape[0] < 1:
+        raise ValueError(f"expected uint8 (T>=1, H, W, C), got {arr.dtype} {arr.shape}")
+    blobs = [zlib.compress(np.ascontiguousarray(frame).tobytes(), ZLIB_LEVEL) for frame in arr]
+    offsets = np.zeros(len(blobs) + 1, dtype="<i8")
+    offsets[1:] = np.cumsum([len(b) for b in blobs])
+    t, h, w, c = arr.shape
+    return struct.pack(HEADER_FMT, MAGIC, t, h, w, c) + offsets.tobytes() + b"".join(blobs)
+
+
+def write_episode_atomic(path: Path, arr: np.ndarray) -> int:
+    """Writes the container to a tmp file, fsyncs, renames. Returns the file size."""
+    data = pack_episode(arr)
     tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
     with open(tmp, "wb") as handle:
-        np.save(handle, arr, allow_pickle=False)
+        handle.write(data)
         handle.flush()
         os.fsync(handle.fileno())
     os.replace(tmp, path)
+    return len(data)
+
+
+def read_header(fd: int) -> Tuple[Tuple[int, int, int, int], np.ndarray]:
+    """``((T, H, W, C), offsets)`` of an open episode file; raises ValueError if it is not a valid container."""
+    head = os.pread(fd, HEADER_BYTES, 0)
+    if len(head) != HEADER_BYTES:
+        raise ValueError("truncated header")
+    magic, t, h, w, c = struct.unpack(HEADER_FMT, head)
+    if magic != MAGIC or t < 1 or min(h, w, c) < 1:
+        raise ValueError("bad magic or shape")
+    raw = os.pread(fd, (t + 1) * 8, HEADER_BYTES)
+    if len(raw) != (t + 1) * 8:
+        raise ValueError("truncated offsets")
+    offsets = np.frombuffer(raw, dtype="<i8")
+    if offsets[0] != 0 or np.any(np.diff(offsets) <= 0):
+        raise ValueError("bad offsets")
+    return (t, h, w, c), offsets
 
 
 def _episode_done(path: Path, num_frames: int) -> Optional[Tuple[int, ...]]:
-    """The shape of an existing, readable episode file with the expected frame count, else None."""
+    """The shape of an existing, structurally valid episode file with the expected frame count, else None."""
     try:
-        arr = np.load(path, mmap_mode="r", allow_pickle=False)
-    except Exception:  # noqa: BLE001 - a broken file is simply rebuilt
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
         return None
-    if arr.dtype != np.uint8 or arr.ndim != 4 or arr.shape[0] != num_frames:
+    try:
+        shape, offsets = read_header(fd)
+        if shape[0] != num_frames or os.fstat(fd).st_size != HEADER_BYTES + (shape[0] + 1) * 8 + int(offsets[-1]):
+            return None
+        return shape
+    except (ValueError, OSError):
         return None
-    return tuple(int(x) for x in arr.shape)
+    finally:
+        os.close(fd)
 
 
 def _build_one(task: Tuple[str, str, int, int]) -> Tuple[str, int, int, Optional[List[int]], Optional[str]]:
-    """Worker: ``(video, out_file, idx, T)`` -> ``(out_file, idx, status 0=built/1=skipped, shape, error)``."""
+    """Worker: ``(video, out_file, idx, T)`` -> ``(out_file, idx, status 0=built/1=skipped/2=error, shape, error)``."""
     video, out, idx, num_frames = task
     out_path = Path(out)
     shape = _episode_done(out_path, num_frames)
@@ -169,7 +216,7 @@ def _build_one(task: Tuple[str, str, int, int]) -> Tuple[str, int, int, Optional
         arr = decode_episode(video, num_frames)
         if arr.shape[0] != num_frames or arr.dtype != np.uint8 or arr.ndim != 4:
             raise ValueError(f"decoded shape {arr.shape} dtype {arr.dtype}, expected ({num_frames}, H, W, 3) uint8")
-        _write_npy_atomic(out_path, arr)
+        write_episode_atomic(out_path, arr)
         return out, idx, 0, [int(x) for x in arr.shape], None
     except Exception as error:  # noqa: BLE001 - collected and reported by the caller
         return out, idx, 2, None, f"{type(error).__name__}: {error}"
@@ -254,26 +301,47 @@ def status(spec: Dict[str, Any], splits: Sequence[str], deep: bool = False) -> L
 
 
 class EpisodeCache:
-    """Read access to one split directory. Holds no arrays: every read opens the episode file as a memmap."""
+    """Read access to one split directory. Holds no arrays and no file handles: every read opens the episode file,
+    preads the header and the offsets plus the compressed bytes of the requested frames, and decompresses them."""
 
     def __init__(self, split_dir: str):
         self.split_dir = Path(split_dir)
 
-    def open(self, idx: int) -> np.ndarray:
+    def read_np(self, idx: int, frames: Sequence[int]) -> np.ndarray:
+        """uint8 ``(len(frames), H, W, C)`` (a writable copy) of the given frames; IndexError outside ``0..T-1``."""
         path = ep_file(self.split_dir, idx)
         try:
-            return np.load(path, mmap_mode="r", allow_pickle=False)
+            fd = os.open(path, os.O_RDONLY)
         except FileNotFoundError as error:
             raise FileNotFoundError(
                 f"frame cache episode file missing: {path} (build or complete the cache; there is no fallback)"
             ) from error
+        try:
+            (t, h, w, c), offsets = read_header(fd)
+            base = HEADER_BYTES + (t + 1) * 8
+            out = np.empty((len(frames), h, w, c), dtype=np.uint8)
+            for n, f in enumerate(frames):
+                f = int(f)
+                if not 0 <= f < t:
+                    raise IndexError(f"frame {f} out of range for episode {idx} with {t} frames")
+                blob = os.pread(fd, int(offsets[f + 1] - offsets[f]), base + int(offsets[f]))
+                out[n] = np.frombuffer(zlib.decompress(blob), dtype=np.uint8).reshape(h, w, c)
+            return out
+        finally:
+            os.close(fd)
+
+    def num_frames(self, idx: int) -> int:
+        fd = os.open(ep_file(self.split_dir, idx), os.O_RDONLY)
+        try:
+            return read_header(fd)[0][0]
+        finally:
+            os.close(fd)
 
     def read(self, idx: int, frames: Sequence[int]):
-        """uint8 torch tensor ``(len(frames), H, W, 3)`` (a copy, writable) of the given frames."""
+        """uint8 torch tensor ``(len(frames), H, W, 3)`` of the given frames."""
         import torch
 
-        arr = self.open(idx)
-        return torch.from_numpy(np.ascontiguousarray(arr[list(frames)]))
+        return torch.from_numpy(self.read_np(idx, list(frames)))
 
 
 # registry used by the class-level get_frames replacement: resolved thread0 split data_path -> EpisodeCache
@@ -444,21 +512,36 @@ def probe_frame_shape(data_path: Path, split: str, lengths: List[int], seed: int
     return h, w, c, notes
 
 
-def projection(data_path: Path, splits: Sequence[str], seed: int) -> Dict[str, Any]:
-    """Projected cache size: ``sum_over_episodes(T_i) * H * W * 3`` bytes (+ ``NPY_HEADER_BYTES`` per file), with ``T_i``
-    from ``seq_lengths.pkl`` and ``H, W`` measured by opening a few episodes of each split."""
-    out: Dict[str, Any] = {"splits": {}, "total_bytes": 0}
+def projection(data_path: Path, splits: Sequence[str], seed: int, n_sample: int = 20) -> Dict[str, Any]:
+    """Estimated cache size (the compressed size is unknown before writing).
+
+    Per split: ``T_i`` from ``seq_lengths.pkl``, ``H, W`` from ``probe_frame_shape``, and the compression ratio from a
+    seeded sample of ``n_sample`` episodes that are decoded and packed in memory (nothing is written):
+    ``estimate = sum(T_i) * (sample_compressed_bytes / sample_frames)``. ``raw_bytes = sum(T_i) * H * W * 3`` is reported
+    for reference. The estimate is a mean over a sample, so the refusal in ``main`` applies a safety factor of 1.5."""
+    out: Dict[str, Any] = {"splits": {}, "total_bytes": 0, "raw_bytes": 0}
     for split in splits:
         lengths = read_seq_lengths(data_path, split)
         h, w, c, notes = probe_frame_shape(data_path, split, lengths, seed)
         frames = int(sum(lengths))
-        size = frames * h * w * c + NPY_HEADER_BYTES * len(lengths)
+        picks = random.Random(seed + 1).sample(range(len(lengths)), min(n_sample, len(lengths)))
+        sample_bytes = sample_frames = 0
+        for i in picks:
+            arr = decode_episode(str(source_video(data_path, split, i)), lengths[i])
+            sample_bytes += len(pack_episode(arr))
+            sample_frames += int(arr.shape[0])
+        per_frame = sample_bytes / max(sample_frames, 1)
+        raw = frames * h * w * c
+        size = int(frames * per_frame)
         out["splits"][split] = {
             "n_episodes": len(lengths), "total_frames": frames, "seq_length_min": min(lengths),
             "seq_length_mean": frames / len(lengths), "seq_length_max": max(lengths),
-            "frame_shape": [h, w, c], "projected_bytes": size, "notes": notes,
+            "frame_shape": [h, w, c], "raw_bytes": raw, "projected_bytes": size,
+            "sample_episodes": len(picks), "sample_frames": sample_frames,
+            "sample_ratio": (sample_frames * h * w * c) / max(sample_bytes, 1), "notes": notes,
         }
         out["total_bytes"] += size
+        out["raw_bytes"] += raw
     return out
 
 
@@ -467,7 +550,7 @@ def existing_bytes(cache_dir: Path, splits: Sequence[str]) -> int:
     for split in splits:
         d = Path(cache_dir) / split
         if d.is_dir():
-            total += sum(p.stat().st_size for p in d.glob("ep_*.npy"))
+            total += sum(p.stat().st_size for p in d.glob("ep_*.zfr"))
     return total
 
 
@@ -482,7 +565,8 @@ def free_bytes(path: Path) -> int:
     return shutil.disk_usage(p).free
 
 
-def build_split(data_path: Path, cache_dir: Path, split: str, workers: int) -> Dict[str, Any]:
+def build_split(data_path: Path, cache_dir: Path, split: str, workers: int, min_free: int = 0) -> Dict[str, Any]:
+    """Builds / resumes one split. Aborts cleanly (finished episodes kept, no manifest) when free disk < ``min_free``."""
     lengths = read_seq_lengths(data_path, split)
     split_dir = cache_dir / split
     split_dir.mkdir(parents=True, exist_ok=True)
@@ -496,28 +580,42 @@ def build_split(data_path: Path, cache_dir: Path, split: str, workers: int) -> D
     errors: List[Tuple[int, str]] = []
     built = skipped = 0
     t0 = time.time()
+    aborted = False
+    batch = max(1, workers) * 16  # free disk is checked between batches; at most one batch is written after it drops
+    done_total = 0
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        for n_done, (_, idx, state, shape, error) in enumerate(pool.map(_build_one, tasks, chunksize=4), 1):
-            if state == 2:
-                errors.append((idx, error or ""))
-            else:
-                shapes[idx] = shape or []
-                built += state == 0
-                skipped += state == 1
-            if n_done % 200 == 0 or n_done == len(tasks):
-                rate = n_done / max(time.time() - t0, 1e-9)
-                log(f"{split}: {n_done}/{len(tasks)} episodes (built {built}, skipped {skipped}, errors {len(errors)}), "
-                    f"{rate:.1f} ep/s, eta {(len(tasks) - n_done) / max(rate, 1e-9) / 60:.1f} min")
-    result = {"split": split, "built": built, "skipped": skipped, "errors": errors, "complete": False}
-    if errors:
+        for lo in range(0, len(tasks), batch):
+            if min_free and free_bytes(split_dir) < min_free:
+                aborted = True
+                log(f"{split}: ABORT, free disk {gib(free_bytes(split_dir))} < margin {gib(min_free)}; "
+                    f"finished episodes are kept, run the same command again after freeing space")
+                break
+            for _, idx, state, shape, error in pool.map(_build_one, tasks[lo : lo + batch], chunksize=2):
+                done_total += 1
+                if state == 2:
+                    errors.append((idx, error or ""))
+                else:
+                    shapes[idx] = shape or []
+                    built += state == 0
+                    skipped += state == 1
+            if (lo // batch) % 10 == 0 or done_total == len(tasks):
+                rate = done_total / max(time.time() - t0, 1e-9)
+                log(f"{split}: {done_total}/{len(tasks)} episodes (built {built}, skipped {skipped}, errors {len(errors)}), "
+                    f"{rate:.1f} ep/s, eta {(len(tasks) - done_total) / max(rate, 1e-9) / 60:.1f} min, "
+                    f"free {gib(free_bytes(split_dir))}")
+    result = {"split": split, "built": built, "skipped": skipped, "errors": errors, "complete": False, "aborted": aborted}
+    if errors or aborted:
         return result
     stat = [os.stat(source_video(data_path, split, i)) for i in range(len(lengths))]
     uniq = sorted({tuple(s[1:]) for s in shapes.values()})
     nbytes = sum(ep_file(split_dir, i).stat().st_size for i in range(len(lengths)))
     manifest = {
         "format": FORMAT, "split": split, "complete": True, "n_episodes": len(lengths), "dtype": "uint8",
-        "layout": "ep_<idx:06d>.npy, uint8 (T, H, W, 3), raw decord get_batch(range(T)) output",
+        "compression": COMPRESSION, "zlib_level": ZLIB_LEVEL,
+        "layout": "ep_<idx:06d>.zfr: header(magic,T,H,W,C) + int64 offsets(T+1) + per-frame zlib payload; frame = raw uint8 (H, W, 3) of decord get_batch(range(T))",
         "frame_shapes": [list(s) for s in uniq], "total_frames": int(sum(lengths)), "total_bytes": int(nbytes),
+        "compressed_bytes": int(nbytes),
+        "raw_bytes": int(sum(l * s[1] * s[2] * s[3] for l, s in ((lengths[i], shapes[i]) for i in range(len(lengths))))),
         "seq_lengths": lengths, "source_dir": str(data_path / split / "obses"),
         "source": {"size": [s.st_size for s in stat], "mtime_ns": [s.st_mtime_ns for s in stat]},
         "built_unix": time.time(),
@@ -552,7 +650,7 @@ def verify_frames(data_path: Path, cache_dir: Path, splits: Sequence[str], k: in
         else:
             frames = sorted(rng.sample(range(length), min(length, rng.randint(1, 8))))
         ref = decode_frames(str(source_video(data_path, split, idx)), frames)
-        got = np.asarray(EpisodeCache(str(cache_dir / split)).open(idx)[frames])
+        got = np.asarray(EpisodeCache(str(cache_dir / split)).read_np(idx, frames))
         same = ref.shape == got.shape and ref.dtype == got.dtype and bool(np.array_equal(ref, got))
         if not same:
             bad += 1
@@ -626,7 +724,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--config", required=True)
     p.add_argument("--dataset", default="pusht")
     p.add_argument("--smoke", action="store_true", help="read the config with its smoke overrides applied")
-    p.add_argument("--workers", type=int, default=None, help="default: the cgroup CPU quota (floored), at least 1")
+    p.add_argument("--workers", type=int, default=None, help="default: min(cgroup CPU quota, 8); a training run may share the quota")
+    p.add_argument("--sample", type=int, default=20, help="episodes per split compressed in memory to estimate the size")
     p.add_argument("--splits", nargs="+", default=["train", "val"])
     p.add_argument("--dir", default=None, help="override frame_cache.dir of the config")
     p.add_argument("--margin-gb", type=float, default=20.0, help="free disk to leave untouched (GiB)")
@@ -668,38 +767,42 @@ def main(argv=None) -> int:
         log("VERIFY " + ("FAILED" if bad else "PASSED (exact equality)"))
         return 1 if bad else 0
 
-    proj = projection(data_path, args.splits, args.seed)
+    proj = projection(data_path, args.splits, args.seed, args.sample)
     for split, info in proj["splits"].items():
         log(f"projection {split}: {info['n_episodes']} episodes, {info['total_frames']} frames "
             f"(T min/mean/max {info['seq_length_min']}/{info['seq_length_mean']:.1f}/{info['seq_length_max']}), "
-            f"frame {info['frame_shape']} uint8 -> {gib(info['projected_bytes'])}")
+            f"frame {info['frame_shape']} uint8, raw {gib(info['raw_bytes'])}; sample {info['sample_episodes']} episodes "
+            f"ratio {info['sample_ratio']:.1f}x -> estimated {gib(info['projected_bytes'])}")
         for note in info["notes"]:
             log(f"  note: {note}")
     have = existing_bytes(cache_dir, args.splits)
     remaining = max(0, proj["total_bytes"] - have)
     free = free_bytes(cache_dir)
     margin = int(args.margin_gb * 2**30)
-    log(f"projected total {gib(proj['total_bytes'])} = sum(T_i) * H * W * 3 + {NPY_HEADER_BYTES} B/file; "
-        f"already written {gib(have)}; still to write {gib(remaining)}; free {gib(free)}; margin {gib(margin)}")
-    if remaining > free - margin:
-        log(f"REFUSED: still to write {gib(remaining)} > free {gib(free)} - margin {gib(margin)}. Nothing was written.")
+    log(f"estimated total {gib(proj['total_bytes'])} (raw {gib(proj['raw_bytes'])}) = sum(T_i) * sample compressed bytes/frame "
+        f"(zlib level {ZLIB_LEVEL} per frame); already written {gib(have)}; still to write {gib(remaining)}; "
+        f"free {gib(free)}; margin {gib(margin)}; safety factor {SAFETY}")
+    if remaining * SAFETY > free - margin:
+        log(f"REFUSED: still to write {gib(remaining)} x {SAFETY} > free {gib(free)} - margin {gib(margin)}. Nothing was written.")
         return 3
     if args.dry_run:
         log("dry run: nothing written")
         return 0
 
-    workers = args.workers or cpu_quota()
+    workers = args.workers or min(cpu_quota(), 8)
     log(f"decoding with {workers} worker processes (cgroup/affinity quota {cpu_quota()})")
     cache_dir.mkdir(parents=True, exist_ok=True)
     failed = False
     for split in args.splits:
-        res = build_split(data_path, cache_dir, split, workers)
+        res = build_split(data_path, cache_dir, split, workers, margin)
         if res["complete"]:
             log(f"{split}: complete, built {res['built']}, skipped {res['skipped']}, {gib(res['total_bytes'])}, "
                 f"shapes {res['frame_shapes']}")
         else:
             failed = True
             log(f"{split}: INCOMPLETE, {len(res['errors'])} errors, first {res['errors'][:3]}")
+            if res.get("aborted"):
+                return 4
     return 1 if failed else 0
 
 

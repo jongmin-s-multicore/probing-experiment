@@ -108,46 +108,82 @@ def write_config(path: Path, data_path: Path, cache_dir: Path, required: bool = 
 
 
 def test_reading_path_synthetic(tmp: Path) -> None:
-    """Cache reading, memmap, atomic write and status without any video library."""
+    """Container format, reading, atomic write and status without any video library."""
     print("synthetic reading path")
     split = tmp / "cache" / "train"
     split.mkdir(parents=True)
-    arr = np.random.RandomState(0).randint(0, 255, (7, 6, 8, 3)).astype(np.uint8)
-    fc._write_npy_atomic(fc.ep_file(split, 3), arr)
+    rng = np.random.RandomState(0)
+    arr = rng.randint(0, 255, (7, 6, 8, 3)).astype(np.uint8)
+    arr[2] = 7  # a constant frame compresses to a different length than noise
+    fc.write_episode_atomic(fc.ep_file(split, 3), arr)
     check("atomic write leaves no tmp file", not list(split.glob("*.tmp.*")))
     cache = fc.EpisodeCache(str(split))
-    opened = cache.open(3)
-    check("episode opened as memmap (not loaded into RAM)", isinstance(opened, np.memmap))
     got = cache.read(3, [0, 2, 6])
     check("read returns uint8 torch tensor equal to the source frames",
           got.dtype == torch.uint8 and np.array_equal(got.numpy(), arr[[0, 2, 6]]))
     check("read returns a writable copy", got.numpy().flags.writeable)
-    check("episode done detection", fc._episode_done(fc.ep_file(split, 3), 7) == (7, 6, 8, 3)
-          and fc._episode_done(fc.ep_file(split, 3), 8) is None and fc._episode_done(fc.ep_file(split, 4), 7) is None)
+    check("frames in any order, repeated frames", np.array_equal(cache.read_np(3, [6, 0, 0, 2]), arr[[6, 0, 0, 2]]))
+    check("whole episode round trip, num_frames", np.array_equal(cache.read_np(3, range(7)), arr) and cache.num_frames(3) == 7)
     try:
-        cache.read(4, [0])
+        cache.read_np(3, [7])
+        check("frame index out of range raises IndexError", False)
+    except IndexError:
+        check("frame index out of range raises IndexError", True)
+    # edge cases: T = 1, 1x1 frames, frames of different compressibility
+    one = rng.randint(0, 255, (1, 5, 5, 3)).astype(np.uint8)
+    fc.write_episode_atomic(fc.ep_file(split, 5), one)
+    tiny = np.zeros((3, 1, 1, 3), dtype=np.uint8)
+    fc.write_episode_atomic(fc.ep_file(split, 6), tiny)
+    check("T = 1 episode: offsets (2 entries) and read", fc._episode_done(fc.ep_file(split, 5), 1) == (1, 5, 5, 3)
+          and np.array_equal(cache.read_np(5, [0]), one) and cache.num_frames(5) == 1)
+    check("1x1 frames round trip", np.array_equal(cache.read_np(6, [0, 1, 2]), tiny))
+    check("lossless on all-zero / all-255 / noise frames",
+          all(np.array_equal(fc.EpisodeCache(str(split)).read_np(i, [0]), a[:1]) for i, a in
+              ((8, np.full((1, 4, 4, 3), 255, np.uint8)), (9, np.zeros((1, 4, 4, 3), np.uint8)),
+               (10, rng.randint(0, 255, (1, 64, 64, 3)).astype(np.uint8)))
+              if fc.write_episode_atomic(fc.ep_file(split, i), a)))
+    check("episode done detection (right T, wrong T, missing file)", fc._episode_done(fc.ep_file(split, 3), 7) == (7, 6, 8, 3)
+          and fc._episode_done(fc.ep_file(split, 3), 8) is None and fc._episode_done(fc.ep_file(split, 4), 7) is None)
+    raw = fc.ep_file(split, 3).read_bytes()
+    fc.ep_file(split, 11).write_bytes(raw[:-5])
+    check("truncated file is not 'done'", fc._episode_done(fc.ep_file(split, 11), 7) is None)
+    fc.ep_file(split, 12).write_bytes(b"garbage" * 20)
+    check("garbage file is not 'done'", fc._episode_done(fc.ep_file(split, 12), 7) is None)
+    try:
+        cache.read_np(4, [0])
         check("missing episode file raises (no fallback)", False)
     except FileNotFoundError as error:
         check("missing episode file raises (no fallback)", "no fallback" in str(error))
     check("no manifest -> problem", bool(fc.split_status(str(tmp / "cache"), str(tmp), "train", None)))
     check("settings: null / absent -> None", fc.settings({"frame_cache": None}) is None and fc.settings({}) is None)
     check("cpu_quota >= 1", fc.cpu_quota() >= 1)
-    # injected decoder: the build writes what the decoder returns
+    # injected decoder: the build writes what the decoder returns, including T = 1; the disk guard aborts cleanly
     data = tmp / "fake_data"
     (data / "train" / "obses").mkdir(parents=True)
+    lens = [1, 5, 4, 1, 3, 2]
     with open(data / "train" / "seq_lengths.pkl", "wb") as handle:
-        pickle.dump([4, 5], handle)
-    for i in range(2):
+        pickle.dump(lens, handle)
+    for i in range(len(lens)):
         (data / "train" / "obses" / f"episode_{i:03d}.mp4").write_bytes(b"x")
-    original = fc.decode_episode
+    original, original_free = fc.decode_episode, fc.free_bytes
     fc.decode_episode = lambda path, n: np.full((n, 4, 4, 3), n, dtype=np.uint8)
     try:
+        fc.free_bytes = lambda path: 0
+        res = fc.build_split(data, tmp / "cache3", "train", workers=1, min_free=1)
+        check("disk below margin -> clean abort: no manifest, nothing built, aborted flag",
+              res["aborted"] and not res["complete"] and fc.read_manifest(tmp / "cache3" / "train") is None and res["built"] == 0)
+        fc.free_bytes = original_free
         res = fc.build_split(data, tmp / "cache2", "train", workers=1)
     finally:
-        fc.decode_episode = original
-    check("build with injected decoder completes, manifest says so",
+        fc.decode_episode, fc.free_bytes = original, original_free
+    check("build with injected decoder (T = 1 included) completes, manifest says so",
           res["complete"] and fc.split_status(str(tmp / "cache2"), str(data), "train", None) == [])
-    check("projection formula", fc.projection.__doc__ is not None)
+    man = fc.read_manifest(tmp / "cache2" / "train")
+    check("manifest: format, compression, compressed bytes = bytes on disk",
+          man["format"] == fc.FORMAT and man["compression"] == fc.COMPRESSION
+          and man["compressed_bytes"] == sum(f.stat().st_size for f in (tmp / "cache2" / "train").glob("ep_*.zfr")))
+    check("T = 1 episode read back from the built cache",
+          np.array_equal(fc.EpisodeCache(str(tmp / "cache2" / "train")).read_np(0, [0]), np.full((1, 4, 4, 3), 1, np.uint8)))
 
 
 # ------------------------------------------------------------------------------------------------ real-video tests
@@ -165,14 +201,13 @@ def test_full(tmp: Path) -> None:
 
     code, out = run_cli(base + ["--dry-run"])
     h, w = 48, 64
-    expected = sum(sum(v) for v in lengths.values()) * h * w * 3 + fc.NPY_HEADER_BYTES * 8
     proj = fc.projection(data, ["train", "val"], 0)
     check("dry run exit 0, prints projection, writes nothing", code == 0 and "projection train" in out and not cache_dir.exists())
-    check("projection = sum(T) * H * W * 3 + header per file", proj["total_bytes"] == expected,
-          f"{proj['total_bytes']} vs {expected}")
+    check("raw size = sum(T) * H * W * 3", proj["raw_bytes"] == sum(sum(v) for v in lengths.values()) * h * w * 3,
+          str(proj["raw_bytes"]))
 
     code, out = run_cli(base + ["--margin-gb", "1e9"])  # later --margin-gb wins
-    check("projected size above free disk minus margin -> refused (exit 3), nothing written",
+    check("estimate x 1.5 above free disk minus margin -> refused (exit 3), nothing written",
           code == 3 and "REFUSED" in out and not cache_dir.exists())
 
     problems = []
@@ -192,28 +227,34 @@ def test_full(tmp: Path) -> None:
           not any("frame cache" in p for p in Thread0Benchmark(optional, 0, str(REPO / "thread0")).check(["train"])))
 
     code, out = run_cli(base + ["--workers", "2"])
-    files = sorted(cache_dir.glob("*/ep_*.npy"))
+    files = sorted(cache_dir.glob("*/ep_*.zfr"))
     check("build exit 0, 8 episode files", code == 0 and len(files) == 8, out[-300:])
     check("no tmp files after build", not list(cache_dir.glob("*/*.tmp.*")))
     man = fc.read_manifest(cache_dir / "train")
     check("manifest: complete, uint8, shape, bytes, source stats",
           man["complete"] and man["dtype"] == "uint8" and man["frame_shapes"] == [[h, w, 3]] and man["n_episodes"] == 5
           and man["total_frames"] == sum(lengths["train"]) and len(man["source"]["mtime_ns"]) == 5
-          and man["total_bytes"] == sum(f.stat().st_size for f in (cache_dir / "train").glob("ep_*.npy")))
+          and man["total_bytes"] == sum(f.stat().st_size for f in (cache_dir / "train").glob("ep_*.zfr")))
+
+    est = fc.projection(data, ["train", "val"], 0)
+    actual = sum(f.stat().st_size for f in cache_dir.glob("*/ep_*.zfr"))
+    check("estimated size (sample covers all 8 episodes) within 2% of the written size", abs(est["total_bytes"] - actual) <= 0.02 * actual,
+          f"{est['total_bytes']} vs {actual}")
+    check("compressed cache is smaller than raw", actual < est["raw_bytes"])
 
     # resume: delete two episodes and the manifest, leave a stale tmp file; the others must not be rewritten
-    kept = {f.name: f.stat().st_mtime_ns for f in (cache_dir / "train").glob("ep_*.npy")}
+    kept = {f.name: f.stat().st_mtime_ns for f in (cache_dir / "train").glob("ep_*.zfr")}
     time.sleep(0.05)
-    (cache_dir / "train" / "ep_000001.npy").unlink()
-    (cache_dir / "train" / "ep_000004.npy").unlink()
+    (cache_dir / "train" / "ep_000001.zfr").unlink()
+    (cache_dir / "train" / "ep_000004.zfr").unlink()
     (cache_dir / "train" / "manifest.json").unlink()
-    (cache_dir / "train" / "ep_000002.npy.tmp.999").write_bytes(b"partial")
+    (cache_dir / "train" / "ep_000002.zfr.tmp.999").write_bytes(b"partial")
     check("incomplete cache (no manifest) is not usable", bool(fc.split_status(str(cache_dir), str(data), "train", None)))
     code, out = run_cli(base + ["--workers", "2"])
-    after = {f.name: f.stat().st_mtime_ns for f in (cache_dir / "train").glob("ep_*.npy")}
+    after = {f.name: f.stat().st_mtime_ns for f in (cache_dir / "train").glob("ep_*.zfr")}
     check("resume: exit 0, 2 rebuilt, 3 skipped, stale tmp removed",
           code == 0 and "built 2, skipped 3" in out and not list((cache_dir / "train").glob("*.tmp.*")), out[-400:])
-    check("resume: finished episodes untouched", all(after[n] == kept[n] for n in kept if n not in ("ep_000001.npy", "ep_000004.npy")))
+    check("resume: finished episodes untouched", all(after[n] == kept[n] for n in kept if n not in ("ep_000001.zfr", "ep_000004.zfr")))
 
     code, out = run_cli(base + ["--verify", "30", "--seed", "1"])
     check("verify (frames + dataset items) passes with exact equality", code == 0 and "PASSED" in out, out[-500:])
@@ -223,14 +264,15 @@ def test_full(tmp: Path) -> None:
     for split, lens in lengths.items():
         for i, n in enumerate(lens):
             ref = fc.decode_episode(str(fc.source_video(data, split, i)), n)
-            exact &= bool(np.array_equal(ref, np.asarray(fc.EpisodeCache(str(cache_dir / split)).open(i))))
+            exact &= bool(np.array_equal(ref, fc.EpisodeCache(str(cache_dir / split)).read_np(i, range(n))))
     check("every cached episode equals the decord decode", exact)
 
     # corrupt one pixel -> verify must fail (K large enough to hit all episodes with whole-episode samples)
     victim = fc.ep_file(cache_dir / "val", 1)
-    arr = np.load(victim)
+    cache_val = fc.EpisodeCache(str(cache_dir / "val"))
+    arr = cache_val.read_np(1, range(cache_val.num_frames(1)))
     arr[0, 0, 0, 0] ^= 1
-    np.save(victim, arr)
+    fc.write_episode_atomic(victim, arr)
     code, out = run_cli(base + ["--verify", "60", "--verify-items", "0", "--seed", "2"])
     check("verify detects a one-bit difference (non-zero exit)", code != 0 and "MISMATCH" in out, out[-300:])
     code, out = run_cli(base)  # rebuild must notice nothing (file looks complete) -> restore by deleting
