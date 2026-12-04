@@ -1,0 +1,55 @@
+# LeHami on the built-in synthetic physics data: a CPU check of the whole experiment runner.
+#   python -m lehami.experiment --config lehami/configs/synthetic.yaml [--smoke]
+
+name: lehami_synthetic
+seeds: [0]
+approved: true             # CPU only, a few minutes
+output_dir: outputs/lehami_synthetic
+device: auto
+stages: [train, evaluate, plan, untrained]
+
+drive:
+  remote: null
+
+model:
+  dim: 128
+  num_k_tokens: 8
+  num_v_tokens: 8
+  num_heads: 4
+  history: 2
+  static_init_prob: 0.0
+
+train:
+  epochs: 10
+  batch_size: 64
+  rollout_horizon: 4
+  lr: 3.0e-4
+  weight_decay: 0.01
+  amp: false
+  num_workers: 0
+
+evaluate:
+  horizons: [1, 2, 4, 8]
+  batch_size: 64
+
+datasets:
+  synthetic:
+    type: synthetic
+    num_trajectories: {train: 2048, val: 256, test: 256}
+    dataset: {num_entities: 3}       # SyntheticPhysicsDataset arguments
+    plan:                            # eval_metrics.evaluate_mpc_suite arguments
+      horizon: 4
+      batch_size: 64
+      num_samples: 64
+      num_iters: 3
+      max_batches: 2
+
+smoke:
+  seeds: [0, 1]
+  model: {dim: 32, num_k_tokens: 4, num_v_tokens: 4, static_init_prob: 0.5}
+  train: {epochs: 2, batch_size: 16}
+  evaluate: {horizons: [1, 2, 3], batch_size: 16}
+  datasets:
+    synthetic:
+      num_trajectories: {train: 64, val: 32, test: 32}
+      plan: {horizon: 3, batch_size: 16, num_samples: 16, max_batches: 1}
