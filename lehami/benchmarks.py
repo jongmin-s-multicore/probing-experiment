@@ -367,6 +367,14 @@ class Thread0Benchmark:
             data_path = Path(expand_env(self.spec["loader_kwargs"]["data_path"]))
             if not data_path.exists():
                 problems.append(f"data not found: {data_path}")
+            else:
+                from . import frame_cache
+
+                need = ["train", "valid"] if "train" in stages else ["valid"]
+                cache_problems = frame_cache.status(self.spec, need, deep=True)
+                if frame_cache.settings(self.spec) and not frame_cache.settings(self.spec)["required"]:
+                    cache_problems = []  # required: false falls back to decord (warned at run time)
+                problems += cache_problems
             if "baseline" in stages and self.has_baseline:
                 baseline = self.spec["baseline"]
                 run = Path(expand_env(baseline["ckpt_base_path"])) / "outputs" / baseline["model_name"]
@@ -376,8 +384,11 @@ class Thread0Benchmark:
             problems.append(str(error.args[0]))
         return problems
 
-    def _load(self, seq_len: int):
-        """thread0's ``(slices, trajectories)``, each with ``"train"`` and ``"valid"``."""
+    def _load(self, seq_len: int, need=("train", "valid")):
+        """thread0's ``(slices, trajectories)``, each with ``"train"`` and ``"valid"``.
+
+        With ``frame_cache`` in the spec the splits in ``need`` read their frames from the decoded-frame cache
+        (``lehami/frame_cache.py``); required and missing / incomplete is an error, there is no fallback."""
         use_thread0(self.thread0)
         from datasets.img_transforms import default_transform
 
@@ -391,6 +402,9 @@ class Thread0Benchmark:
             frameskip=self.spec["frameskip"],
             **expand_env(self.spec.get("loader_kwargs", {})),
         )
+        from . import frame_cache
+
+        slices, trajectories, _ = frame_cache.attach(slices, trajectories, self.spec, need)
         self.action_dim = slices["train"].action_dim
         return slices, trajectories
 
@@ -409,7 +423,7 @@ class Thread0Benchmark:
         )
 
     def eval_loader(self, seq_len: int, batch_size: int, num_workers: int) -> DataLoader:
-        return self._loader(self._load(seq_len)[0]["valid"], batch_size, num_workers, False)
+        return self._loader(self._load(seq_len, need=("valid",))[0]["valid"], batch_size, num_workers, False)
 
     def _encoder(self) -> FrozenDinoEncoder:
         use_thread0(self.thread0)
@@ -417,7 +431,7 @@ class Thread0Benchmark:
 
     def build_model(self, model_cfg: Dict[str, Any]) -> LeHamiWorldModel:
         if self.action_dim is None:
-            self._load(2)
+            self._load(2, need=())
         encoder = self._encoder()
         return LeHamiWorldModel(
             enc_dim=encoder.emb_dim, num_patches=encoder.num_patches, action_dim=self.action_dim,
@@ -435,7 +449,7 @@ class Thread0Benchmark:
         protocol = deep_merge(plan_protocol(self.thread0, spec), spec.get("lehami_overrides") or {})
         reuse = pairs_file.is_file()
         cfg = dict(protocol, goal_source="file", goal_file_path=str(pairs_file.resolve())) if reuse else protocol
-        _, trajectories = self._load(model.history + 1)
+        _, trajectories = self._load(model.history + 1, need=("valid",))
         result = run_planning(
             PlanningAdapter(model), trajectories["valid"], self.spec["env"], self.spec["frameskip"], cfg, out_dir
         )
@@ -459,6 +473,9 @@ class Thread0Benchmark:
             protocol, goal_source="file", goal_file_path=str(pairs_file.resolve()), saved_folder=str(out_dir),
             **checkpoint,
         )
+        from . import frame_cache
+
+        frame_cache.activate(self.spec, need=("valid",))  # thread0 builds its own dataset here; same frames, from the cache
         with working_dir(out_dir), recorded_final_states() as record:
             metrics = plan.planning_main(cfg)
             episodes = episode_metrics(record)

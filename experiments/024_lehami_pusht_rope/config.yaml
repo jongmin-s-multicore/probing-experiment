@@ -58,6 +58,10 @@ datasets:
       n_rollout: null
       normalize_action: true
       with_velocity: true
+    # Decoded-frame cache (speed only, tensors bit-identical to the decord path; lehami/frame_cache.py, README "프레임 캐시").
+    # required: true -> --check reports a PROBLEM and the stages fail if the cache is missing/incomplete (no silent fallback).
+    # Build it first: python -m lehami.frame_cache --config experiments/024_lehami_pusht_rope/config.yaml --dataset pusht
+    frame_cache: {dir: $DINO_WORK/frame_cache/pusht_noise, required: true}
     env:
       name: pusht
       kwargs: {with_velocity: true, with_target: true}
@@ -128,6 +132,7 @@ smoke:
   datasets:
     pusht:
       loader_kwargs: {n_rollout: 8}
+      frame_cache: null        # the smoke (8 episodes) decodes with decord: it also tests the uncached path
       plan:
         overrides:
           n_evals: 2

@@ -44,6 +44,7 @@ datasets:
       n_rollout: null
       normalize_action: true
       with_velocity: true
+    frame_cache: {dir: $DINO_WORK/frame_cache/pusht_noise, required: true}   # built for 024 (lehami/frame_cache.py); speed only
     env:
       name: pusht
       kwargs: {with_velocity: true, with_target: true}
@@ -69,6 +70,7 @@ smoke:
   datasets:
     pusht:
       loader_kwargs: {n_rollout: 8}
+      frame_cache: null
       plan:
         overrides:
           n_evals: 2
