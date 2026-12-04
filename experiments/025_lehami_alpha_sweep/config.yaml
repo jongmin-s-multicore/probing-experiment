@@ -1,7 +1,7 @@
 name: "025_lehami_alpha_sweep"
 hypothesis: "H025-P (notes/hypotheses.md '## 후보 U: LeHami planning 비용의 Z_K 가중치 (alpha) 탐색'; user design choice 2026-12-04; hypothesis and criterion confirmation and the GPU run are pending human approval)"
 seeds: [0, 1, 2]         # LeHami training seeds of experiment 024 (its checkpoints are reused, nothing is trained here)
-approved: false          # APPROVAL: the main session sets true only after user approval; --smoke and --check need none
+approved: true           # APPROVAL: user "confirmation of the hypothesis on 025" (2026-12-04); GPU run on the 024 RunPod pod after 024, within the shared $30 cap; main starts only after --smoke passes
 output_dir: experiments/025_lehami_alpha_sweep/outputs   # relative to the repository root; not tracked by git
 thread0_dir: thread0
 device: auto
