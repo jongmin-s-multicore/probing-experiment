@@ -1,7 +1,7 @@
 name: "024_lehami_pusht_rope"
 hypothesis: "H024-P, H024-R (notes/hypotheses.md '## 후보 T: LeHami 식 leapfrog cross-attention world model 의 planning'; 가설과 성공 기준 승인, GPU 본 실행 별도 승인 대기)"
 seeds: [0, 1, 2]         # LeHami training seeds (user choice 2026-12-04). The planning seed is 99, see datasets.*.plan
-approved: false          # APPROVAL: set to true only after the user approves the full GPU run (CLAUDE.md); --smoke does not need it
+approved: true           # APPROVAL: user approval 2026-12-04 for RunPod, answer "Smoke, then main if passing", cap "$30 (~12h on a 24GB GPU)"; the main run starts only after --smoke passes
 output_dir: experiments/024_lehami_pusht_rope/outputs   # relative to the repository root; not tracked by git
 thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner)
 device: auto
