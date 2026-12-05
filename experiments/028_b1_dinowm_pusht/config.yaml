@@ -148,5 +148,5 @@ smoke:
         budget: {env_actions: 10}
         overrides: {n_evals: 2, n_plot_samples: 2}
         arms:
-          default: {planner: {max_iter: 1, sub_planner: {num_samples: 16, topk: 4, opt_steps: 2}}}
+          default: {planner: {max_iter: 2, sub_planner: {num_samples: 16, topk: 4, opt_steps: 2}}}
           tuned: {planner_file: experiments/031_s1_pusht_cem_tune/outputs_smoke/selected_planner.json}
