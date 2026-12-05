@@ -82,6 +82,22 @@ def chunk_actions(actions: torch.Tensor, frameskip: int, start: int, n: int) -> 
     return actions[start : start + n * frameskip].reshape(n, -1)
 
 
+PROPRIO_SOURCES = ("cumulative_action",)
+
+
+def cumulative_action(entry: Dict[str, Any], dims: Sequence[int]) -> torch.Tensor:
+    """The stand-in proprio of an episode, ``(65, n_dims)``: row ``t`` is the sum of the raw (not normalised) actions
+    of ``dims`` applied before frame ``t``, so row 0 is zero for every episode. Only ``entry["actions"]`` is read."""
+    raw = entry["actions"][:, list(dims)].float()
+    return torch.cat([raw.new_zeros(1, raw.shape[1]), raw.cumsum(dim=0)])
+
+
+def proprio_stats(meta: Sequence[Dict[str, Any]], dims: Sequence[int]) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Mean and std (+1e-6) of ``cumulative_action`` over all frames of the episodes of ``meta`` (as ``action_stats``)."""
+    allv = torch.cat([cumulative_action(e, dims) for e in meta])
+    return allv.mean(0), allv.std(0) + 1e-6
+
+
 # ------------------------------------------------------------------------------------------------ the plan: who is needed
 
 
@@ -96,6 +112,10 @@ class Plan:
     ``val[level]``    held-out episodes of the same split (not in the selection), used for LeHami's validation loss
     ``probe[level]``  the first ``probe_train_per_level`` of ``train[level]`` (probe-training rows)
     ``test[level]``   the first ``test_per_level`` episodes of ``<level>_test``
+
+    With ``proprio: {source: cumulative_action}`` in the data section the plan also has the proprio statistics
+    (``proprio_mean`` / ``proprio_std`` over ``action_stats_split``, ``proprio_dim``) and ``proprio_of``. Without the
+    key nothing of this is computed and ``proprio_dim`` is 0.
     """
 
     def __init__(self, data_cfg: Dict[str, Any], root: Optional[Path] = None):
@@ -130,18 +150,37 @@ class Plan:
             self.test[level] = nums[: lim.get("test_per_level", data_cfg["test_per_level"])]
         self.stats_meta = self._meta(data_cfg["action_stats_split"])
         self.action_mean, self.action_std = action_stats(self.stats_meta, data_cfg["action_dims"])
+        self.proprio_dim = 0
+        self.proprio_mean: Optional[torch.Tensor] = None
+        self.proprio_std: Optional[torch.Tensor] = None
+        proprio_cfg = data_cfg.get("proprio")
+        if proprio_cfg:
+            if proprio_cfg.get("source") not in PROPRIO_SOURCES:
+                raise ValueError(f"data.proprio.source must be one of {PROPRIO_SOURCES}, got {proprio_cfg.get('source')!r}")
+            self.proprio_dim = len(data_cfg["action_dims"])
+            self.proprio_mean, self.proprio_std = proprio_stats(self.stats_meta, data_cfg["action_dims"])
 
     def _meta(self, split: str) -> List[Dict[str, Any]]:
         if split not in self.meta:
             self.meta[split] = load_metadata(self.root / split)
         return self.meta[split]
 
-    def actions_of(self, split: str, number: int) -> torch.Tensor:
-        """Normalised actions ``(64, n_dims)`` of an episode of a split."""
+    def _entry(self, split: str, number: int) -> Dict[str, Any]:
         meta = self._meta(split)
         if split not in self._index:
             self._index[split] = {n: i for i, n in enumerate(meta_numbers(meta))}
-        return normalized_actions(meta[self._index[split][number]], self.cfg["action_dims"], self.action_mean, self.action_std)
+        return meta[self._index[split][number]]
+
+    def actions_of(self, split: str, number: int) -> torch.Tensor:
+        """Normalised actions ``(64, n_dims)`` of an episode of a split."""
+        return normalized_actions(self._entry(split, number), self.cfg["action_dims"], self.action_mean, self.action_std)
+
+    def proprio_of(self, split: str, number: int) -> torch.Tensor:
+        """Normalised proprio ``(65, n_dims)`` of an episode of a split (``cumulative_action``; one row per frame)."""
+        if not self.proprio_dim:
+            raise ValueError("the data section has no 'proprio'")
+        raw = cumulative_action(self._entry(split, number), self.cfg["action_dims"])
+        return (raw - self.proprio_mean) / self.proprio_std
 
     def needed(self) -> Dict[str, List[int]]:
         """``{split: episode numbers}`` the frame cache has to contain (train + val of the training sizes, tests)."""
@@ -220,6 +259,7 @@ def manifest_file(cache_dir: str, split: str) -> Path:
 
 def _build_task(task: Tuple[str, str, int, int, int]) -> Tuple[int, int, Optional[str]]:
     video, out, number, image_size, expected = task
+    torch.set_num_threads(1)  # one intra-op thread per worker process (the pool has `workers` of them)
     out_path = Path(out)
     if fc._episode_done(out_path, expected) is not None:
         return number, 1, None
@@ -247,7 +287,11 @@ def build_cache(plan: Plan, cache_dir: str, image_size: int, workers: int) -> Di
         if workers <= 1:
             results = map(_build_task, tasks)
         else:
-            pool = ProcessPoolExecutor(max_workers=workers)
+            # spawn, not fork: the parent has already run torch (metadata.pt), and forked children deadlocked in
+            # F.interpolate on the inherited OpenMP state (pod 2026-12-05: 8 workers at 0% CPU in futex_wait for 38 min).
+            import multiprocessing
+
+            pool = ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"))
             results = pool.map(_build_task, tasks, chunksize=8)
         for number, status, error in results:
             built += status == 0
@@ -320,14 +364,16 @@ class ClothClips(Dataset):
     Item: ``{"obs": (seq_len, 3, H, W) float in [-1, 1], "actions": (seq_len - 1, frameskip * n_dims)}``;
     ``actions[j]`` acts between frames ``j`` and ``j + 1``. Every start offset ``0 <= s <= 64 - frameskip * (seq_len - 1)``
     is used (thread0's slicer also uses every offset) unless ``start_stride`` thins them (validation).
+    ``with_proprio`` adds ``"proprio": (seq_len, n_dims)``, the plan's proprio at the same frames as ``obs``.
     """
 
     def __init__(self, plan: Plan, cache_dir: str, entries: Sequence[Tuple[str, int]], seq_len: int, frameskip: int,
-                 start_stride: int = 1):
+                 start_stride: int = 1, with_proprio: bool = False):
         self.frames = Frames(cache_dir)
         self.seq_len, self.frameskip = seq_len, frameskip
         self.entries = list(entries)
         self.actions = [plan.actions_of(split, n) for split, n in self.entries]
+        self.proprio = [plan.proprio_of(split, n) for split, n in self.entries] if with_proprio else None
         last = N_ACTIONS - frameskip * (seq_len - 1)
         if last < 0:
             raise ValueError(f"seq_len {seq_len} x frameskip {frameskip} does not fit in {N_ACTIONS} actions")
@@ -341,7 +387,10 @@ class ClothClips(Dataset):
         split, number = self.entries[e]
         idx = [s + self.frameskip * j for j in range(self.seq_len)]
         obs = to_model_input(self.frames.read(split, number, idx))
-        return {"obs": obs, "actions": chunk_actions(self.actions[e], self.frameskip, s, self.seq_len - 1)}
+        item = {"obs": obs, "actions": chunk_actions(self.actions[e], self.frameskip, s, self.seq_len - 1)}
+        if self.proprio is not None:
+            item["proprio"] = self.proprio[e][idx]
+        return item
 
 
 def collate_clips(batch: Sequence[Dict[str, torch.Tensor]]) -> Dict[str, torch.Tensor]:
