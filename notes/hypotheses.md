@@ -670,3 +670,15 @@
 - H025-P: 학습 seed 0/1/2 각각에서, 고른 alpha 의 024 평가 쌍 (seed 99, 50쌍) 성공률 − 같은 쌍의 alpha 0 성공률 (024 의 plan 결과) ≥ 0.05. 3/3 이면 criterion_met, 하나라도 미달이면 criterion_not_met, 024 의 PushT plan 이 없거나 실패했으면 not_evaluable.
 - 해석 제한: (1) 탐색적 문턱 (50쌍의 이항 표준오차 약 0.02–0.07), 유의성 검정 아님. (2) 024 의 LeHami PushT 결과에 의존한다. (3) 효과가 있어도 Z_K 가 운동량을 담는다는 증거는 아니다 (멈춤 항 해석은 추정).
 - 확정 기록 (2026-12-04, 사용자 "confirmation of the hypothesis on 025"; 024, 025 결과 없음): H025-P 와 문턱 0.05, alpha 격자, 탐색/평가 쌍 분리 확정. GPU: 024 와 같은 RunPod L40S pod 에서 024 다음에, 024 와 합쳐 $30 상한 안. 스모크 성공 (종료 코드 0) 뒤에만 본 실행.
+
+## 후보 V: LeHami rollout 의 천 크기 보존 (lehami_cloth_size, 실험 026) (가설과 기준 사용자 확정 2026-12-05; 026 결과 없음)
+- 작성: 메인 세션 (Claude), 2026-12-05. 사용자 선택 (질문 폼, 2026-12-05): 주 지표 = open-loop rollout 의 천 크기 선형 판독 R2 (002/022 프로토콜), 학습 크기 = mid4 (a060, a080, a125, a160), 문턱 = step 12 에서 LeHami − DINO-WM ≥ 0.10, GPU = 024/025 와 같은 RunPod L40S pod 에서 025 다음 (새 예산 상한은 사용자가 정한다).
+- 배경: 022 에서 DINO-WM 의 open-loop rollout 은 step 12 에서 천 크기 판독 R2 가 single_ind 0.217, multi_60_ind_160 0.613 이었다 (022 보고서 1절, 학습 seed 3개). 024 의 LeHami 는 Z_V (현재 프레임) 와 Z_K (프레임 차분) 를 leapfrog 순서로 갱신한다. PyFleX 없이 데이터와 체크포인트만으로 잴 수 있다.
+- 질문: 같은 천 크기로 학습한 LeHami 와 DINO-WM 중, open-loop rollout 이 길어질 때 천 크기를 선형으로 더 잘 유지하는 쪽은 어느 쪽인가.
+- 데이터: cloth-sim (Drive `dino-wm-videos/[data]/[cloth-sim] cloth_move`, HF `hanbin5/cloth-sim`). LeHami 학습 = mid4 의 4 크기 각 950 episode (DINO-WM mid4 와 같은 episode 목록, `hanbin5/ood-pull` 브랜치의 선택 규칙), frameskip 5. 평가 = 9 크기의 test split 각 100 episode, t=0 한 장에서 시작하는 open-loop rollout step 1..12 (실제 action).
+- DINO-WM 대조: `model_weights/dino-wm-cloth-size/outputs/train_cloth_sim_h1f5_mid4_s{0,1,2}`, epoch 15 (같은 학습 크기, 같은 seed 번호). LeHami 학습 seed 0/1/2. 학습량은 DINO-WM mid4 (61,875 step, batch 24) 를 기본으로 제안하고, 스모크 실측 비용을 보고한 뒤 사용자가 확정한다.
+- 측정: 모델마다 자기 latent 의 pooled 특징 (LeHami = Z_V, Z_K 토큰 평균을 이어 붙인 것, DINO-WM = 022 와 같은 패치 평균 z 384 차원) 에 선형 ridge probe, 라벨과 probe 학습/평가 행은 002/022 정의를 따르고 step 마다 다시 학습한다. 세부 (라벨, 행, CV) 는 실험 README 에 결과 전에 고정한다.
+- 전제 (encoder 수준): 두 모델 모두 실제 프레임 인코딩 (step 0) 의 크기 R2 − label permute R2 ≥ 0.10. 미달이면 not_evaluable.
+- H026: 학습 seed 0/1/2 각각에서 R2_LeHami(step 12) − R2_DINO-WM(step 12) ≥ 0.10 (같은 seed 번호끼리 짝). 3/3 이면 criterion_met, 하나라도 미달이면 criterion_not_met, 필요한 단계가 실패했거나 전제가 미달이면 not_evaluable. step 1..11 곡선은 판정 없이 보고한다.
+- 해석 제한: (1) seed 3개, 유의성 주장 안 함. (2) 두 모델의 특징 차원과 구조가 달라 (256 대 384, 토큰 pooling 대 패치 평균) probe 용량이 다르다. 판독 R2 차이는 "선형으로 읽히는 정도" 의 차이일 뿐 정보량 차이가 아니다. (3) 학습량, optimizer, 학습 코드가 다르다. (4) 효과가 있어도 leapfrog 구조나 Z_K 가 원인이라는 주장은 할 수 없다 (구조를 뺀 대조 없음). (5) planning 성공은 재지 않는다 (PyFleX 없음).
+- 확정 기록 (2026-12-05, 사용자 "confirm hypothesis. budget is not the probem. continue on after 025 finishes automatically"; 026 결과 없음): H026, 전제, 문턱 0.10 확정. GPU: 같은 RunPod L40S pod 에서 025 가 끝난 뒤 자동 진행, 예산 상한은 사용자가 문제 삼지 않음. 스모크 성공 (종료 코드 0) 뒤에만 본 실행 (024, 025 와 같은 규칙).

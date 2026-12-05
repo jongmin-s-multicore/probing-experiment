@@ -1,0 +1,98 @@
+name: "026_lehami_cloth_size"
+hypothesis: "H026 (notes/hypotheses.md '## 후보 V: LeHami rollout 의 천 크기 보존'; user selection 2026-12-05)"
+seeds: [0, 1, 2]         # LeHami training seeds; DINO-WM mid4 seed numbers are paired by the same number
+approved: true           # user confirmed 2026-12-05: confirm hypothesis. budget is not the problem. continue on after 025 finishes automatically
+output_dir: experiments/026_lehami_cloth_size/outputs   # relative to the repository root; not tracked by git
+thread0_dir: thread0     # LeHami's frozen DINOv2 encoder (models.dino) comes from here, as in 024
+device: auto
+stages: [train, extract_lehami, extract_dinowm, probe]
+
+drive:
+  remote: gdrive_rw:exp026_work   # the output directory is copied to <remote>/<name> at the end (smoke: <name>_smoke)
+  flags: []
+
+# ---- judged by lehami/verdict.py judge_paired; fixed before any result (notes/hypotheses.md, 후보 V) ----
+# Per training seed (LeHami and DINO-WM paired by seed number), at rollout step 12:
+#   r2_unseen(LeHami) - r2_unseen(DINO-WM) >= 0.10; 3/3 -> criterion_met, any miss -> criterion_not_met.
+# Precondition: for every seed and both models, the step-0 read-out of the real frame beats its label-permutation control by >= 0.10
+#   (r2_unseen - perm_r2_unseen); a miss, a missing number or a smoke run -> not_evaluable.
+# The role 'unseen' (sizes the model was not trained on) is 022's headline role (022 report: 'out' node, unseen).
+criteria:
+  cloth_size:
+    rule: paired_difference
+    metric: r2_unseen
+    step: 12
+    margin: 0.10
+    precondition: {step: 0, margin: 0.10, control_metric: perm_r2_unseen}
+
+data:
+  root: $DATASET_DIR/cloth_sim          # <root>/<split>/{episode_%05d.mp4, metadata.pt}
+  levels: [a026, a040, a060, a080, ind, a125, a160, a200, a248]
+  area_ratio: {a026: 0.259, a040: 0.399, a060: 0.599, a080: 0.801, ind: 1.0, a125: 1.249, a160: 1.6, a200: 2.0, a248: 2.479}   # = 002 config data_impl.area_ratio (checked by --check)
+  train_levels: [a060, a080, a125, a160]  # DINO-WM mid4
+  # DINO-WM mid4 episode rule (thread0 branch hanbin5/ood-pull, cloth_mid4_seeds03/run_train.sh: --extra_train all:mod40=0.1.2.....18
+  # --base_train none): episode number % 40 in 0..18 -> 950 of the 2,000 episodes of each *_train split.
+  select: {modulus: 40, residues: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], expected_per_level: 950}
+  # LeHami's validation episodes: the same splits' episodes that DINO-WM did NOT train on (residue 19: 50 per size, 200 in all).
+  # (DINO-WM validated on 200 held-out 1.00x episodes; not reproducible here and not a trained size.)
+  val: {residues: [19]}
+  action_dims: [0, 1, 2, 4, 5, 6]       # dims 3 and 7 are constant (thread0 conf/env/cloth_sim.yaml)
+  action_stats_split: ind_train         # DINO-WM normalises with the statistics of the whole 1.00x training split (checkpoint README)
+  frameskip: 5
+  image_size: 224
+  probe_train_per_level: 225            # 4 sizes x 225 = 900 probe-training rows (022 used 900), first 225 of the mid4 selection per size
+  test_per_level: 100                   # 9 sizes x 100 = 900 test rows
+  frame_cache: {dir: $DINO_WORK/frame_cache/cloth_sim}   # lehami/cloth_cache.py; uint8 224x224, speed only
+
+encoder: {kind: dinov2, name: dinov2_vits14}
+
+model:                  # as 024
+  dim: 128
+  num_k_tokens: 8
+  num_v_tokens: 8
+  num_heads: 4
+  history: 2
+  num_substeps: 1
+  damping: false
+  static_init_prob: 0.5
+
+train:
+  # Length is expressed as total optimizer steps so it can be changed after the smoke cost report. Default = DINO-WM mid4
+  # (checkpoint README: 15 epochs x 4,125 steps = 61,875, batch 24). total_steps must be a multiple of steps_per_epoch.
+  total_steps: 61875
+  steps_per_epoch: 4125
+  reference_total_steps: 61875   # the smoke projects its measured seconds per step to this length (not overridden by smoke)
+  batch_size: 24
+  rollout_horizon: 4
+  lr: 3.0e-4
+  weight_decay: 0.01
+  amp: true
+  num_workers: 12        # pod: 13.6 CPU cores, 125 GB RAM (024: 64 workers hit the memory limit)
+  max_val_batches: 100
+  val_start_stride: 8    # validation clips: every 8th start offset (5 per episode)
+
+rollout:
+  steps: 12              # open-loop steps 1..12 from frame 0 (single frame), real actions; step 0 = the encoded frame
+  batch_episodes: 32
+  checkpoint: last       # last.pt = the final epoch (DINO-WM is also taken at its final epoch 15, not chosen by validation loss)
+
+dinowm:
+  kind: checkpoint
+  ckpt_base: $DINO_TRAIN                  # <ckpt_base>/outputs/<run>/{hydra.yaml, checkpoints/model_<epoch>.pth}
+  run: "train_cloth_sim_h1f5_mid4_s{seed}"
+  epoch: 15
+  visual_dims: 384                        # the visual part of z; patch mean as 022
+  src: $DINOWM_SRC                        # worktree of thread0 branch hanbin5/ood-pull (the checkpoints' model code); set by pod_026.sh
+
+probe:                  # = 002 probe_impl and 006 retrain seeds (checked against 002's config by --check)
+  ridge_alphas: [0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]
+  inner_folds: 3
+  seeds: [0, 1, 2, 3, 4]
+  permute_seed_base: 1000   # permutation control for probe seed s uses RandomState(1000 + s)
+
+smoke:                  # every stage at a tiny size; verdict is forced to not_evaluable (smoke run)
+  seeds: [0, 1]
+  data:
+    limit: {train_per_level: 16, val_per_level: 4, probe_train_per_level: 8, test_per_level: 4}
+  train: {total_steps: 40, steps_per_epoch: 20, batch_size: 8, num_workers: 4, max_val_batches: 4}
+  rollout: {batch_episodes: 8}
