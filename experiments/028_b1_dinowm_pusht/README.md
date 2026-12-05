@@ -45,7 +45,7 @@ Push-T 에서 DINO-WM 을 우리 모델과 같은 조건으로 측정한다. pro
 
 ## 2 GPU 학습 (선택)
 
-`dinowm.train.num_gpus: 1` (기본, 단일 프로세스) 또는 `run.py --gpus 1,2`: `train` 단계만 `accelerate launch` 로 N 프로세스 data parallel. 전체 배치는 그대로이고 프로세스당 `batch / N` (N 이 약수가 아니면 거부, 조용히 바꾸지 않음). `train.json` 에 `num_processes`, `gpu_batch_size`, `effective_batch_size`. `num_workers` 는 프로세스당이라 CPU / RAM 이 N 배 든다. 자세한 것과 확인한 것 / 못 한 것은 [CHANGES.md](CHANGES.md) "다중 GPU". 실제 Trainer 로는 GPU 에서 처음 돌아간다.
+`dinowm.train.num_gpus: 1` (기본, 단일 프로세스) 또는 `run.py --gpus 1,2`: `train` 단계만 `accelerate launch` 로 N 프로세스 data parallel. 전체 배치는 그대로이고 프로세스당 `batch / N` (N 이 약수가 아니면 거부, 조용히 바꾸지 않음). `train.json` 에 `num_processes`, `gpu_batch_size`, `effective_batch_size`. `num_workers` 는 프로세스당이라 CPU / RAM 이 N 배 든다. 자세한 것과 확인한 것 / 못 한 것은 [CHANGES.md](CHANGES.md) "다중 GPU". 실제 Trainer 로는 GPU 에서 처음 돌아간다. pod 에서 P2P 켠 채로 2 GPU 가 멈춘 적이 있어 `nccl_p2p_disable` (기본 true, `NCCL_P2P_DISABLE=1`) 과 진전이 없으면 launch 를 죽이는 watchdog (`watchdog_start_seconds` 1800, `watchdog_step_seconds` 3600, 종료 코드 124) 가 기본으로 켜져 있다.
 
 ## 쌍 파일 (다른 실험이 읽는 인터페이스)
 

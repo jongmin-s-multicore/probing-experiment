@@ -33,6 +33,7 @@ agent:                     # state-input SAC written in torch (no new dependency
   snapshot_every_env_steps: 10000
   eval_episodes_per_snapshot: 10   # without noise; the return of a snapshot is their mean
   eval_seed_base: 5000
+  snapshot_window_env_steps: null  # optional [lo, hi]: only snapshots with lo <= env steps <= hi (null = all, today's behaviour)
 
 collect:                   # 900 episodes (the plan: 500-1,000), the same data for DINO-WM and LeHami
   seed: 0
@@ -47,6 +48,16 @@ collect:                   # 900 episodes (the plan: 500-1,000), the same data f
 
 goal_image:                # rendered from a state that is set directly; saved as outputs/dataset/goal.png
   state: ball at rest inside the cup
+
+# Mid-band remedy, run with `run.py --remediate-mid` after the normal run (user decision 2026-12-05): no snapshot of the 10k-interval SAC run
+# had an eval return in [200, 600], so SAC (same agent seed) is run again into outputs/<agent_dir> with a finer snapshot interval and ONLY the
+# 300 mid episodes are re-collected from the snapshots in the band (spread evenly). Early / late episodes and their split stay; the old mid
+# episodes move to outputs/dataset/_superseded_mid/. No snapshot in the band even then: band_missed is recorded and the run stops (the band is not widened).
+# Deviation from the spec's 10k snapshot interval: recorded in CHANGES.md and README.md.
+mid_remedy:
+  agent_dir: agent_fine
+  snapshot_every_env_steps: 1000
+  snapshot_window_env_steps: null  # [lo, hi] to restrict the evaluations (saves time); null = all 300 snapshots. A window skips the evaluations that advance torch's generator, so the run no longer reproduces the 10k run: keep null
 
 # ---- acceptance checks of the data (not a hypothesis); the result is 'accepted' or 'not_accepted' with the reasons ----
 criteria:
@@ -66,3 +77,4 @@ smoke:
       mid: {episodes: 2}
       late: {episodes: 2}
   env: {episode_env_steps: 40}
+  mid_remedy: {snapshot_every_env_steps: 500}

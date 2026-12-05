@@ -45,11 +45,15 @@ def gpu_info() -> Dict[str, Any]:
 # ---------------------------------------------------------------------------------------------- arms
 
 
-def read_tuned_planner(path: Path) -> Dict[str, Any]:
+def read_tuned_planner(path: Path, plan_spec: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """031's ``selected_planner.json`` -> ``{"n_taken_actions", "sub_planner": {...}}``. The file is searched at the top
     level and under ``planner`` / ``selected``; its format is not fixed yet (031 has no run.py), so anything else is an
     error that names the missing keys."""
     data = json.loads(Path(path).read_text())
+    if plan_spec is not None:  # same check as lehami.pusht_protocol.read_selected: same budget and check schedule
+        for key in ("budget", "success_check"):
+            if data.get(key) != plan_spec[key]:
+                raise ValueError(f"{path}: {key} {data.get(key)} differs from this experiment's {plan_spec[key]}")
     for node in (data, data.get("planner"), data.get("selected"), (data.get("selected") or {}).get("planner")
                  if isinstance(data.get("selected"), dict) else None):
         if isinstance(node, dict) and "n_taken_actions" in node and isinstance(node.get("sub_planner"), dict):
@@ -66,7 +70,7 @@ def arm_planner(arm: str, plan_spec: Dict[str, Any], root: Path) -> Dict[str, An
     thread0's own shape (H == k == check_every); otherwise ``PeriodicCheckMPCPlanner``."""
     spec = plan_spec["arms"][arm]
     if "planner_file" in spec:
-        chosen = read_tuned_planner(root / spec["planner_file"])
+        chosen = read_tuned_planner(root / spec["planner_file"], plan_spec)
         planner = {"n_taken_actions": chosen["n_taken_actions"], "sub_planner": chosen["sub_planner"]}
         if chosen.get("warm_start") is not None:
             planner["warm_start"] = bool(chosen["warm_start"])

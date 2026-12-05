@@ -100,7 +100,8 @@ class LeHamiAdapter:
     def __init__(self, model, device: torch.device, lambda_k: float = 0.0):
         if getattr(model, "proprio_dim", 0):
             raise ValueError("the DMControl experiments are vision-only: build the model without proprio")
-        self.model = model.eval()
+        model.eval()
+        self.model = model
         self.device = device
         self.lambda_k = float(lambda_k)
         self.action_dim = int(model.action_dim)

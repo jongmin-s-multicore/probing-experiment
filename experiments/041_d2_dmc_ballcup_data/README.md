@@ -66,3 +66,6 @@ python experiments/041_d2_dmc_ballcup_data/run.py --gpu 0           # 본 실행
 `--smoke --no_upload` 통과(6 에피소드, acceptance `smoke_not_judged`). `selftest.py` 가 이제 있다. 전체 SAC 학습과 수집은 실행하지 않았다.
 
 세부 파일, 스펙과 다른 점, GPU 실행에 아직 필요한 것은 [CHANGES.md](CHANGES.md). `approved: false` 유지, 가설 후보 X 는 확정되지 않았다.
+
+### Mid-band remedy (2026-12-05, user decision)
+스펙의 10k 스냅샷 간격에서 벗어난 점: 10k 간격 SAC 의 어떤 스냅샷도 평가 return 이 [200, 600] 에 없어 mid 밴드가 `band_missed` 였다. 같은 agent seed(0)로 SAC 를 1000 env step 간격 스냅샷으로 다시 돌려(`outputs/agent_fine`) mid 300 에피소드만 그 밴드의 스냅샷에서 다시 수집한다(early / late 와 그 split 은 유지, 이전 mid 는 `outputs/dataset/_superseded_mid/` 로 이동). 1000 간격에서도 밴드에 스냅샷이 없으면 밴드를 넓히지 않고 `band_missed` 를 기록하고 멈춘다(종료 코드 3). 새 SAC 가 기존 10k 시점의 평가 return 을 재현했는지는 `stages/mid_remedy.json` 에 기록한다. 실행: `python experiments/041_d2_dmc_ballcup_data/run.py --remediate-mid --gpu 0`. 자세한 내용은 CHANGES.md.

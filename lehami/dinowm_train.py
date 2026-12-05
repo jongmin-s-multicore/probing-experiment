@@ -60,6 +60,9 @@ SWITCH_DEFAULTS = {
     "step_timing_first_n": 20,
     "num_workers": None,            # null: the released value (PER PROCESS: N processes start N x this many workers)
     "num_gpus": 1,                  # 1: the single-process path; N > 1: accelerate launch with N processes (data parallel)
+    "nccl_p2p_disable": True,       # N > 1: set NCCL_P2P_DISABLE=1 unless already set (a 2-GPU launch hung with P2P on 4x RTX 6000 Ada)
+    "watchdog_start_seconds": 1800,   # N > 1: kill the launch if no optimizer step finished this long after the start (setup, cache build)
+    "watchdog_step_seconds": 3600,    # N > 1: kill it if no step finished for this long later (includes validation between epochs)
 }
 
 
@@ -100,8 +103,58 @@ def launch_command(num_gpus: int, module_args: List[str], mixed_precision: str, 
             "-m", "lehami.dinowm_runner"] + list(module_args)
 
 
+def run_with_watchdog(cmd: List[str], env: Dict[str, str], heartbeat: Path, start_seconds: float, step_seconds: float,
+                      poll: float = 2.0) -> int:
+    """Runs ``cmd`` in its own process group and kills the whole group when the heartbeat file does not progress: no
+    first heartbeat within ``start_seconds`` of the start, or none for ``step_seconds`` since the last one. Returns the
+    exit code, or 124 when the watchdog killed it (the reason is printed). The training touches the file at its start
+    and after every optimizer step (``on_step`` in ``stage_train``, main process)."""
+    import signal
+
+    heartbeat = Path(heartbeat)
+    heartbeat.unlink(missing_ok=True)
+    proc = subprocess.Popen(cmd, env=env, start_new_session=True)
+    t0 = last = time.time()
+    seen_step = False
+    mtime = None
+    while True:
+        code = proc.poll()
+        if code is not None:
+            return code
+        now = time.time()
+        if heartbeat.is_file():
+            m = heartbeat.stat().st_mtime
+            if m != mtime:
+                mtime, last = m, now
+                seen_step = seen_step or heartbeat.read_text().strip().startswith("step")
+        limit = step_seconds if seen_step else start_seconds
+        if now - last > limit:
+            print(f"WATCHDOG: no training progress for {now - last:.0f} s (limit {limit:.0f} s, "
+                  f"{'after the first step' if seen_step else 'before the first step'}); killing the launch group "
+                  f"(NCCL_P2P_DISABLE={env.get('NCCL_P2P_DISABLE')})", flush=True)
+            for sig in (signal.SIGTERM, signal.SIGKILL):
+                try:
+                    os.killpg(proc.pid, sig)
+                except ProcessLookupError:
+                    break
+                try:
+                    proc.wait(timeout=15)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+            return 124
+        time.sleep(poll)
+
+
+def touch_heartbeat(text: str) -> None:
+    path = os.environ.get("LEHAMI_HEARTBEAT")
+    if path:
+        Path(path).write_text(f"{text} {time.time():.0f}\n")
+
+
 def launch_train(cfg: Dict[str, Any], module_args: List[str], num_gpus: int) -> int:
-    """Runs the multi-process training as a child and returns its exit code (0 only if every process succeeded)."""
+    """Runs the multi-process training as a child and returns its exit code (0 only if every process succeeded;
+    124 when the watchdog killed a hung launch)."""
     opts = train_options(cfg["dinowm"]["train"])
     cpu = not torch.cuda.is_available()
     if not cpu and torch.cuda.device_count() < num_gpus:
@@ -112,7 +165,14 @@ def launch_train(cfg: Dict[str, Any], module_args: List[str], num_gpus: int) -> 
     env = dict(os.environ, LEHAMI_DDP_CHILD="1")
     if cpu:
         env["ACCELERATE_USE_CPU"] = "true"
-    return subprocess.call(cmd, env=env)
+    if opts["nccl_p2p_disable"] and "NCCL_P2P_DISABLE" not in env:
+        env["NCCL_P2P_DISABLE"] = "1"
+    heartbeat = Path(os.environ.get("TMPDIR", "/tmp")) / f"lehami_train_heartbeat_{os.getpid()}"
+    env["LEHAMI_HEARTBEAT"] = str(heartbeat)
+    try:
+        return run_with_watchdog(cmd, env, heartbeat, float(opts["watchdog_start_seconds"]), float(opts["watchdog_step_seconds"]))
+    finally:
+        heartbeat.unlink(missing_ok=True)
 
 
 def build_train_cfg(released, train_cfg: Dict[str, Any], opts: Dict[str, Any], data_path: str, run_base: str,
@@ -239,7 +299,10 @@ def stage_train(cfg: Dict[str, Any], smoke: bool, run_dir: Path, released_yaml: 
         marks: List[float] = [time.perf_counter()]
         first_n = int(opts["step_timing_first_n"])
 
+        touch_heartbeat("start")
+
         def on_step(step: int) -> None:
+            touch_heartbeat(f"step {step}")
             if step <= first_n:
                 if torch.cuda.is_available():
                     torch.cuda.synchronize()
@@ -274,7 +337,9 @@ def stage_train(cfg: Dict[str, Any], smoke: bool, run_dir: Path, released_yaml: 
             "config_source": str(released_yaml),
             "modifications": mods,
             "options": {k: opts[k] for k in ("has_decoder", "mixed_precision", "max_optimizer_steps",
-                                             "checkpoint_fractions", "num_workers", "num_gpus")},
+                                             "checkpoint_fractions", "num_workers", "num_gpus",
+                                             "nccl_p2p_disable", "watchdog_start_seconds", "watchdog_step_seconds")},
+            "nccl_p2p_disable_env": os.environ.get("NCCL_P2P_DISABLE"),  # the value the processes ran with
             "feature_cache": cache_info,
             "optimizer_steps": int(wrapped.steps_done),
             "optimizer_steps_budget": total_steps,

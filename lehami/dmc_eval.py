@@ -57,7 +57,8 @@ class DinoWmRollout(_RolloutBase):
     kind = "dinowm"
 
     def __init__(self, wm, device, action_mean, action_std, transform=None, pool_grid: int = 7):
-        self.wm, self.device, self.grid = wm.eval(), device, int(pool_grid)
+        wm.eval()  # thread0's VWorldModel.eval() returns None (do not chain it)
+        self.wm, self.device, self.grid = wm, device, int(pool_grid)
         self.mean, self.std = action_mean.to(device).float(), action_std.to(device).float()
         self.transform = transform
 
@@ -99,7 +100,8 @@ class LeHamiRollout(_RolloutBase):
     kind = "lehami"
 
     def __init__(self, model, device):
-        self.model, self.device = model.eval(), device
+        model.eval()
+        self.model, self.device = model, device
         self.history = int(model.history)
 
     def probe_features(self, raw: torch.Tensor) -> torch.Tensor:

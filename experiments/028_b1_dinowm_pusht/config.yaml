@@ -66,6 +66,9 @@ dinowm:                    # trained with thread0/train.py, unchanged code
     step_timing_first_n: 20   # per-step wall-clock of the first N optimizer steps goes to train.json
     num_workers: null         # null: the released env.num_workers. PER PROCESS: with num_gpus N the run starts N x this many DataLoader workers (CPU quota / RAM)
     num_gpus: 1               # 1: single-process path (as released). N > 1: accelerate launch with N processes, data parallel; training.batch_size stays the GLOBAL batch (gpu batch = batch / N; a non-divisor is refused). CLI: run.py --gpus 1,2
+    nccl_p2p_disable: true    # num_gpus > 1: set NCCL_P2P_DISABLE=1 unless the environment already has it (pod 2026-12-05: the 2-GPU smoke hung without it, 67 s with it). Recorded in train.json
+    watchdog_start_seconds: 1800   # num_gpus > 1: kill the launch group (exit 124, train fails) if no optimizer step finished within this long after the start
+    watchdog_step_seconds: 3600    # ... or if none finished for this long afterwards (includes validation between epochs); raise it for a real run if one epoch's validation is longer
 
 rollout_long:              # spec section 4.5
   horizons: [10, 20, 40]   # open-loop steps with the real actions; only episodes long enough are used, their number is reported
@@ -142,7 +145,7 @@ smoke:
       frame_cache: null
       plan:
         pairs_file: experiments/028_b1_dinowm_pusht/outputs_smoke/pusht/plan_pairs.pkl
-        budget: {env_actions: 5}
+        budget: {env_actions: 10}
         overrides: {n_evals: 2, n_plot_samples: 2}
         arms:
           default: {planner: {max_iter: 1, sub_planner: {num_samples: 16, topk: 4, opt_steps: 2}}}

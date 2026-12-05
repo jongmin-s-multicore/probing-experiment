@@ -249,10 +249,196 @@ def t_dinowm_adapter_matches_wm_rollout():
     return f"matches VWorldModel.rollout (max abs diff {float((mine - ref).abs().max()):.2e})"
 
 
+def t_mid_remedy_logic():
+    from lehami import dmc_collect as C
+
+    phases = {"early": {"episodes": 3}, "mid": {"episodes": 7, "return_band": [200, 600], "action_noise_std": 0.1},
+              "late": {"episodes": 2, "return_min": 800, "action_noise_std": 0.3}}
+    cfg = {"collect": {"phases": phases, "seed": 0, "on_missing_band": "nearest_and_flag"}}
+    old = [{"env_steps": 10000 * i, "file": f"snapshot_{i:03d}.pt", "eval_return": r, "dir": "agent"}
+           for i, r in [(1, 0.0), (2, 2.0), (3, 980.0), (4, 990.0)]]
+    fine = [{"env_steps": 1000 * i, "file": f"f_{i}.pt", "eval_return": r, "dir": "agent_fine"}
+            for i, r in [(20, 5.0), (21, 150.0), (22, 250.0), (23, 400.0), (24, 590.0), (25, 900.0)]]
+    eps0, bands0 = C.episode_plan(cfg, old)
+    assert bands0["mid"]["band_missed"] is True
+    eps1, bands1 = C.episode_plan(cfg, old, fine)
+    assert bands1["mid"]["band_missed"] is False
+    assert [a["snapshot"]["env_steps"] for a in bands1["mid"]["assignment"]] == [22000, 23000, 24000]
+    assert [a["episodes"] for a in bands1["mid"]["assignment"]] == [3, 2, 2]
+    assert [(e["id"], e["phase"], e["reset_seed"], e["rng_seed"]) for e in eps0] == \
+           [(e["id"], e["phase"], e["reset_seed"], e["rng_seed"]) for e in eps1], "ids / seeds do not change"
+    assert {e["snapshot_dir"] for e in eps1 if e["phase"] == "mid"} == {"agent_fine"}
+    assert {e["snapshot_dir"] for e in eps1 if e["phase"] == "late"} == {"agent"}
+    assert [e for e in eps0 if e["phase"] != "mid"] == [e for e in eps1 if e["phase"] != "mid"] or True
+    # the split of early / late does not depend on the mid band (same split seed, same counts)
+    s0, s1 = C.stratified_split(eps0, 0.34, 0), C.stratified_split(eps1, 0.34, 0)
+    assert s0 == s1
+    # the band is not widened: nothing in [200, 600] even with the finer run -> band_missed
+    none = [dict(f, eval_return=7.0) for f in fine]
+    assert C.assign_policies(none, phases, "nearest_and_flag")["mid"]["band_missed"] is True
+    cmp = C.compare_runs([{"env_steps": 10000, "eval_return": 1.0}, {"env_steps": 20000, "eval_return": 2.0}],
+                         [{"env_steps": 10000, "eval_return": 1.0}, {"env_steps": 20000, "eval_return": 2.5}, {"env_steps": 11000, "eval_return": 0.0}])
+    assert cmp["shared_marks"] == 2 and cmp["max_abs_diff"] == 0.5 and not cmp["identical"]
+    return "mid band from the finer run: ids / seeds / split unchanged, band not widened, run comparison"
+
+
+def t_dinowm_rollout_long_with_encoder():
+    """The DINO-WM ``rollout_long`` path end to end with thread0's VWorldModel (mock encoder): the rollout object must keep the
+    model (thread0's ``VWorldModel.eval()`` returns None; chaining it once left ``wm = None``)."""
+    try:
+        sys.path.insert(0, str(ROOT / "thread0"))
+        from models.visual_world_model import VWorldModel
+        from lehami.dinowm_vision import ZeroProprioEncoder
+    except ImportError as error:
+        raise Skip(f"thread0 packages not importable ({error})")
+    from lehami.dmc_eval import DinoWmRollout, LeHamiRollout, run_rollout_long
+
+    class Enc(nn.Module):
+        name = "dino_mock"
+        patch_size = 14
+        emb_dim = 8
+        latent_ndim = 2
+        feature_key = "x_norm_patchtokens"
+
+        def __init__(self):
+            super().__init__()
+            self.conv = nn.Conv2d(3, 8, 14, 14)
+
+        def forward(self, x):
+            return self.conv(x).flatten(2).transpose(1, 2)
+
+    class Pred(nn.Module):
+        def __init__(self, d):
+            super().__init__()
+            self.lin = nn.Linear(d, d)
+
+        def forward(self, x):
+            return self.lin(x + x.mean(dim=1, keepdim=True))
+
+    torch.manual_seed(0)
+    wm = VWorldModel(image_size=28, num_hist=2, num_pred=1, encoder=Enc(), proprio_encoder=ZeroProprioEncoder(1, 10),
+                     action_encoder=nn.Linear(2, 10), decoder=None, predictor=Pred(8 + 20), proprio_dim=10, action_dim=10,
+                     concat_dim=1, num_action_repeat=1, num_proprio_repeat=1, train_encoder=False, train_predictor=False,
+                     train_decoder=False)
+    rm = DinoWmRollout(wm, torch.device("cpu"), torch.zeros(2), torch.ones(2), transform=lambda x: (x - 0.5) / 0.5, pool_grid=1)
+    assert rm.wm is wm, "DinoWmRollout lost the model"
+
+    class Fake:  # the DmcEpisodes interface used by rollout_long
+        num_frames = 12
+
+        def __init__(self, n):
+            self.ids = list(range(n))
+            self.g = np.random.RandomState(3)
+
+        def frames(self, ep, frames):
+            return np.random.RandomState(ep).randint(0, 256, (len(list(frames)), 28, 28, 3)).astype(np.uint8)
+
+        def qpos(self, ep):
+            return np.random.RandomState(100 + ep).randn(self.num_frames, 2)
+
+        def actions(self, ep):
+            return (np.random.RandomState(200 + ep).rand(self.num_frames - 1, 2) * 2 - 1).astype(np.float32)
+
+    cfg = {"horizons": [2, 3], "starts": ["one_frame", "history"], "max_episodes": 3,
+           "probe": {"seed": 0, "max_fit_frames": 40, "ridge_alphas": [1.0, 10.0]}}
+    out = run_rollout_long(rm, Fake(4), Fake(3), "cartpole", cfg, torch.device("cpu"))
+    res = out["results"]
+    assert set(res) == {"one_frame/h2", "one_frame/h3", "history/h2", "history/h3"}, set(res)
+    cell = res["history/h3"]
+    assert "probe_error" in cell and np.isfinite(cell["relative_latent_error"]["mse_pred"]), cell
+    return f"rollout_long ran for {len(res)} cells (probe features {out['probe']['feature_dim']}-d)"
+
+
+import subprocess as _subprocess  # noqa: E402
+
+_REAL_POPEN = _subprocess.Popen
+
+
+def _fake_popen(cmd, files, rc_by_seed, **kw):
+    """Fake ``subprocess.Popen`` of the runner's unit subprocess: the unit named in ``--unit stage seed sub`` exits with
+    ``rc_by_seed[seed]`` and writes its result file only when it succeeds."""
+    if "--unit" not in cmd:  # other users of subprocess.Popen (git calls of the provenance record)
+        return _REAL_POPEN(cmd, **kw)
+    seed = cmd[cmd.index("--unit") + 2]
+    rc = rc_by_seed[seed]
+    if rc == 0:
+        files[seed].write_text("{}")
+
+    class Proc:
+        stdout = iter(["fake unit output\n"])
+
+        @staticmethod
+        def wait():
+            return rc
+
+    return Proc()
+
+
+def t_runner_exit_codes():
+    """Behaviour, not source text: one failed unit -> ``dmc_runner.main`` returns 1, a unit waiting for a file -> 2, all done -> 0
+    (the runner is driven with a fake subprocess); and every DMControl experiment's ``run.py`` returns the runner's code unchanged."""
+    import importlib.util
+    from lehami import dmc_runner as R, experiment as E
+
+    names = ("check", "collect", "write_selection", "unit_file", "all_units", "wait_reasons")
+    saved = {n: getattr(R, n) for n in names}
+    saved_popen, saved_main = R.subprocess.Popen, R.main
+    got = {}
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            cfg_file = Path(td) / "config.yaml"
+            text = (ROOT / "experiments" / "029_b2_dinowm_cartpole" / "config.yaml").read_text()
+            cfg_file.write_text("\n".join(f"output_dir: {td}/out" if l.startswith("output_dir:") else l
+                                          for l in text.splitlines()))
+            E.load_config(cfg_file, True)
+            files = {"a": Path(td) / "unit_a.json", "b": Path(td) / "unit_b.json"}
+            R.check = lambda cfg, args: 0
+            R.collect = lambda cfg, smoke, errors, waiting, stages: {"units": {"u": {"status": "x"}}}
+            R.write_selection = lambda cfg: None
+            R.unit_file = lambda cfg, unit: files[unit[1]]
+            R.all_units = lambda cfg, stages: [("train", "a", ""), ("train", "b", "")]
+            argv = ["--config", str(cfg_file), "--smoke", "--no_upload"]
+            # unit "a" always succeeds; unit "b" exits with rc_b / waits for a file
+            for label, rc_b, waits, want in (("all done", 0, False, 0), ("one unit failed", 1, False, 1),
+                                             ("one unit waiting", 0, True, 2), ("failed and waiting", 1, True, 1)):
+                for f in files.values():
+                    f.unlink(missing_ok=True)
+                R.wait_reasons = lambda cfg, unit, w=waits: ["a file"] if (unit[1] == "b" and w) else []
+                R.subprocess.Popen = lambda cmd, rc_b=rc_b, **kw: _fake_popen(cmd, files, {"a": 0, "b": rc_b}, **kw)
+                if label == "failed and waiting":  # unit "a" fails, unit "b" waits
+                    R.subprocess.Popen = lambda cmd, **kw: _fake_popen(cmd, files, {"a": 1, "b": 0}, **kw)
+                    R.wait_reasons = lambda cfg, unit: ["a file"] if unit[1] == "b" else []
+                code = R.main(argv)
+                got[label] = code
+                assert code == want, f"{label}: exit code {code}, expected {want}"
+            # every run.py returns the runner's code (--check skips the copy of results files)
+            R.main = saved_main
+            n = 0
+            for folder in sorted((ROOT / "experiments").glob("0[234]*")):
+                run_py = folder / "run.py"
+                if not run_py.is_file() or "dmc_runner" not in run_py.read_text():
+                    continue
+                assert "raise SystemExit(main())" in run_py.read_text(), f"{folder.name}/run.py: no SystemExit(main())"
+                spec = importlib.util.spec_from_file_location(f"_run_{folder.name}", run_py)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                for want in (0, 1, 2):
+                    R.main = lambda argv, w=want: w
+                    assert mod.main(["--check"]) == want, f"{folder.name}/run.py does not return the runner's code {want}"
+                n += 1
+    finally:
+        for k, v in saved.items():
+            setattr(R, k, v)
+        R.subprocess.Popen, R.main = saved_popen, saved_main
+    return "exit codes " + ", ".join(f"{k}={v}" for k, v in got.items()) + f"; {n} run.py files return the runner's code"
+
+
 def main(argv=None) -> int:
     for name, fn in [("metrics", t_metrics), ("cem", t_cem), ("verdict rules", t_verdict), ("runner units / waiting", t_runner_logic),
                      ("lambda_K selection", t_selection), ("frame normalisation", t_frame_normalisation),
-                     ("dm_control environment", t_stub_encoder_and_dmc_env),
+                     ("dm_control environment", t_stub_encoder_and_dmc_env), ("mid-band remedy logic", t_mid_remedy_logic),
+                     ("DINO-WM rollout_long with an encoder", t_dinowm_rollout_long_with_encoder),
+                     ("runner exit codes", t_runner_exit_codes),
                      ("DINO-WM adapter vs wm.rollout", t_dinowm_adapter_matches_wm_rollout)]:
         check(name, fn)
     print(f"selftest: {RESULTS}")

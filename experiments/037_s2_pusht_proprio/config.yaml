@@ -145,7 +145,7 @@ smoke:
       frame_cache: null
       plan:
         pairs_file: experiments/028_b1_dinowm_pusht/outputs_smoke/pusht/plan_pairs.pkl
-        budget: {env_actions: 5}
+        budget: {env_actions: 10}
         overrides: {n_evals: 2, n_plot_samples: 2}
         arms:
           default: {planner: {max_iter: 1, sub_planner: {num_samples: 16, topk: 4, opt_steps: 2}}}

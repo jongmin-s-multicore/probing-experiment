@@ -16,7 +16,7 @@ import json
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 import torch
@@ -234,9 +234,21 @@ def evaluate(actor: Actor, env: DmcEnv, n_episodes: int, seed_base: int) -> Dict
 
 def train_agent(env_kwargs: Dict[str, Any], out_dir: Path, seed: int, total_env_steps: int, snapshot_every_env_steps: int,
                 eval_episodes_per_snapshot: int, eval_seed_base: int, sac: Optional[Dict[str, Any]] = None,
-                log=print) -> Dict[str, Any]:
+                log=print, snapshot_window_env_steps: Optional[Sequence[int]] = None,
+                legacy_rng_every_env_steps: Optional[int] = None) -> Dict[str, Any]:
     """Trains SAC and writes ``out_dir/snapshot_<env_steps>.pt``, ``snapshots.json``, ``last.pt``, ``train_log.jsonl``.
-    Returns a summary with the wall-clock and the throughput."""
+    Returns a summary with the wall-clock and the throughput.
+
+    A snapshot (and its evaluation: ``eval_episodes_per_snapshot`` noise-free episodes on the fixed seeds
+    ``eval_seed_base``...) is made at every multiple of ``snapshot_every_env_steps`` and at the last step. With
+    ``snapshot_window_env_steps = [lo, hi]`` only the snapshots with ``lo <= env steps <= hi`` are made. Evaluation uses
+    its own environment and the numpy generator of the training stays untouched, but ``Actor.forward`` draws noise from
+    torch's global generator even for the deterministic action, so an evaluation advances it.
+    ``legacy_rng_every_env_steps``: evaluations at other env steps than the multiples of this value restore the torch
+    generator afterwards. A run with a finer interval then draws the same random numbers as the run with this interval
+    (the extra snapshots do not change the training), up to CPU floating-point determinism. With a window the evaluations
+    outside it are not run, so the generator is no longer advanced at the old run's 10k marks outside the window: the run
+    then does NOT reproduce the old one (use the window only when that is acceptable; the 041 remedy leaves it null)."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     cfg = SacConfig(**(sac or {}))
@@ -258,8 +270,13 @@ def train_agent(env_kwargs: Dict[str, Any], out_dir: Path, seed: int, total_env_
         agent.load_state_dict(state["agent"])
         buffer.load(state["buffer"])
         step, episode, snapshots = int(state["step"]), int(state["episode"]), list(state["snapshots"])
-        rng = np.random.RandomState(seed + 1000 * (len(snapshots) + 1))
-        torch.manual_seed(seed + 1000 * (len(snapshots) + 1))
+        if "rng_numpy" in state:  # exact resume (runs from before this key was saved reseed instead)
+            rng = np.random.RandomState()
+            rng.set_state(state["rng_numpy"])
+            torch.set_rng_state(state["rng_torch"])
+        else:
+            rng = np.random.RandomState(seed + 1000 * (len(snapshots) + 1))
+            torch.manual_seed(seed + 1000 * (len(snapshots) + 1))
         log(f"resumed from {last}: {step * repeat} env steps, {len(snapshots)} snapshots")
     train_log = out_dir / "train_log.jsonl"
     t_start = time.time()
@@ -294,9 +311,15 @@ def train_agent(env_kwargs: Dict[str, Any], out_dir: Path, seed: int, total_env_
             t_update += time.perf_counter() - t0
         if step % snap_every == 0 or step == total_agent_steps:
             env_steps = step * repeat
+            if snapshot_window_env_steps is not None and not (
+                    int(snapshot_window_env_steps[0]) <= env_steps <= int(snapshot_window_env_steps[1])):
+                continue
             if any(s["env_steps"] == env_steps for s in snapshots):
                 continue
+            torch_state = torch.get_rng_state()
             result = evaluate(agent.actor, eval_env, eval_episodes_per_snapshot, eval_seed_base)
+            if legacy_rng_every_env_steps and env_steps % int(legacy_rng_every_env_steps) != 0:
+                torch.set_rng_state(torch_state)
             name = f"snapshot_{env_steps:07d}.pt"
             torch.save({"actor": agent.actor.state_dict(), "dims": agent.actor.dims, "env_steps": env_steps},
                        out_dir / name)
@@ -305,7 +328,7 @@ def train_agent(env_kwargs: Dict[str, Any], out_dir: Path, seed: int, total_env_
             (out_dir / "snapshots.json").write_text(json.dumps(
                 {"config": asdict(cfg), "eval_seed_base": eval_seed_base, "snapshots": snapshots}, indent=2))
             torch.save({"agent": agent.state_dict(), "buffer": buffer.state(), "step": step, "episode": episode,
-                        "snapshots": snapshots}, last)
+                        "snapshots": snapshots, "rng_numpy": rng.get_state(), "rng_torch": torch.get_rng_state()}, last)
             log(f"env_steps {env_steps}: eval return {result['mean']:.1f} (+- {result['std']:.1f}), "
                 f"{time.time() - t_start:.0f} s")
     wall = time.time() - t_start

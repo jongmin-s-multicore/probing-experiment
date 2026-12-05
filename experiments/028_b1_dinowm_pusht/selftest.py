@@ -219,6 +219,44 @@ def t_ddp_cpu():
     assert abs(one["param_sum"] - two_a["param_sum"]) < 1e-5
 
 
+def t_watchdog():
+    import os
+    import subprocess
+    import time
+
+    from lehami.dinowm_train import run_with_watchdog, train_options
+
+    o = train_options({})
+    assert o["nccl_p2p_disable"] is True and o["watchdog_start_seconds"] > 0 and o["watchdog_step_seconds"] > 0
+    with tempfile.TemporaryDirectory() as tmp:
+        hb = Path(tmp) / "hb"
+        py = sys.executable
+        env = dict(os.environ)
+        t0 = time.time()  # never any heartbeat: killed after the start limit
+        assert run_with_watchdog([py, "-c", "import time; time.sleep(60)"], env, hb, 2, 60, poll=0.2) == 124
+        assert time.time() - t0 < 30
+        # a heartbeat then a stall: killed after the step limit (and not at the start limit)
+        code = f"import time,pathlib; pathlib.Path({str(hb)!r}).write_text('step 1'); time.sleep(60)"
+        t0 = time.time()
+        assert run_with_watchdog([py, "-c", code], env, hb, 30, 2, poll=0.2) == 124 and time.time() - t0 < 25
+        # steady progress and a clean exit: exit code passed through, not killed
+        code = (f"import time,pathlib\nfor i in range(6):\n pathlib.Path({str(hb)!r}).write_text('step %d' % i); time.sleep(0.5)")
+        assert run_with_watchdog([py, "-c", code], env, hb, 3, 3, poll=0.2) == 0
+        assert run_with_watchdog([py, "-c", "import sys; sys.exit(3)"], env, hb, 5, 5, poll=0.2) == 3
+        # the child's own children die with it (process group)
+        sub = Path(tmp) / "pid"
+        code = f"import subprocess,sys,time; p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)']); open({str(sub)!r},'w').write(str(p.pid)); time.sleep(60)"
+        assert run_with_watchdog([py, "-c", code], env, hb, 2, 2, poll=0.2) == 124
+        time.sleep(0.5)
+        pid = int(sub.read_text())
+        try:
+            os.kill(pid, 0)
+            alive = Path(f"/proc/{pid}/status").is_file() and "Z (zombie)" not in Path(f"/proc/{pid}/status").read_text()
+        except ProcessLookupError:
+            alive = False
+        assert not alive, "grandchild survived the watchdog kill"
+
+
 def t_arms():
     from lehami import dinowm_eval as de
 
@@ -228,7 +266,11 @@ def t_arms():
     assert d["sub_planner"]["horizon"] == 5 and d["sub_planner"]["num_samples"] == 300 and d["sub_planner"]["topk"] == 30
     with tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / "sel.json"
-        f.write_text(json.dumps({"planner": {"n_taken_actions": 2, "sub_planner": {"horizon": 10, "num_samples": 1000, "topk": 100, "opt_steps": 10}}}))
+
+        def put(d):  # 031 files carry the budget and the check schedule they were selected under
+            f.write_text(json.dumps(dict(d, budget=plan["budget"], success_check=plan["success_check"])))
+
+        put({"planner": {"n_taken_actions": 2, "sub_planner": {"horizon": 10, "num_samples": 1000, "topk": 100, "opt_steps": 10}}})
         plan2 = json.loads(json.dumps(plan))
         plan2["arms"]["tuned"] = {"planner_file": str(f)}
         t = de.arm_planner("tuned", plan2, Path("/"))
@@ -237,21 +279,32 @@ def t_arms():
         assert t["_target_"] == de.PERIODIC_MPC and "warm_start" not in t  # absent = warm
         # 031 v1 format: top-level n_taken_actions / warm_start / sub_planner (with var_scale)
         sub = {"horizon": 10, "num_samples": 1000, "topk": 100, "opt_steps": 10, "var_scale": 0.7}
-        f.write_text(json.dumps({"format": "031_selected_planner_v1", "n_taken_actions": 2, "warm_start": False, "sub_planner": sub}))
+        put({"format": "031_selected_planner_v1", "n_taken_actions": 2, "warm_start": False, "sub_planner": sub})
         c = de.arm_planner("tuned", plan2, Path("/"))
         assert c["_target_"] == de.WARM_MPC and c["warm_start"] is False and c["sub_planner"]["var_scale"] == 0.7
         assert c["arm_horizon"] == 10 and c["arm_n_taken"] == 2 and c["max_iter"] == 25
-        f.write_text(json.dumps({"format": "031_selected_planner_v1", "n_taken_actions": 2, "warm_start": True, "sub_planner": sub}))
+        put({"format": "031_selected_planner_v1", "n_taken_actions": 2, "warm_start": True, "sub_planner": sub})
         w = de.arm_planner("tuned", plan2, Path("/"))
         assert w["_target_"] == de.PERIODIC_MPC and "warm_start" not in w and w["sub_planner"]["var_scale"] == 0.7
         # H == k == 5: nothing to carry over, thread0's own class for either value
         sub5 = dict(sub, horizon=5)
-        f.write_text(json.dumps({"n_taken_actions": 5, "warm_start": False, "sub_planner": sub5}))
+        put({"n_taken_actions": 5, "warm_start": False, "sub_planner": sub5})
         assert de.arm_planner("tuned", plan2, Path("/"))["_target_"] == de.DEFAULT_MPC
-        f.write_text(json.dumps({"planner": {"n_taken_actions": 3, "sub_planner": {"horizon": 3}}}))
+        put({"planner": {"n_taken_actions": 3, "sub_planner": {"horizon": 3}}})
         raises(lambda: de.arm_planner("tuned", plan2, Path("/")), ValueError)  # 3 does not divide 50
-        f.write_text(json.dumps({"x": 1}))
+        put({"x": 1})
         raises(lambda: de.arm_planner("tuned", plan2, Path("/")), ValueError)  # unknown format
+        # budget / success_check of the file must equal this experiment's (as pusht_protocol.read_selected)
+        for key, bad in (("budget", {"env_actions": 10}), ("success_check", {"every_actions": 1})):
+            f.write_text(json.dumps({"n_taken_actions": 5, "warm_start": True, "sub_planner": sub5,
+                                     **{"budget": plan["budget"], "success_check": plan["success_check"]}, key: bad}))
+            try:
+                de.arm_planner("tuned", plan2, Path("/"))
+                raise AssertionError(f"{key} mismatch must raise")
+            except ValueError as error:
+                assert key in str(error) and "differs from this experiment's" in str(error), error
+        f.write_text(json.dumps({"n_taken_actions": 5, "warm_start": True, "sub_planner": sub5}))  # keys absent: also a mismatch
+        raises(lambda: de.arm_planner("tuned", plan2, Path("/")), ValueError)
 
 
 def t_warm_start_semantics():
@@ -476,7 +529,7 @@ def main(argv=None) -> int:
                      ("zero proprio encoder", t_zero_proprio), ("step budget and fractions", t_budget),
                      ("stochastic module detector", t_stochastic_modules), ("config defaults and smoke", t_config),
                      ("planner arms", t_arms), ("waiting dependencies", t_waiting),
-                     ("024 reuse verification", t_reuse_verification), ("paired bootstrap", t_bootstrap), ("multi-GPU options", t_multi_gpu), ("warm_start on/off", t_warm_start_semantics), ("2-process CPU (gloo) data parallel", t_ddp_cpu),
+                     ("024 reuse verification", t_reuse_verification), ("paired bootstrap", t_bootstrap), ("multi-GPU options", t_multi_gpu), ("NCCL / watchdog", t_watchdog), ("warm_start on/off", t_warm_start_semantics), ("2-process CPU (gloo) data parallel", t_ddp_cpu),
                      ("cached features = normal predictor input", t_feature_cache_equivalence),
                      ("real DINOv2 train/eval/batch invariance", t_real_dino)]:
         check(name, fn)

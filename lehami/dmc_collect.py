@@ -37,6 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 STAGES = ("train_agent", "collect", "manifest", "check")
 PHASES = ("early", "mid", "late")
 MANIFEST_FORMAT = 1
+SUPERSEDED = "_superseded_mid"  # old mid episodes moved aside by the remedy; not part of the dataset (not hashed)
 COLLECT_SEED_BASE = 10_000  # env.reset seeds of the collected episodes: base + seed * 1_000_000 + id (not 1000-1019, 2000-2009, 5000-)
 
 
@@ -109,18 +110,24 @@ def assign_policies(snapshots: List[Dict[str, Any]], phases: Dict[str, Any], on_
     return out
 
 
-def episode_plan(cfg: Dict[str, Any], snapshots: Optional[List[Dict[str, Any]]]) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+def episode_plan(cfg: Dict[str, Any], snapshots: Optional[List[Dict[str, Any]]],
+                 mid_snapshots: Optional[List[Dict[str, Any]]] = None) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """The ordered list of episodes (ids 0.. in phase order early, mid, late) and the per-phase band information.
-    ``snapshots`` may be None only when no phase needs a policy."""
+    ``snapshots`` may be None only when no phase needs a policy. ``mid_snapshots`` (the mid-band remedy): the snapshots of
+    the finer SAC run; the ``mid`` band is assigned from them, ``late`` still from ``snapshots``. Every snapshot dict
+    may carry ``dir`` (the run directory under the output directory, default ``agent``)."""
     phases = cfg["collect"]["phases"]
     seed = int(cfg["collect"]["seed"])
     bands = assign_policies(snapshots, phases, cfg["collect"]["on_missing_band"]) if snapshots is not None else {}
+    if mid_snapshots is not None:
+        bands["mid"] = assign_policies(mid_snapshots, phases, cfg["collect"]["on_missing_band"])["mid"]
     episodes: List[Dict[str, Any]] = []
 
     def add(phase: str, snap: Optional[Dict[str, Any]], noise: float) -> None:
         i = len(episodes)
         episodes.append({"id": i, "phase": phase, "snapshot_env_steps": None if snap is None else snap["env_steps"],
-                         "snapshot_file": None if snap is None else snap["file"], "noise_std": noise,
+                         "snapshot_file": None if snap is None else snap["file"],
+                         "snapshot_dir": None if snap is None else snap.get("dir", "agent"), "noise_std": noise,
                          "reset_seed": COLLECT_SEED_BASE + seed * 1_000_000 + i, "rng_seed": seed * 1_000_003 + i})
 
     for _ in range(int(phases["early"]["episodes"])):
@@ -144,7 +151,7 @@ def _worker_init(env_kwargs: Dict[str, Any], agent_dir: str, frames_dir: str, wo
     torch.set_num_threads(1)
     from .dmc_env import DmcEnv
 
-    _WORKER.update(env=DmcEnv(seed=0, **env_kwargs), agent_dir=agent_dir, frames_dir=frames_dir, work_dir=work_dir, actors={})
+    _WORKER.update(env=DmcEnv(seed=0, **env_kwargs), agent_dir=agent_dir, out_dir=str(Path(agent_dir).parent), frames_dir=frames_dir, work_dir=work_dir, actors={})
 
 
 def _episode_done(frames_dir: Path, work_dir: Path, ep_id: int, num_frames: int) -> bool:
@@ -169,9 +176,10 @@ def collect_episode(task: Dict[str, Any]) -> Dict[str, Any]:
     policy: Any = "uniform_random"
     if ep["snapshot_file"] is not None:
         actors = _WORKER["actors"]
-        if ep["snapshot_file"] not in actors:
-            actors[ep["snapshot_file"]] = load_actor(Path(_WORKER["agent_dir"]) / ep["snapshot_file"])
-        actor = actors[ep["snapshot_file"]]
+        key = (ep["snapshot_dir"], ep["snapshot_file"])
+        if key not in actors:
+            actors[key] = load_actor(Path(_WORKER["out_dir"]) / (ep["snapshot_dir"] or "agent") / ep["snapshot_file"])
+        actor = actors[key]
         policy = lambda obs: actor.act(obs, deterministic=True)  # noqa: E731
     t0 = time.perf_counter()
     obs = env.reset(seed=ep["reset_seed"])
@@ -241,17 +249,34 @@ def stage_train_agent(cfg: Dict[str, Any]) -> Dict[str, Any]:
     p, a = paths(cfg), cfg["agent"]
     result = train_agent(env_kwargs(cfg), p["agent"], int(a["seed"]), int(a["total_env_steps"]),
                          int(a["snapshot_every_env_steps"]), int(a["eval_episodes_per_snapshot"]),
-                         int(a["eval_seed_base"]), sac=a.get("sac"), log=log)
+                         int(a["eval_seed_base"]), sac=a.get("sac"), log=log,
+                         snapshot_window_env_steps=a.get("snapshot_window_env_steps"))
     out = {k: v for k, v in result.items() if k != "snapshots"}
     out["snapshots"] = [{k: s[k] for k in ("env_steps", "file", "eval_return", "eval_return_std")} for s in result["snapshots"]]
     return out
 
 
-def load_snapshots(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
-    path = paths(cfg)["agent"] / "snapshots.json"
+def load_snapshots(cfg: Dict[str, Any], run: str = "agent") -> List[Dict[str, Any]]:
+    path = paths(cfg)["out"] / run / "snapshots.json"
     if not path.is_file():
-        raise FileNotFoundError(f"{path}: the train_agent stage is not done")
-    return json.loads(path.read_text())["snapshots"]
+        raise FileNotFoundError(f"{path}: the SAC run {run!r} has not produced snapshots")
+    return [dict(s, dir=run) for s in json.loads(path.read_text())["snapshots"]]
+
+
+def mid_remedy_record(cfg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """``stages/mid_remedy.json`` when the mid band was re-collected from a finer SAC run (``--remediate-mid``), else None."""
+    f = paths(cfg)["stages"] / "mid_remedy.json"
+    if not f.is_file():
+        return None
+    rec = json.loads(f.read_text())
+    return rec if rec.get("status") == "applied" else None
+
+
+def plan_for(cfg: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """The episode plan of this output directory: from the ``agent`` run, with the mid band from the finer SAC run once the
+    remedy is applied."""
+    rec = mid_remedy_record(cfg)
+    return episode_plan(cfg, load_snapshots(cfg), load_snapshots(cfg, rec["fine_run"]) if rec else None)
 
 
 def default_workers() -> int:
@@ -262,7 +287,7 @@ def default_workers() -> int:
 
 def stage_collect(cfg: Dict[str, Any], workers: Optional[int] = None) -> Dict[str, Any]:
     p = paths(cfg)
-    episodes, bands = episode_plan(cfg, load_snapshots(cfg))
+    episodes, bands = plan_for(cfg)
     kwargs = env_kwargs(cfg)
     workers = int(workers or (cfg["collect"].get("workers")) or default_workers())
     workers = max(1, min(workers, len(episodes)))
@@ -303,7 +328,7 @@ def jsonable_bands(bands: Dict[str, Any]) -> Dict[str, Any]:
     out = {}
     for phase, info in bands.items():
         out[phase] = {k: v for k, v in info.items() if k != "assignment"}
-        out[phase]["assignment"] = [{"snapshot_env_steps": a["snapshot"]["env_steps"],
+        out[phase]["assignment"] = [{"snapshot_env_steps": a["snapshot"]["env_steps"], "run": a["snapshot"].get("dir", "agent"),
                                      "snapshot_eval_return": a["snapshot"]["eval_return"], "episodes": a["episodes"]}
                                     for a in info["assignment"]]
     return out
@@ -355,13 +380,29 @@ def acceptance(cfg: Dict[str, Any], episodes: List[Dict[str, Any]], returns: np.
     return out
 
 
+def policy_source(cfg: Dict[str, Any], episodes: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Which SAC run (directory under the output directory) and snapshot each band's policy came from."""
+    out: Dict[str, Any] = {}
+    for ph in PHASES:
+        runs: Dict[str, Any] = {}
+        for e in episodes:
+            if e["phase"] == ph and e["snapshot_file"] is not None:
+                runs.setdefault(e["snapshot_dir"] or "agent", set()).add(e["snapshot_env_steps"])
+        out[ph] = "uniform_random" if ph == "early" else {r: sorted(v) for r, v in runs.items()}
+    interval = {"agent": int(cfg["agent"]["snapshot_every_env_steps"])}
+    rec = mid_remedy_record(cfg)
+    if rec:
+        interval[rec["fine_run"]] = int(rec["snapshot_every_env_steps"])
+    return {"bands": out, "snapshot_every_env_steps_by_run": interval}
+
+
 def stage_manifest(cfg: Dict[str, Any], smoke: bool) -> Dict[str, Any]:
     from PIL import Image
 
     from .dmc_env import DmcEnv, goal_state, render_goal
 
     p = paths(cfg)
-    episodes, bands = episode_plan(cfg, load_snapshots(cfg))
+    episodes, bands = plan_for(cfg)
     kwargs = env_kwargs(cfg)
     T = kwargs["episode_env_steps"] // kwargs["action_repeat"]
     missing = [e["id"] for e in episodes if not _episode_done(p["frames"], p["work"], e["id"], T + 1)]
@@ -389,7 +430,7 @@ def stage_manifest(cfg: Dict[str, Any], smoke: bool) -> Dict[str, Any]:
     files: Dict[str, str] = {}
     for path in sorted(p["dataset"].rglob("*")):
         rel = path.relative_to(p["dataset"]).as_posix()
-        if path.is_file() and rel != "manifest.json" and ".tmp" not in rel:
+        if path.is_file() and rel != "manifest.json" and ".tmp" not in rel and not rel.startswith(SUPERSEDED):
             files[rel] = sha256_file(path)
     listed = {f"frames/ep_{e['id']:06d}.zfr" for e in episodes}
     extra = sorted(set(k for k in files if k.startswith("frames/")) - listed)
@@ -405,13 +446,16 @@ def stage_manifest(cfg: Dict[str, Any], smoke: bool) -> Dict[str, Any]:
                                      "action_range": [-1.0, 1.0], "qpos_dim": int(arrays["qpos"].shape[-1]),
                                      "action_dim": int(arrays["actions"].shape[-1])},
         "agent": {"seed": cfg["agent"]["seed"], "total_env_steps": cfg["agent"]["total_env_steps"],
+                  "snapshot_every_env_steps": cfg["agent"]["snapshot_every_env_steps"],
                   "snapshots": [{k: s[k] for k in ("env_steps", "file", "eval_return")} for s in load_snapshots(cfg)]},
+        "policy_source": policy_source(cfg, episodes),
+        "mid_remedy": mid_remedy_record(cfg),
         "bands": jsonable_bands(bands),
         "collect": {"seed": cfg["collect"]["seed"], "phases": cfg["collect"]["phases"], "split": cfg["collect"]["split"]},
         "goal": {"image": "goal.png", "state_file": "goal_state.json", "state": info},
         "split": {"train": [e["id"] for e in episodes if split[e["id"]] == "train"],
                   "val": [e["id"] for e in episodes if split[e["id"]] == "val"]},
-        "episodes": [dict({k: e[k] for k in ("id", "phase", "snapshot_env_steps", "noise_std", "reset_seed")},
+        "episodes": [dict({k: e[k] for k in ("id", "phase", "snapshot_env_steps", "snapshot_dir", "noise_std", "reset_seed")},
                           split=split[e["id"]], num_frames=T + 1, **{"return": float(returns[e["id"]])})
                      for e in episodes],
         "files": files, "dataset_sha256": total, "acceptance": acc,
@@ -457,6 +501,179 @@ def stage_check(cfg: Dict[str, Any]) -> Dict[str, Any]:
 STAGE_FUNCTIONS = {"train_agent": stage_train_agent, "collect": stage_collect, "manifest": stage_manifest, "check": stage_check}
 
 
+# ---------------------------------------------------------------------------------------------- mid-band remedy
+
+
+def compare_runs(old: List[Dict[str, Any]], new: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Eval returns of the two SAC runs at the env steps both have a snapshot at (the old run's 10k marks)."""
+    new_by = {s["env_steps"]: s for s in new}
+    rows = []
+    for s in sorted(old, key=lambda x: x["env_steps"]):
+        n = new_by.get(s["env_steps"])
+        if n is None:
+            rows.append({"env_steps": s["env_steps"], "old": s["eval_return"], "new": None})
+            continue
+        rows.append({"env_steps": s["env_steps"], "old": s["eval_return"], "new": n["eval_return"],
+                     "abs_diff": abs(s["eval_return"] - n["eval_return"])})
+    both = [r for r in rows if r["new"] is not None]
+    diffs = [r["abs_diff"] for r in both]
+    return {"shared_marks": len(both), "old_marks_without_new_snapshot": [r["env_steps"] for r in rows if r["new"] is None],
+            "max_abs_diff": max(diffs) if diffs else None, "mean_abs_diff": float(np.mean(diffs)) if diffs else None,
+            "identical": bool(diffs) and max(diffs) == 0.0, "rows": rows}
+
+
+def remediate_mid(cfg: Dict[str, Any], args, smoke: bool) -> int:
+    """Re-collects ONLY the ``mid`` episodes from a finer SAC run (same agent seed) after no 10k snapshot fell into the band.
+
+    1. SAC again into ``<out>/<fine dir>`` with the finer snapshot interval (the torch generator is kept so that the run
+       follows the old one: ``legacy_rng_every_env_steps``); compared with the old snapshots at the shared marks.
+    2. ``assign_policies`` on the finer snapshots (same band, same rule: all snapshots in the band, episodes split evenly).
+       None in the band: ``band_missed`` is recorded in ``stages/mid_remedy.json`` and everything stops (dataset untouched,
+       exit code 3); the band is not widened.
+    3. The old mid episodes (frames, work files, meta, manifest, stage files, results) go to ``dataset/_superseded_mid/``
+       (moved, not deleted); the mid episodes are played again with the same ids / reset seeds / action noise.
+    4. manifest (new sha256, split rebuilt with the same split seed, acceptance recomputed) and check.
+    """
+    r = cfg.get("mid_remedy")
+    if not r:
+        log("no mid_remedy section in the config")
+        return 1
+    p = paths(cfg)
+    stages_dir = p["stages"]
+    rec_file = stages_dir / "mid_remedy.json"
+    prev = json.loads(rec_file.read_text()) if rec_file.is_file() else {}
+    if prev.get("status") == "applied" and (stages_dir / "check.json").is_file() and not args.force:
+        log("mid_remedy: already applied, skipped")
+        return 0
+    if prev.get("status") == "applied":
+        log("mid_remedy: applied before but not finished: continuing with the collection of the missing mid episodes")
+    for need in (stages_dir / "collect.json", p["manifest"], p["agent"] / "snapshots.json"):
+        if not need.is_file():
+            log(f"mid_remedy: {need} is missing: the normal run has to be finished first")
+            return 1
+    fine_run = str(r.get("agent_dir", "agent_fine"))
+    interval = int(r["snapshot_every_env_steps"])
+    a = cfg["agent"]
+    t0 = time.time()
+    from .dmc_sac import train_agent
+
+    log(f"mid_remedy: SAC seed {a['seed']} again, snapshot every {interval} env steps -> {p['out'] / fine_run}")
+    result = train_agent(env_kwargs(cfg), p["out"] / fine_run, int(a["seed"]), int(a["total_env_steps"]), interval,
+                         int(a["eval_episodes_per_snapshot"]), int(a["eval_seed_base"]), sac=a.get("sac"), log=log,
+                         snapshot_window_env_steps=r.get("snapshot_window_env_steps"),
+                         legacy_rng_every_env_steps=int(a["snapshot_every_env_steps"]))
+    old, fine = load_snapshots(cfg), load_snapshots(cfg, fine_run)
+    comparison = compare_runs(old, fine)
+    log(f"mid_remedy: shared marks {comparison['shared_marks']}, max abs eval-return difference "
+        f"{comparison['max_abs_diff']}, identical: {comparison['identical']}")
+    phases = cfg["collect"]["phases"]
+    plan = assign_policies(fine, phases, cfg["collect"]["on_missing_band"])["mid"]
+    base = {"fine_run": fine_run, "snapshot_every_env_steps": interval,
+            "snapshot_window_env_steps": r.get("snapshot_window_env_steps"), "agent_seed": int(a["seed"]),
+            "old_run": "agent", "old_snapshot_every_env_steps": int(a["snapshot_every_env_steps"]),
+            "reproduction_at_shared_marks": comparison, "num_fine_snapshots": len(fine),
+            "fine_eval_returns": [[s["env_steps"], s["eval_return"]] for s in fine],
+            "sac_wall_seconds_this_run": result["wall_seconds_this_run"], "band": plan["return_band"]}
+    if plan["band_missed"]:
+        rec = dict(base, status="band_missed", note="no snapshot of the finer run has an eval return in the band; the band is "
+                   "not widened; the dataset was not changed", nearest_used=None,
+                   finished_at=datetime.datetime.now().isoformat(timespec="seconds"))
+        write_json_atomic(rec_file, rec)
+        log("mid_remedy: band_missed also with the finer snapshots: stopped, dataset unchanged")
+        return 3
+    n_in = len(plan["assignment"])
+    log(f"mid_remedy: {n_in} snapshots in the band {plan['return_band']}: "
+        f"{[(x['snapshot']['env_steps'], round(x['snapshot']['eval_return'], 1), x['episodes']) for x in plan['assignment']][:12]}"
+        f"{' ...' if n_in > 12 else ''}")
+    # --- move the old mid episodes and the files that are rebuilt aside
+    dst = p["dataset"] / SUPERSEDED
+    old_episodes, _ = plan_for(cfg)
+    mid_ids = [e["id"] for e in old_episodes if e["phase"] == "mid"]
+    (dst / "frames").mkdir(parents=True, exist_ok=True)
+    (dst / "collect_work").mkdir(parents=True, exist_ok=True)
+    (dst / "stages_before").mkdir(parents=True, exist_ok=True)
+    for i in mid_ids:
+        for src, to in ((p["frames"] / f"ep_{i:06d}.zfr", dst / "frames"), (p["work"] / f"ep_{i:06d}.npz", dst / "collect_work")):
+            if src.is_file():
+                shutil.move(str(src), str(to / src.name))
+    if not (dst / "manifest_before.json").is_file():  # first application: keep the old files (a resume must not overwrite them)
+        shutil.copy2(p["manifest"], dst / "manifest_before.json")
+        if p["meta"].is_dir():
+            shutil.copytree(p["meta"], dst / "meta_before", dirs_exist_ok=True)
+        for st in ("manifest", "check", "collect"):
+            f = stages_dir / f"{st}.json"
+            if f.is_file():
+                shutil.copy2(f, dst / "stages_before" / f.name)
+        results_old = p["out"] / "results.json"
+        if results_old.is_file():
+            shutil.copy2(results_old, dst / "results_before_mid_fix.json")
+    old_split = json.loads((dst / "manifest_before.json").read_text())["split"]
+    rec = dict(base, status="applied", mid_episode_ids=mid_ids, superseded_dir=f"dataset/{SUPERSEDED}",
+               band_assignment=[{"env_steps": x["snapshot"]["env_steps"], "eval_return": x["snapshot"]["eval_return"],
+                                 "episodes": x["episodes"]} for x in plan["assignment"]],
+               finished_at=datetime.datetime.now().isoformat(timespec="seconds"))
+    write_json_atomic(rec_file, rec)  # from here plan_for() uses the finer run for mid
+    for st in ("collect", "manifest", "check"):
+        f = stages_dir / f"{st}.json"
+        if f.is_file():
+            f.unlink()
+    errors: Dict[str, Any] = {}
+    timings: Dict[str, float] = {}
+    for stage in ("collect", "manifest", "check"):
+        t1 = time.time()
+        log(f"{stage}: started")
+        try:
+            res = stage_collect(cfg, args.workers) if stage == "collect" else (
+                stage_manifest(cfg, smoke) if stage == "manifest" else stage_check(cfg))
+        except Exception as error:  # noqa: BLE001
+            import traceback
+
+            errors[stage] = {"error": f"{type(error).__name__}: {error}", "traceback": traceback.format_exc()[-3000:]}
+            log(f"{stage}: FAILED {errors[stage]['error']}")
+            break
+        res.update(stage_seconds=time.time() - t1, finished_at=datetime.datetime.now().isoformat(timespec="seconds"))
+        timings[stage] = res["stage_seconds"]
+        write_json_atomic(stages_dir / f"{stage}.json", res)
+        log(f"{stage}: done in {timings[stage]:.0f} s")
+    new_manifest = json.loads(p["manifest"].read_text()) if p["manifest"].is_file() else {}
+    if new_manifest:
+        new_split = new_manifest["split"]
+        keep = [i for i in old_split["train"] if i not in mid_ids], [i for i in old_split["val"] if i not in mid_ids]
+        same = (sorted(i for i in new_split["train"] if i not in mid_ids) == sorted(keep[0])
+                and sorted(i for i in new_split["val"] if i not in mid_ids) == sorted(keep[1]))
+        rec["early_late_split_unchanged"] = bool(same)
+        rec["mid_split_same_as_before"] = bool(sorted(i for i in new_split["val"] if i in mid_ids)
+                                               == sorted(i for i in old_split["val"] if i in mid_ids))
+        write_json_atomic(rec_file, rec)
+    results = {"name": cfg["name"], "seeds": cfg["seeds"], "approved": cfg.get("approved"),
+               "provenance": __import__("lehami.experiment", fromlist=["x"]).provenance(cfg, Path(args.config).resolve(), smoke),
+               "stages": {s_: json.loads((stages_dir / f"{s_}.json").read_text()) for s_ in STAGES
+                          if (stages_dir / f"{s_}.json").is_file()},
+               "mid_remedy": json.loads(rec_file.read_text()), "failed_stages": errors,
+               "timings_seconds": timings, "wall_seconds": time.time() - t0}
+    if (stages_dir / "check.json").is_file():
+        chk = results["stages"]["check"]
+        results.update(dataset_sha256=chk["dataset_sha256"], manifest_file_sha256=chk["manifest_file_sha256"],
+                       acceptance=chk["acceptance"])
+    write_json_atomic(p["out"] / ("results_smoke.json" if smoke else "results.json"), results)
+    drive = {} if args.no_upload else (cfg.get("drive") or {})
+    failed = list(errors)
+    if drive.get("remote") and not errors:
+        from .experiment import upload
+
+        status = upload(p["out"], drive, cfg["name"])
+        write_json_atomic(p["out"] / "upload.json", status)
+        log(f"upload to {status['target']}: {'ok' if status['ok'] else 'FAILED ' + status['error']}")
+        if not status["ok"]:
+            failed.append("upload")
+    if failed:
+        log(f"FAILED: {failed}")
+        return 1
+    log(f"mid_remedy: done; acceptance {results.get('acceptance', {}).get('status')}, reasons "
+        f"{results.get('acceptance', {}).get('reasons')}, dataset_sha256 {results.get('dataset_sha256')}")
+    return 0
+
+
 # ---------------------------------------------------------------------------------------------- runner
 
 
@@ -470,6 +687,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument("--force", action="store_true", help="redo the selected stages")
     ap.add_argument("--no_upload", action="store_true")
     ap.add_argument("--fetch-deps", action="store_true", help="nothing to fetch: this experiment has no dependency")
+    ap.add_argument("--remediate-mid", action="store_true", help="re-collect only the mid band from a finer SAC run "
+                    "(config section mid_remedy); needs the finished normal run")
     ap.add_argument("--workers", type=int, default=None, help="collection processes (default: CPU quota, at most 8)")
     ap.add_argument("--probe-backends", action="store_true", help="--check also renders one frame with every backend")
     return ap.parse_args(argv)
@@ -532,6 +751,8 @@ def main(argv=None) -> int:
         return 2
     if check(cfg, args) == 1:
         return 1
+    if args.remediate_mid:
+        return remediate_mid(cfg, args, args.smoke)
     p = paths(cfg)
     p["out"].mkdir(parents=True, exist_ok=True)
     import yaml
