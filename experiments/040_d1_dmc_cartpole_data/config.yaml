@@ -2,7 +2,7 @@ name: "040_d1_dmc_cartpole_data"
 plan_id: "DMControl data rule"        # ID in the user's plan of 2026-12-05
 hypothesis: "A040 (acceptance checks of the data; no hypothesis) (notes/hypotheses.md '## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
 seeds: [0]         # the SAC agent seed; the collection seed and the split seed are below
-approved: false          # APPROVAL PENDING: hypothesis candidate X, its thresholds and the GPU run are not confirmed
+approved: true           # APPROVAL: user "yes approved" 2026-12-05, full collection on the RunPod 4x RTX 6000 Ada pod (EGL rendering)
 gpu: null                # one GPU per experiment: run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported
 spec: notes/specs/exp028_041_program_spec.md   # the shared protocol; this file fixes the values
 output_dir: experiments/040_d1_dmc_cartpole_data/outputs   # relative to the repository root; not tracked by git
