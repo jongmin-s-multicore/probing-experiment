@@ -593,7 +593,7 @@
   - 기존 selftest (변경 전과 같은 수): `lehami.evaluate --smoke_test` SMOKE TEST PASSED, 025 selftest 36 passed 0 failed, 026 selftest 74 passed 0 failed, `lehami.frame_cache_selftest` 20 passed 0 failed 1 skipped.
   - 1단계 새 기능 점검 스크립트 (`/tmp/exp027_step1_check_d.py`): 123 passed, 0 failed. 바뀐 `lehami` 파일 9개의 CR 바이트 0.
   - 새 selftest (`experiments/027_lehami_proprio_rollout/run.py --selftest`): 191 passed, 0 failed. 첫 실행은 189 passed, 2 failed (새 파일의 CRLF 줄바꿈을 잡은 검사 2건), LF 로 바꾼 뒤 다시 실행한 값.
-  - 커밋 상태: 작업 중 다른 세션의 커밋 bcb9482 (cloth_data 의 spawn 변경) 에 이 실험의 `lehami/cloth_data.py` proprio 변경이 함께 들어가 origin/master 에 올라갔다. 나머지 `lehami` 파일 8개와 027 폴더는 커밋하지 않았다.
+  - 커밋 상태: 로컬 master 에 3fa040f (`lehami` 파일 7개, 027 폴더, 명세, notes) 와 ac8e32a (두 cloth 파일의 027 변경) 가 있고 push 하지 않았다 (사용자 결정: pod 의 024 / 025 / 026 이 끝난 뒤). 경위: 다른 세션의 커밋 bcb9482, e8ed67c 에 두 cloth 파일의 027 변경이 의존 파일 없이 들어가 origin/master 에서 026 이 실패했고 (e8ed67c 트리에서 026 selftest 종료 코드 1, TypeError), 그 세션이 f3faa88 로 되돌렸다. ac8e32a 를 꺼낸 트리에서 025 selftest 36 passed 0 failed, 026 74 passed 0 failed, 027 191 passed 0 failed.
 - 실행하지 않은 것: 실제 PushT / cloth 데이터, GPU 와 AMP, pod, thread0 의 실제 로더 / `Preprocessor` / planner (proprio 경로, `plan.pairs_file`), 024 / 026 의 실제 기준 결과 읽기, 실제 Drive 업로드, Python 3.9 + torch 2.3 (문법 파싱만 검사), 스모크와 본 실행. results.json 없음.
 - 해석: 없음 (결과 없음). 가설 후보 W 확정, GPU 실행은 사람 승인 대기.
-- 커밋하지 않음 (저장소 index 에 사용자의 다른 작업이 staged 되어 있다는 메인 세션의 지시).
+- 커밋: experimenter 는 커밋하지 않았다. 메인 세션이 사용자 승인 뒤 경로를 지정해 커밋했다 (위 "커밋 상태"). index 에 staged 되어 있던 다른 작업은 건드리지 않았다. push 는 하지 않았다.

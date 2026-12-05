@@ -5,7 +5,7 @@
 - 1단계 (`lehami/` 패키지 변경) 는 다른 experimenter 세션이 했고, 아래 2절과 4-6절의 1단계 내용은 그 세션의 보고와 `git diff` (변경 전 커밋 c0847a1) 를 옮긴 것이다.
 - 2단계 (이 폴더의 `run.py`, `selftest.py`, `.gitignore`, `README.md` 의 세 절, 이 파일, `notes/log.md` 의 한 항목) 는 이 문서를 쓴 experimenter 세션이 했다. 2단계에서는 `lehami/` 와 `config.yaml` 을 고치지 않았다.
 - 명령 실행은 메인 세션이 했다 (2026-12-05, WSL, conda `lab07`, CPU).
-- 커밋 상태 (메인 세션, 2026-12-05): 작업 중에 같은 작업 폴더에서 다른 세션이 커밋 bcb9482 (`lehami/cloth_data: cache workers use spawn ...`) 를 만들었고, 그 커밋에 이 실험의 `lehami/cloth_data.py` 변경 (proprio) 이 함께 들어가 origin/master 에 올라갔다. 그 커밋의 spawn 변경 (`build_cache`, `_build_task`) 은 이 실험의 것이 아니다. 나머지 `lehami` 파일 8개와 이 폴더, 명세, `notes/` 의 변경은 커밋하지 않았다.
+- 커밋 상태 (메인 세션, 2026-12-05): 로컬 master 에 커밋 3fa040f (`lehami` 파일 7개, 이 폴더, 명세, `notes/hypotheses.md`, `notes/log.md`) 와 ac8e32a (`lehami/cloth_data.py`, `lehami/cloth_experiment.py` 의 027 변경) 가 있고 **push 하지 않았다** (사용자 결정: pod 의 024 / 025 / 026 이 끝난 뒤 push). 경위: 작업 중 같은 작업 폴더의 다른 세션이 만든 커밋 bcb9482, e8ed67c 에 이 실험의 두 cloth 파일 변경이 의존 파일 없이 함께 들어가 origin/master 에서 026 이 실패하는 상태가 되었고 (e8ed67c 만 꺼낸 트리에서 026 selftest 가 TypeError 로 종료 코드 1), 그 세션이 f3faa88 로 두 파일을 026 코드 + pod 수정으로 되돌렸다. ac8e32a 는 그 위에 027 변경을 다시 얹은 것이다. 커밋된 트리 (ac8e32a 를 `git archive` 로 꺼낸 것) 에서: 025 selftest 36 passed 0 failed, 026 selftest 74 passed 0 failed, 027 selftest 191 passed 0 failed, `lehami.evaluate --smoke_test` 통과, frame_cache selftest 20 passed 0 failed 1 skipped.
 
 ## 1. 요약: 사용자 문구의 세 요소
 
