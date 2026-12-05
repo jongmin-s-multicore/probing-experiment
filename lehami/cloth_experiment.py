@@ -15,16 +15,6 @@ Per training seed ``s`` (stages in this order, each in its own subprocess, ``<ou
 ``results.json`` collects every stage result found on disk and the verdict of ``lehami.verdict.judge_paired``; at the
 end the output directory is copied to ``drive.remote/<name>`` with rclone. Same stage / retry / resume conventions as
 ``lehami.experiment`` (whose helpers are reused).
-
-Used by experiment 027 as well (``--section``, see ``experiment.load_config``), with three optional settings; a config
-without them (026) runs as before:
-
-* ``model.proprio: true`` with ``data.proprio``: the model gets the plan's proprio (``cloth_data.cumulative_action``).
-  The read-out feature stays the mean of the visual tokens; the proprio tokens are left out.
-* ``probe.models``: the models probed in this run (default ``[lehami, dinowm]``).
-* ``reference`` (``dir``, ``models: {name here: model there}``): probe results of an earlier run, copied per seed from
-  ``<dir>/s<seed>/probe.json`` into this run's probe result after checking that they were made on the same rows with
-  the same probe seeds.
 """
 
 from __future__ import annotations
@@ -92,17 +82,6 @@ def total_steps_and_epochs(tcfg: Dict[str, Any]) -> Tuple[int, int, int]:
     if per < 1 or total % per != 0:
         raise ValueError(f"train.total_steps {total} must be a multiple of train.steps_per_epoch {per}")
     return total, per, total // per
-
-
-def probe_models(cfg: Dict[str, Any]) -> List[str]:
-    """The models whose features this run probes (``probe.models``; default: both)."""
-    return list((cfg.get("probe") or {}).get("models") or MODEL_STAGE)
-
-
-def reference_probe_file(cfg: Dict[str, Any], seed: int) -> Optional[Path]:
-    """``<reference.dir>/s<seed>/probe.json`` of the run this one is compared with, or None without ``reference``."""
-    spec = cfg.get("reference")
-    return exp.REPO_ROOT / spec["dir"] / f"s{seed}" / "probe.json" if spec else None
 
 
 # ------------------------------------------------------------------------------------------------ encoders and the DINO-WM side
@@ -201,31 +180,24 @@ def load_dinowm(cfg: Dict[str, Any], seed: int, device: torch.device):
 # ------------------------------------------------------------------------------------------------ feature extraction
 
 
-def row_inputs(plan: cd.Plan, frames: cd.Frames, rows: Sequence[Dict[str, Any]], cfg: Dict[str, Any],
-               with_proprio: bool = False):
-    """Frame 0 ``(E, 1, 3, H, W)`` in [-1, 1], the 12 action chunks ``(E, 12, frameskip * n_dims)`` of each row and,
-    with ``with_proprio``, the proprio of frame 0 ``(E, 1, n_dims)`` (None otherwise)."""
+def row_inputs(plan: cd.Plan, frames: cd.Frames, rows: Sequence[Dict[str, Any]], cfg: Dict[str, Any]):
+    """Frame 0 ``(E, 1, 3, H, W)`` in [-1, 1] and the 12 action chunks ``(E, 12, frameskip * n_dims)`` of each row."""
     fs, steps = cfg["data"]["frameskip"], cfg["rollout"]["steps"]
     obs = torch.stack([cd.to_model_input(frames.read(r["split"], r["number"], [0])) for r in rows])
     acts = torch.stack([cd.chunk_actions(plan.actions_of(r["split"], r["number"]), fs, 0, steps) for r in rows])
-    proprio = torch.stack([plan.proprio_of(r["split"], r["number"])[:1] for r in rows]) if with_proprio else None
-    return obs, acts, proprio
+    return obs, acts
 
 
 @torch.no_grad()
-def lehami_features(model: LeHamiWorldModel, obs0: torch.Tensor, acts: torch.Tensor,
-                    proprio0: Optional[torch.Tensor] = None) -> torch.Tensor:
+def lehami_features(model: LeHamiWorldModel, obs0: torch.Tensor, acts: torch.Tensor) -> torch.Tensor:
     """Open loop from one frame: state of frame 0 from the frame alone (no motion information, as the planner and
     ``static_init`` start), then ``acts.shape[1]`` predicted steps. Feature = [mean over Z_V tokens | mean over Z_K tokens];
-    ``(B, steps + 1, 2 * dim)`` with step 0 = the extracted state.
-
-    A model with proprio also needs ``proprio0`` ``(B, 1, D_p)``. The means are over the visual tokens only (the proprio
-    token of each stream is left out), so the feature has the same definition and size with and without proprio."""
-    z_k, z_v = model.encode_tokens(obs0, proprio0)
+    ``(B, steps + 1, 2 * dim)`` with step 0 = the extracted state."""
+    feats = model.encode_features(obs0)
+    z_k, z_v = model.token_extractor(feats)
     k_seq, v_seq = model.rollout(z_k, z_v, acts)
-    visual = model.visual_tokens
-    first = torch.cat([visual(z_v).mean(1), visual(z_k).mean(1)], dim=-1)[:, None]
-    rest = torch.cat([visual(v_seq).mean(2), visual(k_seq).mean(2)], dim=-1)
+    first = torch.cat([z_v.mean(1), z_k.mean(1)], dim=-1)[:, None]
+    rest = torch.cat([v_seq.mean(2), k_seq.mean(2)], dim=-1)
     return torch.cat([first, rest], dim=1).float()
 
 
@@ -256,28 +228,22 @@ def extract(cfg: Dict[str, Any], seed: int, device: torch.device, which: str) ->
     bs = int(cfg["rollout"]["batch_episodes"])
     out_file = seed_dir(cfg, seed) / f"features_{which}.npz"
     set_seed(seed)
-    with_proprio = False
     if which == "lehami":
         ckpt = seed_dir(cfg, seed) / "train" / f"{cfg['rollout']['checkpoint']}.pt"
         model = load_model(ckpt, device, encoder=make_encoder(cfg))[0]
-        with_proprio = model.proprio_dim > 0
         info = {"checkpoint": str(ckpt), "feature": "[mean Z_V tokens | mean Z_K tokens]"}
-        if with_proprio:
-            if plan.proprio_dim != model.proprio_dim:
-                raise ValueError(f"the model has proprio_dim {model.proprio_dim}, the data section gives {plan.proprio_dim}")
-            info["feature"] = "[mean Z_V visual tokens | mean Z_K visual tokens] (the proprio tokens are left out)"
-        fn = lambda o, a, p: lehami_features(model, o, a, p)  # noqa: E731
+        fn = lambda o, a: lehami_features(model, o, a)  # noqa: E731
     else:
         model, epoch = load_dinowm(cfg, seed, device)
         if epoch != int(cfg["dinowm"]["epoch"]):
             raise ValueError(f"DINO-WM checkpoint has epoch {epoch}, config says {cfg['dinowm']['epoch']}")
         dims = int(cfg["dinowm"]["visual_dims"])
         info = {"run": cfg["dinowm"].get("run", "stub").format(seed=seed), "epoch": epoch, "feature": f"patch-mean of z[..., :{dims}] (fp16 then fp32)"}
-        fn = lambda o, a, p: dinowm_features(model, o, a, dims)  # noqa: E731
+        fn = lambda o, a: dinowm_features(model, o, a, dims)  # noqa: E731
     chunks = []
     for i in range(0, len(rows), bs):
-        obs, acts, proprio = row_inputs(plan, frames, rows[i : i + bs], cfg, with_proprio)
-        chunks.append(fn(obs.to(device), acts.to(device), None if proprio is None else proprio.to(device)).cpu().numpy())
+        obs, acts = row_inputs(plan, frames, rows[i : i + bs], cfg)
+        chunks.append(fn(obs.to(device), acts.to(device)).cpu().numpy())
     feats = np.concatenate(chunks).astype(np.float32)
     out_file.parent.mkdir(parents=True, exist_ok=True)
     np.savez(out_file, feats=feats, digest=rows_digest(rows), n_train=n_train)
@@ -291,28 +257,20 @@ def extract(cfg: Dict[str, Any], seed: int, device: torch.device, which: str) ->
 def stage_train(cfg: Dict[str, Any], seed: int, device: torch.device) -> Dict[str, Any]:
     plan = make_plan(cfg)
     dcfg, tcfg, mcfg = cfg["data"], cfg["train"], dict(cfg["model"])
-    use_proprio = bool(mcfg.pop("proprio", False))  # a switch of the runner, not a model argument
-    if use_proprio and not plan.proprio_dim:
-        raise ValueError("model.proprio is true but the data section has no 'proprio'")
     total, per, epochs = total_steps_and_epochs(tcfg)
     cache_dir = expand_env(dcfg["frame_cache"])["dir"]
     seq_len = mcfg.get("history", 2) + tcfg["rollout_horizon"]
     set_seed(seed)
-    train_ds = cd.ClothClips(plan, cache_dir, cd.train_entries(plan, "train"), seq_len, dcfg["frameskip"],
-                             with_proprio=use_proprio)
+    train_ds = cd.ClothClips(plan, cache_dir, cd.train_entries(plan, "train"), seq_len, dcfg["frameskip"])
     val_ds = cd.ClothClips(plan, cache_dir, cd.train_entries(plan, "val"), seq_len, dcfg["frameskip"],
-                           start_stride=tcfg.get("val_start_stride", 8), with_proprio=use_proprio)
+                           start_stride=tcfg.get("val_start_stride", 8))
     kw = dict(batch_size=tcfg["batch_size"], num_workers=tcfg.get("num_workers", 0), collate_fn=cd.collate_clips,
               pin_memory=torch.cuda.is_available())
     train_loader = DataLoader(train_ds, shuffle=True, drop_last=len(train_ds) > tcfg["batch_size"], **kw)
     val_loader = DataLoader(val_ds, shuffle=False, **kw)
-    if len(train_loader) < per:  # fit would silently run fewer steps per epoch than planned
-        raise ValueError(f"train.steps_per_epoch {per} exceeds the {len(train_loader)} batches of one pass over the "
-                         f"{len(train_ds)} training clips")
     encoder = make_encoder(cfg)
     model = LeHamiWorldModel(enc_dim=encoder.emb_dim, num_patches=encoder.num_patches,
                              action_dim=len(dcfg["action_dims"]) * dcfg["frameskip"], encoder=encoder,
-                             proprio_dim=plan.proprio_dim if use_proprio else 0,
                              **mcfg, rollout_horizon=tcfg["rollout_horizon"]).to(device)
     use_amp = bool(tcfg.get("amp")) and device.type == "cuda"
     out = seed_dir(cfg, seed) / "train"
@@ -345,28 +303,12 @@ def stage_probe(cfg: Dict[str, Any], seed: int, device: torch.device) -> Dict[st
         "roles": cp.ROLES, "probe": "exp002.directions.ridge_fit, GroupKFold inner CV, refitted per (model, step); mean over probe seeds",
         "permutation_control": "training labels permuted across training rows, same probe, same test rows"},
         "probe_seeds": pcfg["seeds"], "rows_digest": rows_digest(rows)}
-    reference = None
-    reference_file = reference_probe_file(cfg, seed)
-    if reference_file is not None:  # checked before the probes: it has to be the same rows and the same probe seeds
-        if not reference_file.is_file():
-            raise FileNotFoundError(f"reference probe result not found: {reference_file}")
-        reference = json.loads(reference_file.read_text())
-        for key in ("rows_digest", "probe_seeds"):
-            if reference.get(key) != result[key]:
-                raise ValueError(f"{reference_file}: {key} {reference.get(key)!r} differs from this run's {result[key]!r}")
-    for model in probe_models(cfg):
+    for model, stage in MODEL_STAGE.items():
         data = np.load(seed_dir(cfg, seed) / f"features_{model}.npz")
         if str(data["digest"]) != rows_digest(rows):
             raise ValueError(f"{model} features were extracted for other rows than the current plan")
         result[model] = cp.probe_model(data["feats"], rows, n_train, pcfg, plan.levels, steps)
         result[model]["feature_dim"] = int(data["feats"].shape[-1])
-    if reference is not None:
-        for name, source in cfg["reference"]["models"].items():
-            if name in result:
-                raise ValueError(f"reference.models: {name!r} is already a key of this run's probe result")
-            if not isinstance(reference.get(source), dict) or "steps" not in reference[source]:
-                raise KeyError(f"{reference_file} has no probe result for the model {source!r}")
-            result[name] = dict(reference[source], source=str(reference_file))
     return result
 
 
@@ -401,13 +343,9 @@ def missing_prerequisite(cfg: Dict[str, Any], seed: int, stage: str) -> Optional
     if stage == "extract_lehami" and not (sd / "train.json").is_file():
         return "train is not done"
     if stage == "probe":
-        for model in probe_models(cfg):
-            st = MODEL_STAGE[model]
+        for model, st in MODEL_STAGE.items():
             if not (sd / f"{st}.json").is_file():
                 return f"{st} is not done"
-        reference_file = reference_probe_file(cfg, seed)
-        if reference_file is not None and not reference_file.is_file():
-            return f"reference probe result {reference_file} is missing"
     return None
 
 
@@ -440,15 +378,6 @@ def check_problems(cfg: Dict[str, Any], stages: Sequence[str]) -> List[str]:
         total_steps_and_epochs(cfg["train"])
     except ValueError as error:
         problems.append(str(error))
-    unknown = [m for m in probe_models(cfg) if m not in MODEL_STAGE]
-    if unknown:
-        problems.append(f"probe.models: unknown models {unknown}; known are {list(MODEL_STAGE)}")
-    if (cfg.get("model") or {}).get("proprio") and not plan.proprio_dim:
-        problems.append("model.proprio is true but the data section has no 'proprio'")
-    if "probe" in stages and cfg.get("reference"):
-        for seed in cfg["seeds"]:
-            if not reference_probe_file(cfg, seed).is_file():
-                problems.append(f"reference probe result not found: {reference_probe_file(cfg, seed)}")
     if "extract_dinowm" in stages and cfg["dinowm"]["kind"] != "stub":
         try:
             src = Path(expand_env(cfg["dinowm"]["src"]))
@@ -478,14 +407,9 @@ def collect(cfg: Dict[str, Any], errors: Dict[Tuple[int, str], Dict[str, Any]]) 
 
 
 def curves(datasets: Dict[str, Any], seeds: Sequence[int], metric: str) -> Dict[str, Any]:
-    """Not judged: ``metric`` of every step (0..K) per model and seed, and the mean over seeds. The models are
-    ``lehami`` and ``dinowm`` and then every other model found in the probe results (copied reference models)."""
-    names = list(MODEL_STAGE)
-    for s in seeds:
-        probe = (datasets[DATASET]["seeds"].get(str(s)) or {}).get("probe") or {}
-        names += [k for k, v in probe.items() if isinstance(v, dict) and "steps" in v and k not in names]
+    """Not judged: ``metric`` of every step (0..K) per model and seed, and the mean over seeds."""
     out: Dict[str, Any] = {}
-    for model in names:
+    for model in MODEL_STAGE:
         per = {}
         for s in seeds:
             try:
@@ -502,7 +426,6 @@ def curves(datasets: Dict[str, Any], seeds: Sequence[int], metric: str) -> Dict[
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", required=True)
-    parser.add_argument("--section", default=None, help="section of the config's 'benchmarks' (required when it has them)")
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--stages", nargs="+", default=None, choices=STAGES)
@@ -511,12 +434,9 @@ def main(argv=None) -> int:
     parser.add_argument("--unit", nargs=2, default=None, metavar=("SEED", "STAGE"))
     args = parser.parse_args(argv)
     config_path = Path(args.config).resolve()
-    cfg, _ = exp.load_config(config_path, args.smoke, args.section)
-    if cfg.get("runner") not in (None, "cloth"):
-        raise SystemExit(f"section {args.section!r} is for the runner {cfg['runner']!r}, not for lehami.cloth_experiment")
+    cfg, _ = exp.load_config(config_path, args.smoke)
     if args.unit:
         return run_unit(cfg, int(args.unit[0]), args.unit[1])
-    section_args = ["--section", args.section] if args.section else []
 
     stages = [s for s in STAGES if s in (args.stages or cfg["stages"])]
     drive = {} if args.no_upload else (cfg.get("drive") or {})
@@ -585,7 +505,7 @@ def main(argv=None) -> int:
             else:
                 log(f"{label}: started")
                 command = [sys.executable, "-u", "-m", "lehami.cloth_experiment", "--config", str(config_path),
-                           *section_args, "--unit", str(seed), stage] + (["--smoke"] if args.smoke else [])
+                           "--unit", str(seed), stage] + (["--smoke"] if args.smoke else [])
                 log_path = out_dir / "logs" / f"{DATASET}_s{seed}_{stage}.log"
                 start = time.time()
                 code, tail = exp.run_in_subprocess(command, log_path)
