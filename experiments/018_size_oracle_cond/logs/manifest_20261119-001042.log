@@ -1,0 +1,8 @@
+[2026-11-19 00:10:42] log file: /home/jaekyungkim/mylab/experiments/018_size_oracle_cond/logs/manifest_20261119-001042.log
+[2026-11-19 00:10:42] stage=manifest dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=lab07 pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/results
+/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-11-19 00:10:45] manifest main: 900 episodes {'a060': 300, 'ind': 300, 'a160': 300}
+[2026-11-19 00:10:45] manifest smoke: 48 episodes {'a060': 16, 'ind': 16, 'a160': 16}
+[2026-11-19 00:10:45] eval rows main: 900
+[2026-11-19 00:10:45] eval rows smoke: 27

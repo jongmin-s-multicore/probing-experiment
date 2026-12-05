@@ -1,0 +1,5 @@
+[2026-11-18 20:27:24] log file: /home/jaekyungkim/mylab/experiments/017_anchor_spring/logs/stage0_dry_20261118-202724.log
+[2026-11-18 20:27:24] stage=stage0 dry_run=True python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/017_anchor_spring/results
+[2026-11-18 20:27:24] PREFLIGHT ERROR (no attempt consumed): 2 problems. First: stage0 environment: python module av not importable (use the stage-0 venv, see README); stage0 environment: python module cv2 not importable (use the stage-0 venv, see README)
+[2026-11-18 20:27:24] continuing (dry run) although the preflight failed
+[2026-11-18 20:27:24] stage0 P0 plan: 9 levels x 1 episode(s), size 256, K 32, cycle on first 9, synthetic 2

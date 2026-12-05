@@ -80,7 +80,6 @@ run_stage() {  # run_stage <stage> <label> <marker-file or ""> <cmd...>
 }
 
 F=""; [ "$FORCE" = 1 ] && F="--force"
-DRYF=""; [ "$DRY" = 1 ] && DRYF="--dry-run"
 run_stage check    check    ""                                        $PY run.py check
 run_stage selftest selftest ""                                        $PY run.py selftest
 # download: data.source (EXP001_DATA_SOURCE=drive|hf, default drive = rclone; see README). Default = ind_train + the 9 *_test splits. Training splits of control distributions: DOWNLOAD_DISTS="mix_wide" (see README)

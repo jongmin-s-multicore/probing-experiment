@@ -1,0 +1,245 @@
+[
+  {
+    "id": 0,
+    "level": "a026",
+    "role": "extrap",
+    "split": "a026_test",
+    "name": "episode_00000.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a026_test",
+    "rank_in_level": 0
+  },
+  {
+    "id": 1,
+    "level": "a026",
+    "role": "extrap",
+    "split": "a026_test",
+    "name": "episode_00001.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a026_test",
+    "rank_in_level": 1
+  },
+  {
+    "id": 2,
+    "level": "a026",
+    "role": "extrap",
+    "split": "a026_test",
+    "name": "episode_00002.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a026_test",
+    "rank_in_level": 2
+  },
+  {
+    "id": 3,
+    "level": "a040",
+    "role": "extrap",
+    "split": "a040_test",
+    "name": "episode_00000.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a040_test",
+    "rank_in_level": 0
+  },
+  {
+    "id": 4,
+    "level": "a040",
+    "role": "extrap",
+    "split": "a040_test",
+    "name": "episode_00001.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a040_test",
+    "rank_in_level": 1
+  },
+  {
+    "id": 5,
+    "level": "a040",
+    "role": "extrap",
+    "split": "a040_test",
+    "name": "episode_00002.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a040_test",
+    "rank_in_level": 2
+  },
+  {
+    "id": 6,
+    "level": "a060",
+    "role": "trained",
+    "split": "a060_test",
+    "name": "episode_00000.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a060_test",
+    "rank_in_level": 0
+  },
+  {
+    "id": 7,
+    "level": "a060",
+    "role": "trained",
+    "split": "a060_test",
+    "name": "episode_00001.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a060_test",
+    "rank_in_level": 1
+  },
+  {
+    "id": 8,
+    "level": "a060",
+    "role": "trained",
+    "split": "a060_test",
+    "name": "episode_00002.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a060_test",
+    "rank_in_level": 2
+  },
+  {
+    "id": 9,
+    "level": "a080",
+    "role": "interp",
+    "split": "a080_test",
+    "name": "episode_00000.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a080_test",
+    "rank_in_level": 0
+  },
+  {
+    "id": 10,
+    "level": "a080",
+    "role": "interp",
+    "split": "a080_test",
+    "name": "episode_00001.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a080_test",
+    "rank_in_level": 1
+  },
+  {
+    "id": 11,
+    "level": "a080",
+    "role": "interp",
+    "split": "a080_test",
+    "name": "episode_00002.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a080_test",
+    "rank_in_level": 2
+  },
+  {
+    "id": 12,
+    "level": "ind",
+    "role": "trained",
+    "split": "ind_test",
+    "name": "episode_00000.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/ind_test",
+    "rank_in_level": 0
+  },
+  {
+    "id": 13,
+    "level": "ind",
+    "role": "trained",
+    "split": "ind_test",
+    "name": "episode_00001.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/ind_test",
+    "rank_in_level": 1
+  },
+  {
+    "id": 14,
+    "level": "ind",
+    "role": "trained",
+    "split": "ind_test",
+    "name": "episode_00002.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/ind_test",
+    "rank_in_level": 2
+  },
+  {
+    "id": 15,
+    "level": "a125",
+    "role": "interp",
+    "split": "a125_test",
+    "name": "episode_00000.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a125_test",
+    "rank_in_level": 0
+  },
+  {
+    "id": 16,
+    "level": "a125",
+    "role": "interp",
+    "split": "a125_test",
+    "name": "episode_00001.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a125_test",
+    "rank_in_level": 1
+  },
+  {
+    "id": 17,
+    "level": "a125",
+    "role": "interp",
+    "split": "a125_test",
+    "name": "episode_00002.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a125_test",
+    "rank_in_level": 2
+  },
+  {
+    "id": 18,
+    "level": "a160",
+    "role": "trained",
+    "split": "a160_test",
+    "name": "episode_00000.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a160_test",
+    "rank_in_level": 0
+  },
+  {
+    "id": 19,
+    "level": "a160",
+    "role": "trained",
+    "split": "a160_test",
+    "name": "episode_00001.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a160_test",
+    "rank_in_level": 1
+  },
+  {
+    "id": 20,
+    "level": "a160",
+    "role": "trained",
+    "split": "a160_test",
+    "name": "episode_00002.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a160_test",
+    "rank_in_level": 2
+  },
+  {
+    "id": 21,
+    "level": "a200",
+    "role": "extrap",
+    "split": "a200_test",
+    "name": "episode_00000.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a200_test",
+    "rank_in_level": 0
+  },
+  {
+    "id": 22,
+    "level": "a200",
+    "role": "extrap",
+    "split": "a200_test",
+    "name": "episode_00001.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a200_test",
+    "rank_in_level": 1
+  },
+  {
+    "id": 23,
+    "level": "a200",
+    "role": "extrap",
+    "split": "a200_test",
+    "name": "episode_00002.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a200_test",
+    "rank_in_level": 2
+  },
+  {
+    "id": 24,
+    "level": "a248",
+    "role": "extrap",
+    "split": "a248_test",
+    "name": "episode_00000.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a248_test",
+    "rank_in_level": 0
+  },
+  {
+    "id": 25,
+    "level": "a248",
+    "role": "extrap",
+    "split": "a248_test",
+    "name": "episode_00001.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a248_test",
+    "rank_in_level": 1
+  },
+  {
+    "id": 26,
+    "level": "a248",
+    "role": "extrap",
+    "split": "a248_test",
+    "name": "episode_00002.mp4",
+    "dir": "/home/jaekyungkim/cloth_sim/a248_test",
+    "rank_in_level": 2
+  }
+]

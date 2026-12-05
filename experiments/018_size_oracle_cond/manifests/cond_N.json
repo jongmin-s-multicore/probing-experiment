@@ -1,0 +1,11 @@
+{
+  "arm": "N",
+  "level_values": {
+    "a060": 0.0,
+    "ind": 0.0,
+    "a160": 0.0
+  },
+  "transform": "log_nominal_area_ratio",
+  "scale": 1.0,
+  "offset": 0.0
+}

@@ -90,8 +90,8 @@ def fit_stage(cfg, cfg2, paths, dry_run=False, fresh=False):
 
 
 def load_fit(paths):
-    z = np.load(fit_npz(paths))
-    return {"M": z["M"], "DZ": z["DZ"], "fake": z["fake"], "counts": z["counts"].tolist()}
+    with np.load(fit_npz(paths)) as z:
+        return {"M": z["M"], "DZ": z["DZ"], "fake": z["fake"], "counts": z["counts"].tolist()}
 
 
 # ------------------------------------------------------------------------------------------------ preflight

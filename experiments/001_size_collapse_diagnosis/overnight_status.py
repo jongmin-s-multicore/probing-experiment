@@ -7,8 +7,12 @@
   overnight_status.py summary --file F      (prints the text summary)
 States: pending | running | done | failed | skipped (skipped = not run because an earlier stage of that seed failed)
 """
-import argparse, fcntl, json, os, sys, time
+import argparse
+import fcntl
+import json
+import os
 from datetime import datetime
+from pathlib import Path
 
 STAGES = ["train", "repro_check", "extract", "diagnose", "probe", "intervene", "aggregate_sync"]
 
@@ -21,23 +25,34 @@ class Locked:
     def __init__(self, path, write=True):
         self.path = path
         self.write = write
+        self.lf = None
+
     def __enter__(self):
-        self.lf = open(self.path + ".lock", "w")
-        fcntl.flock(self.lf, fcntl.LOCK_EX)
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self.lf = open(self.path + ".lock", "w", encoding="utf-8")
         try:
-            with open(self.path) as f:
-                self.d = json.load(f)
+            fcntl.flock(self.lf, fcntl.LOCK_EX)
+            try:
+                with open(self.path, encoding="utf-8") as f:
+                    self.d = json.load(f)
+            except Exception:
+                self.d = {"seeds": {}, "meta": {}}
+            return self.d
         except Exception:
-            self.d = {"seeds": {}, "meta": {}}
-        return self.d
+            self.lf.close()
+            raise
+
     def __exit__(self, *a):
-        if a[0] is None and self.write:
-            self.d["updated"] = now()
-            tmp = self.path + ".tmp"
-            with open(tmp, "w") as f:
-                json.dump(self.d, f, indent=2, ensure_ascii=False)
-            os.replace(tmp, self.path)
-        self.lf.close()
+        try:
+            if a[0] is None and self.write:
+                self.d["updated"] = now()
+                tmp = self.path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(self.d, f, indent=2, ensure_ascii=False)
+                os.replace(tmp, self.path)
+        finally:
+            if self.lf is not None:
+                self.lf.close()
 
 
 def seconds(a, b):

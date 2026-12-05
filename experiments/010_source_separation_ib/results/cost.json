@@ -1,0 +1,425 @@
+{
+  "entries": [
+    {
+      "what": "ts2000__base__oracle_linear__seed0.npz",
+      "seconds": 33.91792321205139
+    },
+    {
+      "what": "ts2000__base__oracle_mlp__seed0.npz",
+      "seconds": 42.06417751312256
+    },
+    {
+      "what": "ts2000__base__area__seed0.npz",
+      "seconds": 116.58151340484619
+    },
+    {
+      "what": "ts2000__base__oracle_linear__seed1.npz",
+      "seconds": 32.53039193153381
+    },
+    {
+      "what": "ts2000__base__oracle_mlp__seed1.npz",
+      "seconds": 42.16033148765564
+    },
+    {
+      "what": "ts2000__base__area__seed1.npz",
+      "seconds": 116.32080101966858
+    },
+    {
+      "what": "ts2000__base__oracle_linear__seed2.npz",
+      "seconds": 32.93511438369751
+    },
+    {
+      "what": "ts2000__base__oracle_mlp__seed2.npz",
+      "seconds": 41.099533796310425
+    },
+    {
+      "what": "ts2000__base__area__seed2.npz",
+      "seconds": 116.27764701843262
+    },
+    {
+      "what": "ts2000__base__oracle_linear__seed3.npz",
+      "seconds": 31.881017208099365
+    },
+    {
+      "what": "ts2000__base__oracle_mlp__seed3.npz",
+      "seconds": 41.71246552467346
+    },
+    {
+      "what": "ts2000__base__area__seed3.npz",
+      "seconds": 116.88128280639648
+    },
+    {
+      "what": "ts2000__base__oracle_linear__seed4.npz",
+      "seconds": 32.891332149505615
+    },
+    {
+      "what": "ts2000__base__oracle_mlp__seed4.npz",
+      "seconds": 41.65470314025879
+    },
+    {
+      "what": "ts2000__base__area__seed4.npz",
+      "seconds": 117.51387429237366
+    },
+    {
+      "what": "ts2000__enc_k12__ours__seed0.npz",
+      "seconds": 142.71475172042847
+    },
+    {
+      "what": "ts2000__enc_k12__ours__seed1.npz",
+      "seconds": 144.94408583641052
+    },
+    {
+      "what": "ts2000__enc_k12__ours__seed2.npz",
+      "seconds": 150.10000038146973
+    },
+    {
+      "what": "ts2000__enc_k12__ours__seed3.npz",
+      "seconds": 144.76954317092896
+    },
+    {
+      "what": "ts2000__enc_k12__ours__seed4.npz",
+      "seconds": 145.6279740333557
+    },
+    {
+      "what": "ts2000__enc_k12__random__seed0.npz",
+      "seconds": 145.35015630722046
+    },
+    {
+      "what": "ts2000__enc_k12__random__seed1.npz",
+      "seconds": 143.08378887176514
+    },
+    {
+      "what": "ts2000__enc_k12__random__seed2.npz",
+      "seconds": 143.61646151542664
+    },
+    {
+      "what": "ts2000__enc_k12__random__seed3.npz",
+      "seconds": 145.32716345787048
+    },
+    {
+      "what": "ts2000__enc_k12__random__seed4.npz",
+      "seconds": 145.1887366771698
+    },
+    {
+      "what": "ts2000__pred_out6__ours__seed0.npz",
+      "seconds": 144.88495516777039
+    },
+    {
+      "what": "ts2000__pred_out6__ours__seed1.npz",
+      "seconds": 144.50868582725525
+    },
+    {
+      "what": "ts2000__pred_out6__ours__seed2.npz",
+      "seconds": 143.79958939552307
+    },
+    {
+      "what": "ts2000__pred_out6__ours__seed3.npz",
+      "seconds": 145.19935607910156
+    },
+    {
+      "what": "ts2000__pred_out6__ours__seed4.npz",
+      "seconds": 144.6728856563568
+    },
+    {
+      "what": "ts2000__pred_out6__random__seed0.npz",
+      "seconds": 143.593731880188
+    },
+    {
+      "what": "ts2000__pred_out6__random__seed1.npz",
+      "seconds": 143.34121298789978
+    },
+    {
+      "what": "ts2000__pred_out6__random__seed2.npz",
+      "seconds": 144.583975315094
+    },
+    {
+      "what": "ts2000__pred_out6__random__seed3.npz",
+      "seconds": 144.41466283798218
+    },
+    {
+      "what": "ts2000__pred_out6__random__seed4.npz",
+      "seconds": 141.56662344932556
+    },
+    {
+      "what": "ts2001__base__oracle_linear__seed0.npz",
+      "seconds": 32.51985311508179
+    },
+    {
+      "what": "ts2001__base__oracle_mlp__seed0.npz",
+      "seconds": 42.33122134208679
+    },
+    {
+      "what": "ts2001__base__area__seed0.npz",
+      "seconds": 117.28008794784546
+    },
+    {
+      "what": "ts2001__base__oracle_linear__seed1.npz",
+      "seconds": 34.27550649642944
+    },
+    {
+      "what": "ts2001__base__oracle_mlp__seed1.npz",
+      "seconds": 42.397149324417114
+    },
+    {
+      "what": "ts2001__base__area__seed1.npz",
+      "seconds": 117.18518328666687
+    },
+    {
+      "what": "ts2001__base__oracle_linear__seed2.npz",
+      "seconds": 32.51209473609924
+    },
+    {
+      "what": "ts2001__base__oracle_mlp__seed2.npz",
+      "seconds": 42.17375826835632
+    },
+    {
+      "what": "ts2001__base__area__seed2.npz",
+      "seconds": 116.68854761123657
+    },
+    {
+      "what": "ts2001__base__oracle_linear__seed3.npz",
+      "seconds": 35.258397340774536
+    },
+    {
+      "what": "ts2001__base__oracle_mlp__seed3.npz",
+      "seconds": 43.007025957107544
+    },
+    {
+      "what": "ts2001__base__area__seed3.npz",
+      "seconds": 117.34280109405518
+    },
+    {
+      "what": "ts2001__base__oracle_linear__seed4.npz",
+      "seconds": 32.23194718360901
+    },
+    {
+      "what": "ts2001__base__oracle_mlp__seed4.npz",
+      "seconds": 42.618311166763306
+    },
+    {
+      "what": "ts2001__base__area__seed4.npz",
+      "seconds": 116.89504766464233
+    },
+    {
+      "what": "ts2001__enc_k12__ours__seed0.npz",
+      "seconds": 143.92847108840942
+    },
+    {
+      "what": "ts2001__enc_k12__ours__seed1.npz",
+      "seconds": 144.4833426475525
+    },
+    {
+      "what": "ts2001__enc_k12__ours__seed2.npz",
+      "seconds": 144.52889823913574
+    },
+    {
+      "what": "ts2001__enc_k12__ours__seed3.npz",
+      "seconds": 145.21765565872192
+    },
+    {
+      "what": "ts2001__enc_k12__ours__seed4.npz",
+      "seconds": 144.29906749725342
+    },
+    {
+      "what": "ts2001__enc_k12__random__seed0.npz",
+      "seconds": 145.15736436843872
+    },
+    {
+      "what": "ts2001__enc_k12__random__seed1.npz",
+      "seconds": 143.03451561927795
+    },
+    {
+      "what": "ts2001__enc_k12__random__seed2.npz",
+      "seconds": 142.0752980709076
+    },
+    {
+      "what": "ts2001__enc_k12__random__seed3.npz",
+      "seconds": 142.21018719673157
+    },
+    {
+      "what": "ts2001__enc_k12__random__seed4.npz",
+      "seconds": 143.65705847740173
+    },
+    {
+      "what": "ts2001__pred_out6__ours__seed0.npz",
+      "seconds": 142.75042080879211
+    },
+    {
+      "what": "ts2001__pred_out6__ours__seed1.npz",
+      "seconds": 144.75900769233704
+    },
+    {
+      "what": "ts2001__pred_out6__ours__seed2.npz",
+      "seconds": 144.32670736312866
+    },
+    {
+      "what": "ts2001__pred_out6__ours__seed3.npz",
+      "seconds": 146.44407486915588
+    },
+    {
+      "what": "ts2001__pred_out6__ours__seed4.npz",
+      "seconds": 148.43124914169312
+    },
+    {
+      "what": "ts2001__pred_out6__random__seed0.npz",
+      "seconds": 146.6116406917572
+    },
+    {
+      "what": "ts2001__pred_out6__random__seed1.npz",
+      "seconds": 150.6508972644806
+    },
+    {
+      "what": "ts2001__pred_out6__random__seed2.npz",
+      "seconds": 143.48569560050964
+    },
+    {
+      "what": "ts2001__pred_out6__random__seed3.npz",
+      "seconds": 145.65935134887695
+    },
+    {
+      "what": "ts2001__pred_out6__random__seed4.npz",
+      "seconds": 144.97002720832825
+    },
+    {
+      "what": "ts2002__base__oracle_linear__seed0.npz",
+      "seconds": 34.17370080947876
+    },
+    {
+      "what": "ts2002__base__oracle_mlp__seed0.npz",
+      "seconds": 42.20053672790527
+    },
+    {
+      "what": "ts2002__base__area__seed0.npz",
+      "seconds": 118.34914088249207
+    },
+    {
+      "what": "ts2002__base__oracle_linear__seed1.npz",
+      "seconds": 31.82121253013611
+    },
+    {
+      "what": "ts2002__base__oracle_mlp__seed1.npz",
+      "seconds": 42.16574835777283
+    },
+    {
+      "what": "ts2002__base__area__seed1.npz",
+      "seconds": 116.99772095680237
+    },
+    {
+      "what": "ts2002__base__oracle_linear__seed2.npz",
+      "seconds": 33.113131523132324
+    },
+    {
+      "what": "ts2002__base__oracle_mlp__seed2.npz",
+      "seconds": 43.58166146278381
+    },
+    {
+      "what": "ts2002__base__area__seed2.npz",
+      "seconds": 117.79901051521301
+    },
+    {
+      "what": "ts2002__base__oracle_linear__seed3.npz",
+      "seconds": 34.29722356796265
+    },
+    {
+      "what": "ts2002__base__oracle_mlp__seed3.npz",
+      "seconds": 41.93335819244385
+    },
+    {
+      "what": "ts2002__base__area__seed3.npz",
+      "seconds": 118.01341915130615
+    },
+    {
+      "what": "ts2002__base__oracle_linear__seed4.npz",
+      "seconds": 32.11000180244446
+    },
+    {
+      "what": "ts2002__base__oracle_mlp__seed4.npz",
+      "seconds": 42.5071382522583
+    },
+    {
+      "what": "ts2002__base__area__seed4.npz",
+      "seconds": 116.82528781890869
+    },
+    {
+      "what": "ts2002__enc_k12__ours__seed0.npz",
+      "seconds": 145.1368010044098
+    },
+    {
+      "what": "ts2002__enc_k12__ours__seed1.npz",
+      "seconds": 142.40850448608398
+    },
+    {
+      "what": "ts2002__enc_k12__ours__seed2.npz",
+      "seconds": 143.93974041938782
+    },
+    {
+      "what": "ts2002__enc_k12__ours__seed3.npz",
+      "seconds": 143.8971405029297
+    },
+    {
+      "what": "ts2002__enc_k12__ours__seed4.npz",
+      "seconds": 143.92674374580383
+    },
+    {
+      "what": "ts2002__enc_k12__random__seed0.npz",
+      "seconds": 145.45663261413574
+    },
+    {
+      "what": "ts2002__enc_k12__random__seed1.npz",
+      "seconds": 142.34308624267578
+    },
+    {
+      "what": "ts2002__enc_k12__random__seed2.npz",
+      "seconds": 144.2299678325653
+    },
+    {
+      "what": "ts2002__enc_k12__random__seed3.npz",
+      "seconds": 143.77277541160583
+    },
+    {
+      "what": "ts2002__enc_k12__random__seed4.npz",
+      "seconds": 142.5186996459961
+    },
+    {
+      "what": "ts2002__pred_out6__ours__seed0.npz",
+      "seconds": 146.61676406860352
+    },
+    {
+      "what": "ts2002__pred_out6__ours__seed1.npz",
+      "seconds": 145.57188892364502
+    },
+    {
+      "what": "ts2002__pred_out6__ours__seed2.npz",
+      "seconds": 143.47645258903503
+    },
+    {
+      "what": "ts2002__pred_out6__ours__seed3.npz",
+      "seconds": 143.89354848861694
+    },
+    {
+      "what": "ts2002__pred_out6__ours__seed4.npz",
+      "seconds": 145.41431498527527
+    },
+    {
+      "what": "ts2002__pred_out6__random__seed0.npz",
+      "seconds": 142.15495109558105
+    },
+    {
+      "what": "ts2002__pred_out6__random__seed1.npz",
+      "seconds": 147.06106734275818
+    },
+    {
+      "what": "ts2002__pred_out6__random__seed2.npz",
+      "seconds": 146.25154662132263
+    },
+    {
+      "what": "ts2002__pred_out6__random__seed3.npz",
+      "seconds": 143.5922236442566
+    },
+    {
+      "what": "ts2002__pred_out6__random__seed4.npz",
+      "seconds": 143.27986860275269
+    }
+  ],
+  "gpu": "NVIDIA L4"
+}

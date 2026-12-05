@@ -5,14 +5,21 @@ import numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__))
-R = json.load(open(os.path.join(HERE, "../results.json")))
-CK = R["ckpts"]; BD = R["B_delta"]
+with open(os.path.join(HERE, "../results.json"), encoding="utf-8") as _f:
+    R = json.load(_f)
+CK = R["ckpts"]
+BD = R["B_delta"]
 A3 = os.path.join(HERE, "../../003_train_dist_dependence/analysis")
-REC = json.load(open(os.path.join(A3, "decoder_recon_by_epoch.json")))["runs"]
+with open(os.path.join(A3, "decoder_recon_by_epoch.json"), encoding="utf-8") as _f:
+    REC = json.load(_f)["runs"]
 OUT = {}
+
+
 def w(name, rows, header):
-    with open(os.path.join(HERE, name), "w", newline="") as f:
-        cw = csv.writer(f); cw.writerow(header); cw.writerows(rows)
+    with open(os.path.join(HERE, name), "w", newline="", encoding="utf-8") as f:
+        cw = csv.writer(f)
+        cw.writerow(header)
+        cw.writerows(rows)
 
 COL = ["exp003_mix_adjacent_s0", "exp003_single_a026_s1"]
 CTL = ["exp003_mix_adjacent_s1", "exp003_mix_adjacent_s2", "exp003_single_a026_s2"]
@@ -192,7 +199,8 @@ for k in CK:
     pr.append([k, CK[k]["group"], E["out_across_input_std"], E["in_across_input_std"], E["ratio_out_over_in"], E["out_rms"]])
 w("predictor_E.csv", pr, ["ckpt", "group", "out_std", "in_std", "out/in", "out_rms"])
 OUT["pred_E"] = pr
-csvr = {r["run"]: r for r in csv.DictReader(open(os.path.join(A3, "recon_18runs.csv")))}
+with open(os.path.join(A3, "recon_18runs.csv"), encoding="utf-8") as _f:
+    csvr = {r["run"]: r for r in csv.DictReader(_f)}
 byd = {}
 for run, r in csvr.items():
     byd.setdefault(r["dist"], []).append((run, float(r["val_z_pred_final"]), float(r["val_z_rollout_final"]), r["collapsed"] == "True", float(r["val_loss_final"])))
@@ -217,7 +225,6 @@ OUT["z_rel_dev_noncollapsed_n"] = int(len(allrel))
 OUT["z_cv_by_dist"] = {d: float(np.std([x[1] for x in L if not x[3]], ddof=1) / np.mean([x[1] for x in L if not x[3]])) for d, L in byd.items() if sum(1 for x in L if not x[3]) >= 2}
 # epoch-3 z err compare
 zc = {r: [be(r, e, "val_z_visual_err_pred") for e in (3, 4, 8, 15)] for r in COL + CTL + ["exp003_single_a026_s0"]}
-for r in zc: pass
 OUT["zerr_epochs_3_4_8_15"] = zc if all(len(v) == 4 for v in zc.values()) else None
 
 # ---------- 5. forecast ----------
@@ -230,7 +237,7 @@ def cp(k, n, a=0.05):
     return lo, hi
 try:
     lo, hi = cp(k, n)
-except Exception as e:
+except Exception:
     # no scipy: bisection
     def cdf(p, kk, nn): return sum(comb(nn, i) * p**i * (1 - p)**(nn - i) for i in range(kk + 1))
     def bis(f, a, b):
@@ -239,8 +246,7 @@ except Exception as e:
             if f(m) > 0: a = m
             else: b = m
         return (a + b) / 2
-    hi = bis(lambda p: cdf(p, k, n) - 0.025, 0, 1); lo = bis(lambda p: (1 - cdf(p, k - 1, n)) - 0.025, 1, 0) if False else None
-    # lower: P(X>=k | p)=0.025
+    hi = bis(lambda p: cdf(p, k, n) - 0.025, 0, 1)
     a, b = 0.0, 1.0
     for _ in range(100):
         m = (a + b) / 2
@@ -291,8 +297,9 @@ plt.tight_layout(); plt.savefig(os.path.join(HERE, "fig_adam.png"), dpi=130); pl
 
 fig, ax = plt.subplots(figsize=(5, 4)); Ns = np.arange(1, 19)
 for p, lab in [(ph, "p=2/18"), (lo, "lo"), (hi, "hi")]: ax.plot(Ns, 1 - (1 - p) ** Ns, label=lab)
-ax.set_xlabel("N runs"); ax.set_ylabel("P(>=1 collapse)"); ax.legend(); plt.tight_layout(); plt.savefig(os.path.join(HERE, "fig_forecast.png"), dpi=130)
-json.dump(OUT, open(os.path.join(HERE, "stats_007_out.json"), "w"), indent=1, default=lambda o: float(o) if isinstance(o, (np.floating,)) else str(o))
+ax.set_xlabel("N runs"); ax.set_ylabel("P(>=1 collapse)"); ax.legend(); plt.tight_layout(); plt.savefig(os.path.join(HERE, "fig_forecast.png"), dpi=130); plt.close()
+with open(os.path.join(HERE, "stats_007_out.json"), "w", encoding="utf-8") as _f:
+    json.dump(OUT, _f, indent=1, default=lambda o: float(o) if isinstance(o, (np.floating,)) else str(o))
 print(json.dumps(OUT, indent=1, default=lambda o: float(o) if isinstance(o, (np.floating,)) else str(o))[:12000])
 
 # ---------- 3b. per-element movement vs single-spike Adam bound ----------
@@ -313,7 +320,8 @@ for k in BD:
 w("per_element_delta_summary.csv", tabm, ["pair", "max_rms_delta", "argmax", "n_params_gt_single_spike_bound", "median"])
 OUT["spike_bound"] = bound; OUT["per_elem_summary"] = tabm
 print("BOUND", bound); [print(r) for r in tabm]
-json.dump(OUT, open(os.path.join(HERE, "stats_007_out.json"), "w"), indent=1, default=lambda o: float(o) if isinstance(o, (np.floating,)) else str(o))
+with open(os.path.join(HERE, "stats_007_out.json"), "w", encoding="utf-8") as _f:
+    json.dump(OUT, _f, indent=1, default=lambda o: float(o) if isinstance(o, (np.floating,)) else str(o))
 
 # ---------- extras: weights vs bias ratios, predictor LOO, timing with val-gap ----------
 ex = {}
@@ -345,5 +353,6 @@ for r, d in t2.items():
     n = d["steps_before_end"]; vd = v_now / b2 ** n if r == COL[0] else None
     d["adam_equiv_single_spike_x_ctl"] = (math.sqrt(vd / (1 - b2)) / math.sqrt(v_ctl)) if vd else None
     d["adam_equiv_100step_x_ctl"] = (math.sqrt(vd / (1 - b2 ** 100)) / math.sqrt(v_ctl)) if vd else None
-json.dump(OUT, open(os.path.join(HERE, "stats_007_out.json"), "w"), indent=1, default=lambda o: float(o) if isinstance(o, (np.floating,)) else str(o))
+with open(os.path.join(HERE, "stats_007_out.json"), "w", encoding="utf-8") as _f:
+    json.dump(OUT, _f, indent=1, default=lambda o: float(o) if isinstance(o, (np.floating,)) else str(o))
 print(json.dumps({k: OUT[k] for k in ["wb", "pred_LOO_max_ratio", "pred_collapsed_max_ratio", "timing_valgap"]}, indent=1, default=float))

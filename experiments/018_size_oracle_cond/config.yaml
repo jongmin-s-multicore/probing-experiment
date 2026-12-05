@@ -1,0 +1,87 @@
+name: "018_size_oracle_cond"
+hypothesis: "018 (notes/hypotheses.md '### 018 Size oracle conditioning'; design notes/specs/size_explicit_design.md 'S3')"
+seed: 0                              # global seed (selftest toy data, order of nothing else); train / eval seeds are listed below
+pilot: true                          # stays true until a human changes it before the main run (user instruction 2026-11-18)
+
+# ---- user-confirmed 2026-11-18 (hypotheses.md 018 Confirmation record) ------------------------------------------------------------------
+train_seeds: [0, 1, 2, 3, 4]         # 5 training seeds per arm (N, O x 5 = 10 runs)
+arms: [N, O]                         # N = no condition (constant 0 in the proprio slot, retrained), O = oracle condition in the proprio slot
+base:                                # 002 condition (b) settings, same data list and same step budget (900 episodes)
+  condition: "multi_60_ind_160"      # 3 training levels x 300 episodes
+  config002: "experiments/002_single_size_sweep/config.yaml"
+  num_hist: 1
+  num_pred: 1
+  frameskip: 5
+  batch_size: 24
+  predictor_lr: 5.0e-5
+  epochs: 15
+  steps_per_epoch_expected: 1857     # 002 (b) (CHANGES of 017 item 'training is 1-step teacher forcing'); checked on the GPU by `train` (count_train_slices)
+  steps_total_expected: 27855
+  save_every_x_epoch: 1              # resume (002 colab/train_resume.patch)
+  hydra_env: "acwm_cloth_move"
+
+# ---- proposal by the experimenter (CHANGES.md "확인 필요") ------------------------------------------------------------------------------
+cond:
+  transform: "log_nominal_area_ratio"     # c = scale * log(area_ratio[level]) + offset, a FIXED transform (no data statistics)
+  scale: 1.0
+  offset: 0.0
+  slot: "proprio"                         # dataset returns c instead of 0 in obs["proprio"] (shape (T,1)); no model code change
+  area_ratio_from: "data_impl.area_ratio of the 002 config"
+  ind_value: 0.0                          # log(1.0); the N arm input is also 0 (so ind carries the N-arm value)
+
+data:
+  levels: [a026, a040, a060, a080, ind, a125, a160, a200, a248]
+  train_levels: [a060, ind, a160]
+  episodes_per_level_train: 300
+  eval_episodes_per_level: 100            # first 100 of every *_test split (same as 002)
+  strata: {trained: [a060, ind, a160], interp: [a080, a125], extrap: [a026, a040, a200, a248]}
+  smoke: {episodes_per_level_train: 16, eval_episodes_per_level: 3}
+  n_frames: 13                            # macro frames 0..12 (frameskip 5)
+
+eval:
+  horizon: 12                             # k = 12 open-loop from frame 0
+  start_frame: 0
+  d_visual: 384                           # E12 and every error use ONLY the first 384 channels
+  batch_episodes: 8
+  modes_N: [main, feedback]               # main = condition re-set to the true value every step; feedback = code default (predicted proprio fed back)
+  modes_O: [main, feedback, mixed, fixed]
+  modes_rand_O: [main, mixed, fixed]      # random-init predictor + condition input
+  modes_rand_N: [main]
+  mixed: {seed: 18001, kind: "level_derangement"}   # a seeded derangement of the 9 levels: each level's episodes receive another level's condition value
+  fixed: {kind: "train_episode_mean"}     # mean of the condition over the 900 training episodes (a060/ind/a160 x 300)
+  random_init: {seed_base: 1234}          # 002/004/013 rule: predictor seed = 1234 + train seed
+  cache_dtype: "float32"
+
+stage0:
+  g_checkpoints: {seeds: [0, 1, 2], run_name_pattern: "exp002_multi_60_ind_160_s{seed}", checkpoint: "model_latest"}   # 002 (b); inference only, sd of E12 across the 3 seeds
+  sd_ddof: 1
+  smoke_arms: [N, O]
+  smoke_seed: 0
+
+criteria:                                  # from notes/hypotheses.md 018 (user-confirmed 2026-11-18); interpretation is NOT computed
+  primary_metric: "E12"
+  level_weighting: "equal_9"
+  delta_rel: 0.05                          # threshold = max(delta_rel * E12(N), delta_sd_mult * sd_N)
+  delta_sd_mult: 3.0
+  sd_N: null                               # TO BE PINNED by a human from results/stage0_g.json (sd_E12_across_seeds) BEFORE the main-run results are read. null -> verdict is not_evaluable
+  sd_N_source: "results/stage0_g.json:sd_E12_across_seeds"
+  n_seeds_required: 5
+  each_O_seed_outside_N_range: "O seed E12 below min over N seeds"      # reading of "O is outside the seed range of N" (CHANGES.md: 확인 필요)
+  mixed_test: "mean over O seeds of E12(O, mixed) >= mean over N seeds of E12(N, main)"    # reading of "E12 gets worse than N level" (확인 필요)
+  falsification_split: "if threshold not met: mixed E12 vs O main E12 unchanged -> condition_ignored ; mixed responds -> read_but_no_gain"
+  mixed_unchanged_rel_tol: null            # TO BE PINNED by a human (what counts as 'unchanged'); null -> split is reported as not_evaluable
+
+run:
+  max_attempts: 3
+
+paths:
+  acwm_src_env: "ACWM_PHYS_SRC"
+  default_acwm_src: "~/acwm_phys_src"
+  work_env: "DINO_WORK"
+  default_work: "~/dinowm"
+  data_env: "EXP018_DATA"                  # <root>/<split>/{episode_*.mp4, metadata.pt}
+  default_data: "~/cloth_sim"
+  train_env: "EXP018_TRAIN"                # outputs/<run>/ ; default <work>/train_runs_018
+  train002_env: "DINO_TRAIN"               # 002 runs (read-only): outputs/exp002_multi_60_ind_160_s<k>/
+  cache_env: "EXP018_CACHE"                # tokens cache (large)
+  default_cache: "~/mylab_cache/exp018"

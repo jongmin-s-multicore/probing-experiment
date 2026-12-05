@@ -274,18 +274,7 @@ def measure_stage(cfg, c4, cfg2, paths, m_ints, train_seeds, fresh=False, dry_ru
 
 # ------------------------------------------------------------------------------------------------ aggregate
 def code_version(exp_dir):
-    """git HEAD of the checkout containing exp_dir (None if not a git checkout) + env EXP012_CODE_REPO_URL / EXP012_CODE_REF set by the Colab notebook."""
-    import subprocess
-
-    def git(*a):
-        try:
-            r = subprocess.run(["git", "-C", str(exp_dir)] + list(a), capture_output=True, text=True, timeout=20)
-            return r.stdout.strip() if r.returncode == 0 else None
-        except Exception:
-            return None
-    head = git("rev-parse", "HEAD")
-    return {"git_head": head, "git_status_dirty": (bool(git("status", "--porcelain", "--", ".")) if head else None),
-            "repo_url": os.environ.get("EXP012_CODE_REPO_URL"), "requested_ref": os.environ.get("EXP012_CODE_REF")}
+    return B.C2.code_version(exp_dir, "EXP012")
 
 
 def _get(rec, measure, window, split):

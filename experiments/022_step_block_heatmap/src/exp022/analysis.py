@@ -189,20 +189,26 @@ def check3_from_pooled(pooled, tol):
 def check4_vs_006(cfg, results006, run_cubes, tol):
     """|R2 (022 out node, unseen) - R2 (006 F)| for transfer and retrained, modes open_loop and teacher_forced, steps 1..12, 6 runs."""
     F = results006["F"]["runs"]
-    rows, worst = [], 0.0
+    rows, worst, any_nonfinite = [], 0.0, False
     for run, c in run_cubes.items():
         for probe in ("transfer", "retrained"):
             for mode in ("open_loop", "teacher_forced"):
                 mi = MODES.index(mode)
                 if probe == "transfer":
-                    mine = np.asarray(c["transfer"]["r2_unseen"])[mi, :, 0]
+                    mine = np.asarray(c["transfer"]["r2_unseen"], float)[mi, :, 0]
                 else:
-                    mine = np.asarray(c["retrained"]["r2_unseen"])[mi, :, OUT]
+                    mine = np.asarray(c["retrained"]["r2_unseen"], float)[mi, :, OUT]
                 ref = np.asarray(F[run][probe][mode]["r2"]["unseen"], float)
-                dmax = float(np.nanmax(np.abs(mine - ref)))
-                worst = max(worst, dmax)
+                if not (np.isfinite(mine).all() and np.isfinite(ref).all()):
+                    any_nonfinite = True
+                    dmax = float("inf")
+                else:
+                    dmax = float(np.abs(mine - ref).max())
+                    worst = max(worst, dmax)
                 rows.append({"run": run, "probe": probe, "mode": mode, "max_abs_diff_over_steps": dmax})
-    return {"max_abs_diff": worst, "tol": tol, "pass": bool(worst <= tol), "n_comparisons": len(rows) * 12, "rows": rows}
+    if any_nonfinite:
+        worst = float("inf")
+    return {"max_abs_diff": worst, "tol": tol, "pass": bool(not any_nonfinite and np.isfinite(worst) and worst <= tol), "n_comparisons": len(rows) * 12, "rows": rows}
 
 
 # ------------------------------------------------------------------------------------------------ spatial maps

@@ -1,0 +1,32 @@
+name: "011_rope_stiffness_shift"
+hypothesis: "확정 기록 13 (K, L', M')"   # notes/hypotheses.md
+pilot: true            # 노트북 1 파일럿. 본 실행 전 사람이 변경
+seed: 0                # 전역 시드 (numpy/torch/random)
+
+# 사용자 결정 2026-11-10 (config 질문 답변)
+theta:
+  param: stiffness              # rope_scene() 의 stiffness. global_stiffness 와 cluster_spacing 을 함께 바꿈
+  train_value: 0.8              # conf/env/rope.yaml
+  grid: [0.8, 0.525, 0.275, 0.1375]   # stats 안: global_stiffness 기준 1, 1/2, 1/4, 1/8 배
+  extreme: 0.1375               # L'(b), M' 에 쓰는 극단 θ
+
+scale:                          # 노트북 1 파일럿 (stats 최소 권고 M>=30, K>=10)
+  n_action_seqs: 30             # M: OSF Rope 검증 에피소드에서 가져온 행동열 수
+  n_reruns_same_theta: 10       # K: 잡음 바닥용 같은 θ 재실행 횟수
+  episode_seed: 0               # 검증 에피소드 선택 시드
+  rerun_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+lprime_b:                       # 노트북 2 (아직 구현 안 함)
+  n_instances: 30
+  planner: open_loop_cem_1iter  # = MPC 반복 1. 설정은 thread0 conf/planner 와 동일하게 (구현 시 확인)
+  planning_seed: 99             # thread0 와 같음
+
+mprime:                         # 노트북 3 (아직 구현 안 함)
+  train_seeds: [0]
+
+env:
+  pyflex_source: drive_prebuilt_so   # 서버에서 빌드한 PyFleX/bindings/build 를 Drive 로 옮겨 micromamba Python 3.9 에서 로드
+  data_source: drive_subset          # Rope 체크포인트 + 검증 에피소드 일부만 Drive 에
+  drive_pyflex_dir: ""          # TODO(사용자): Drive 경로
+  drive_ckpt_path: ""           # TODO(사용자): train_rope 체크포인트 경로
+  drive_data_dir: ""            # TODO(사용자): Rope 검증 에피소드(states/actions/obses) 경로

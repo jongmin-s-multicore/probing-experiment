@@ -65,11 +65,24 @@ def parse_args(argv=None) -> argparse.Namespace:
     return args
 
 
-def load_model(checkpoint_path, device: torch.device, encoder: Optional[torch.nn.Module] = None):
-    """Rebuilds the model of a checkpoint; a model trained on raw frames needs its frozen ``encoder``."""
+def load_model(checkpoint_path, device: torch.device, encoder: Optional[torch.nn.Module] = None,
+               weights: str = "auto"):
+    """Rebuilds the model of a checkpoint; a model trained on raw frames needs its frozen ``encoder``.
+
+    ``weights``: ``"raw"`` (the trained weights), ``"ema"`` (the EMA weights; an error when the checkpoint has
+    none) or ``"auto"`` (default): the EMA weights when the checkpoint was written with
+    ``train.ema.use_for_eval``, the trained weights otherwise, so a checkpoint without EMA is read as before.
+    The choice is recorded as ``model.weights_used`` (``"raw"`` / ``"ema"``).
+    """
+    if weights not in ("auto", "raw", "ema"):
+        raise ValueError(f"weights must be 'auto', 'raw' or 'ema', got {weights!r}")
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
     model = LeHamiWorldModel(**checkpoint["model_config"], encoder=encoder).to(device)
-    model.load_checkpoint_state(checkpoint["model_state"])
+    use_ema = weights == "ema" or (weights == "auto" and bool((checkpoint.get("ema") or {}).get("use_for_eval")))
+    if use_ema and "ema_state" not in checkpoint:
+        raise KeyError(f"{checkpoint_path} has no EMA weights (train.ema.decay was 0)")
+    model.load_checkpoint_state(checkpoint["ema_state"] if use_ema else checkpoint["model_state"])
+    model.weights_used = "ema" if use_ema else "raw"
     model.eval()
     return model, checkpoint
 

@@ -20,9 +20,11 @@ def t_cdf(x, df, n=4000):
         return 1.0 - t_cdf(-x, df, n)
     n = n if n % 2 == 0 else n + 1
     h = x / n
-    s = t_pdf(0.0, df) + t_pdf(x, df)
-    for i in range(1, n):
-        s += (4 if i % 2 else 2) * t_pdf(i * h, df)
+    c = math.exp(math.lgamma((df + 1) / 2.0) - math.lgamma(df / 2.0)) / math.sqrt(df * math.pi)
+    grid = np.arange(1, n, dtype=np.float64) * h
+    weights = np.where((np.arange(1, n) % 2) == 1, 4.0, 2.0)
+    vals = (1.0 + (grid * grid) / df) ** (-(df + 1) / 2.0)
+    s = c * (1.0 + (1.0 + x * x / df) ** (-(df + 1) / 2.0) + float(np.dot(weights, vals)))
     return 0.5 + s * h / 3.0
 
 
@@ -37,7 +39,7 @@ def t_ppf(p, df):
         hi *= 2.0
         if hi > 1e7:
             return float("inf")
-    for _ in range(80):
+    for _ in range(54):
         mid = (lo + hi) / 2.0
         if t_cdf(mid, df) < p:
             lo = mid
@@ -75,10 +77,14 @@ def diff_agg(a, b, level=0.95):
     a, b = np.asarray(a, float), np.asarray(b, float)
     na, nb = a.shape[0], b.shape[0]
     d = a.mean(0) - b.mean(0)
-    va, vb = a.var(0, ddof=1) / na, b.var(0, ddof=1) / nb
+    va = (a.var(0, ddof=1) / na) if na > 1 else np.full_like(d, np.nan)
+    vb = (b.var(0, ddof=1) / nb) if nb > 1 else np.full_like(d, np.nan)
     se = np.sqrt(va + vb)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        df = (va + vb) ** 2 / (va ** 2 / (na - 1) + vb ** 2 / (nb - 1))
+    if na > 1 and nb > 1:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            df = (va + vb) ** 2 / (va ** 2 / (na - 1) + vb ** 2 / (nb - 1))
+    else:
+        df = np.full_like(d, np.nan)
     flat_df = df.reshape(-1)
     lo = np.full(flat_df.shape, np.nan)
     hi = np.full(flat_df.shape, np.nan)
@@ -146,7 +152,9 @@ def metric_point(S, mask, kind):
     from exp002 import stats as ST
     S = np.asarray(S, float)
     tot = S[:, np.asarray(mask, bool)].sum(1)
-    return float(np.nanmean(ST.metric_from_sums(tot, kind)))
+    vals = np.asarray(ST.metric_from_sums(tot, kind), dtype=float)
+    fin = vals[np.isfinite(vals)]
+    return float(fin.mean()) if len(fin) else float("nan")
 
 
 def cells_from_pred(y, H):
@@ -164,7 +172,9 @@ def r2_within_levels(S, level_idx, n_levels, mask=None):
     li = np.asarray(level_idx, int)
     m = np.ones(len(li), bool) if mask is None else np.asarray(mask, bool)
     SL = np.stack([S[:, (li == l) & m].sum(1) for l in range(n_levels)], axis=1)       # (P, L, 7)
-    return float(np.nanmean(ST.r2_within_from_level_sums(SL)))
+    vals = np.asarray(ST.r2_within_from_level_sums(SL), dtype=float)
+    fin = vals[np.isfinite(vals)]
+    return float(fin.mean()) if len(fin) else float("nan")
 
 
 def digest_arrays(*arrs):

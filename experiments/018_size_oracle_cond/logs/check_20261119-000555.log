@@ -1,0 +1,14 @@
+[2026-11-19 00:05:55] log file: /home/jaekyungkim/mylab/experiments/018_size_oracle_cond/logs/check_20261119-000555.log
+[2026-11-19 00:05:55] stage=check dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=lab07 pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/results
+[2026-11-19 00:05:55] OK   base num_hist 1, num_pred 1, frameskip 5, batch 24, predictor_lr 5e-5, epochs 15 equal to the 002 config 
+[2026-11-19 00:05:55] OK   train seeds [0..4] x arms [N,O] = 10 runs (user-confirmed) 
+[2026-11-19 00:05:55] OK   900 training episodes = 3 levels x 300 (same as 002 (b)) 
+[2026-11-19 00:05:55] OK   levels and strata match the 002 config 
+[2026-11-19 00:05:55] OK   (a) condition values differ across the 9 levels (min gap 0.2147), ind = 0 
+[2026-11-19 00:05:55] OK   eval uses only the visual 384 dims 
+[2026-11-19 00:05:55] OK   random-init rule 1234 + train seed 
+[2026-11-19 00:05:55] OK   criteria from hypotheses 018: 0.05, 3 sd, 5 seeds 
+[2026-11-19 00:05:55] OK   pilot flag is bool 
+[2026-11-19 00:05:55] OK   seeds explicit (global, mixed) 
+[2026-11-19 00:05:55] code assumptions (read from /home/jaekyungkim/acwm_phys_src): {"F14_get_frames_zero_proprio": true, "F15_z_loss_includes_proprio": true, "F15_z_visual_loss_logged": true, "F15_rollout_replaces_only_actions": true, "train_dataset_via_hydra_call": true}
+[2026-11-19 00:05:55] resume patch of 002 present: True

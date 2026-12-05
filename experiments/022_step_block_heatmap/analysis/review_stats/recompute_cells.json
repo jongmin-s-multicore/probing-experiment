@@ -1,0 +1,166 @@
+[
+ {
+  "run": "single_ind_s0",
+  "kind": "retrained",
+  "mode": "OL",
+  "step": 12,
+  "node": "out",
+  "mine": 0.17195924219276118,
+  "stored": 0.1719592421927619,
+  "between": 0.7995219414307478,
+  "within": 0.027796299501243606
+ },
+ {
+  "run": "single_ind_s0",
+  "kind": "retrained",
+  "mode": "OL",
+  "step": 6,
+  "node": "h0",
+  "mine": 0.7035209897198593,
+  "stored": 0.703520989719828,
+  "between": 0.23281976351914713,
+  "within": 0.060583930669014956
+ },
+ {
+  "run": "single_ind_s0",
+  "kind": "retrained",
+  "mode": "TF",
+  "step": 12,
+  "node": "out",
+  "mine": 0.8058142995608024,
+  "stored": 0.8058142995608071,
+  "between": 0.14541226197496238,
+  "within": 0.0487734384642352
+ },
+ {
+  "run": "single_ind_s0",
+  "kind": "retrained",
+  "mode": "TF",
+  "step": 6,
+  "node": "h3",
+  "mine": 0.9076780708328235,
+  "stored": 0.9076780708328285,
+  "between": 0.07075861552382473,
+  "within": 0.02156331364335177
+ },
+ {
+  "run": "single_ind_s0",
+  "kind": "retrained",
+  "mode": "OL",
+  "step": 6,
+  "node": "out",
+  "mine": 0.42154209271651694,
+  "stored": 0.4215420927165188,
+  "between": 0.5263894297535907,
+  "within": 0.049244733075755664
+ },
+ {
+  "run": "single_ind_s0",
+  "kind": "fixed",
+  "mode": "OL",
+  "step": 12,
+  "node": "out",
+  "mine": 0.08568157440147117,
+  "stored": 0.08568157440147461
+ },
+ {
+  "run": "single_ind_s0",
+  "kind": "fixed",
+  "mode": "TF",
+  "step": 12,
+  "node": "out",
+  "mine": 0.8193409574195772,
+  "stored": 0.8193409574195865
+ },
+ {
+  "run": "single_ind_s0",
+  "kind": "fixed",
+  "mode": "OL",
+  "step": 6,
+  "node": "out",
+  "mine": 0.2626656258960076,
+  "stored": 0.2626656258960153
+ },
+ {
+  "run": "multi_60_ind_160_s1",
+  "kind": "retrained",
+  "mode": "OL",
+  "step": 12,
+  "node": "out",
+  "mine": 0.6643682318141417,
+  "stored": 0.6643682318141466,
+  "between": 0.28550701020045,
+  "within": 0.0501247579854083
+ },
+ {
+  "run": "multi_60_ind_160_s1",
+  "kind": "retrained",
+  "mode": "OL",
+  "step": 6,
+  "node": "h0",
+  "mine": 0.8885744381948371,
+  "stored": 0.8885744381948427,
+  "between": 0.09918457617961604,
+  "within": 0.011925898224392906
+ },
+ {
+  "run": "multi_60_ind_160_s1",
+  "kind": "retrained",
+  "mode": "TF",
+  "step": 12,
+  "node": "out",
+  "mine": 0.7997260947402792,
+  "stored": 0.7997260947402841,
+  "between": 0.16669255295138408,
+  "within": 0.0327048096017742
+ },
+ {
+  "run": "multi_60_ind_160_s1",
+  "kind": "retrained",
+  "mode": "TF",
+  "step": 6,
+  "node": "h3",
+  "mine": 0.9016638219055839,
+  "stored": 0.901663821905591,
+  "between": 0.07858323377663508,
+  "within": 0.019752944317780855
+ },
+ {
+  "run": "multi_60_ind_160_s1",
+  "kind": "retrained",
+  "mode": "OL",
+  "step": 6,
+  "node": "out",
+  "mine": 0.8612944367865442,
+  "stored": 0.8612944367865507,
+  "between": 0.12127888662489374,
+  "within": 0.017105463359894255
+ },
+ {
+  "run": "multi_60_ind_160_s1",
+  "kind": "fixed",
+  "mode": "OL",
+  "step": 12,
+  "node": "out",
+  "mine": 0.5267906079411422,
+  "stored": 0.526790607941144
+ },
+ {
+  "run": "multi_60_ind_160_s1",
+  "kind": "fixed",
+  "mode": "TF",
+  "step": 12,
+  "node": "out",
+  "mine": 0.8287507048233639,
+  "stored": 0.8287507048233678
+ },
+ {
+  "run": "multi_60_ind_160_s1",
+  "kind": "fixed",
+  "mode": "OL",
+  "step": 6,
+  "node": "out",
+  "mine": 0.7773448007814293,
+  "stored": 0.7773448007814341
+ }
+]

@@ -1,0 +1,5 @@
+[2026-12-03 18:49:35] log file: /home/jaekyungkim/mylab/experiments/017_anchor_spring/logs/analyze_20261203-184935.log
+[2026-12-03 18:49:35] stage=analyze dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=None pilot_config_flag=True results_dir=/tmp/exp017_cli_jq3ueaja/res
+[2026-12-03 18:49:35] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python). Continuing.
+[2026-12-03 18:49:35] PREFLIGHT ERROR (no attempt consumed): 2 problems. First: 002 Q1 cache /tmp/exp017_cli_jq3ueaja/nocache/q1_tokens/DONE missing (tokens_dino, mask_feat, frames_u8, actions_raw; built by 002); no rollouts in /tmp/exp017_cli_jq3ueaja/nocache017/rollouts (run evaluate)
+PREFLIGHT ERROR (no attempt consumed): 2 problems. First: 002 Q1 cache /tmp/exp017_cli_jq3ueaja/nocache/q1_tokens/DONE missing (tokens_dino, mask_feat, frames_u8, actions_raw; built by 002); no rollouts in /tmp/exp017_cli_jq3ueaja/nocache017/rollouts (run evaluate)

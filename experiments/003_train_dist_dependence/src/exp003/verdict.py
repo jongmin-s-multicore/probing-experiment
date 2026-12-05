@@ -99,7 +99,8 @@ def baseline_slopes(cfg, base_dir, P):
     p = (Path(base_dir) / spec["results_json"]).resolve()
     if not p.exists():
         return None, {"file": str(p), "found": False}
-    d = json.load(open(p))
+    with open(p, encoding="utf-8") as f:
+        d = json.load(f)
     vals = {}
     for rn in spec["runs"]:
         try:

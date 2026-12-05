@@ -1,12 +1,20 @@
 """Stats review of 004 (reviewer: stats). Run: ~/miniconda3/envs/lab07/bin/python recompute_stats.py   (numpy only, no pandas)
 Reads ../results/depth_r2.csv, ../results/summary.json, ../results/next_z_mse.csv. Writes stats_out.txt next to itself."""
-import csv, json, collections, sys, os
+import collections
+import csv
+import json
+import os
 import numpy as np
-H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, "..", "results")
-rows = list(csv.DictReader(open(f"{R}/depth_r2.csv")))
+
+H = os.path.dirname(os.path.abspath(__file__))
+R = os.path.join(H, "..", "results")
+with open(f"{R}/depth_r2.csv", encoding="utf-8") as _f:
+    rows = list(csv.DictReader(_f))
 for r in rows:
-    r["r2"] = float(r["r2"]) if r["r2"] != "" else np.nan; r["depth"] = int(r["depth"])
-S = json.load(open(f"{R}/summary.json"))
+    r["r2"] = float(r["r2"]) if r["r2"] != "" else np.nan
+    r["depth"] = int(r["depth"])
+with open(f"{R}/summary.json", encoding="utf-8") as _f:
+    S = json.load(_f)
 out = []
 def P(*a):
     s = " ".join(str(x) for x in a); print(s); out.append(s)
@@ -132,7 +140,8 @@ for probe in ("linear", "attentive"):
         P("ref", probe, tp, {s: {d: round(arr(c, s, d).mean(), 3) for d in sorted(c[s])} for s in ("train", "interp", "extrap") if s in c})
 # 9 next_z mse
 P("== 9. (iii) next_z_mse")
-m = list(csv.DictReader(open(f"{R}/next_z_mse.csv")))
+with open(f"{R}/next_z_mse.csv", encoding="utf-8") as _f:
+    m = list(csv.DictReader(_f))
 print(sorted(set((r["control"], r["timepoint"], r["split"]) for r in m))[:40])
 g = collections.defaultdict(list)
 for r in m:
@@ -186,4 +195,5 @@ for mod in ("encoder", "predictor"):
             a = arr(c, s, d); b = arr(c, s, ds[0])
             diffs = [rng.choice(a, len(a)).mean() - rng.choice(b, len(b)).mean() for _ in range(5000)]
             P(mod, s, "depth", d, "minus depth", ds[0], "mean", round(a.mean() - b.mean(), 4), "CI", np.round(np.percentile(diffs, [2.5, 97.5]), 4))
-open(f"{H}/stats_out.txt", "w").write("\n".join(out))
+with open(f"{H}/stats_out.txt", "w", encoding="utf-8") as _f:
+    _f.write("\n".join(out))

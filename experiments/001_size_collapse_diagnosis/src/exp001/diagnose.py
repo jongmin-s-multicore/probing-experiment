@@ -29,8 +29,8 @@ def boot_ci(x, n=2000, seed=0):
 
 def load_cache(cache):
     ep = read_json(cache / "episodes.json")
-    sc = np.load(cache / "scalars.npz")
-    return ep, {k: sc[k] for k in sc.files}
+    with np.load(cache / "scalars.npz") as sc:
+        return ep, {k: sc[k] for k in sc.files}
 
 
 def area_tables(ep, sc, thresholds, ks, ref="ind"):

@@ -1,0 +1,30 @@
+[
+ {
+  "label": "004:enc_cache",
+  "stage": "enc_cache",
+  "args": [
+   "--results-dir",
+   "/content/drive/MyDrive/exp010_work/regen/results_004"
+  ],
+  "rc": 0,
+  "seconds": 188.7,
+  "log": "/content/mylab010/experiments/004_depth_truncation/logs/enc_cache_20261110-115752.log",
+  "vram_base_mib": 0,
+  "vram_peak_sampled_mib": 1824,
+  "finished_utc": "2026-11-10 12:00:59"
+ },
+ {
+  "label": "005:feat",
+  "stage": "feat",
+  "args": [
+   "--results-dir",
+   "/content/drive/MyDrive/exp010_work/regen/results_005"
+  ],
+  "rc": 0,
+  "seconds": 134.5,
+  "log": "/content/mylab010/experiments/005_inductive_bias_probe/logs/feat_20261110-120117.log",
+  "vram_base_mib": 0,
+  "vram_peak_sampled_mib": 2508,
+  "finished_utc": "2026-11-10 12:03:29"
+ }
+]

@@ -38,8 +38,8 @@ def _git(args):
 def _load_cells(path):
     if not Path(path).exists():
         return None
-    z = np.load(path)
-    return {k: z[k] for k in z.files if not k.startswith("predmean|")}
+    with np.load(path) as z:
+        return {k: z[k] for k in z.files if not k.startswith("predmean|")}
 
 
 def _row(id_, hyp, test, family, thr, result, status, p=None, p_adj=None, note=None):
@@ -140,7 +140,6 @@ def _q2_runs(cfg, paths, cond):
 def _drop_boot(boot, q1, runs, m, kind, prim, last_layer_key, ceil_key):
     per_seed, boots = {}, []
     for s, r in runs.items():
-        L = r["meta"]["n_blocks"]
         kq2 = last_layer_key(r["meta"])
         ck = ceil_key(r["meta"])
         src = r["cells"] if ck.startswith(prim + "|" + kind + "|OUT|") else q1       # output-space ceiling = same probe on encoder tokens, stored in the run

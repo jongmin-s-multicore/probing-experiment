@@ -1,0 +1,108 @@
+name: "030_b3_dinowm_ballcup"
+plan_id: "B-3"        # ID in the user's plan of 2026-12-05
+hypothesis: "G030 (gate only; a measurement, no hypothesis) (notes/hypotheses.md '## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
+seeds: [0, 1, 2]         # DINO-WM training seeds (training.seed of thread0/train.py). The planning seed is 99
+approved: false          # APPROVAL PENDING: hypothesis candidate X, its thresholds and the GPU run are not confirmed
+gpu: null                # one GPU per experiment: run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported
+spec: notes/specs/exp028_041_program_spec.md   # the shared protocol; this file fixes the values
+output_dir: experiments/030_b3_dinowm_ballcup/outputs   # relative to the repository root; not tracked by git
+thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner); not modified
+device: auto
+
+drive:
+  remote: gdrive_rw:exp028_041_work   # the output directory is copied to <remote>/<name> at the end; null disables the upload
+  flags: []
+
+depends_on:              # files of other experiments; a stage whose file is missing is recorded as 'waiting' (exit code 2)
+  dataset: experiments/041_d2_dmc_ballcup_data/outputs/dataset/manifest.json
+
+stages: [train, rollout_long, plan, efficiency]
+
+# ---- a measurement. The gate says whether DINO-WM works here at all; if it fails, comparisons against this baseline are not_evaluable ----
+criteria:
+  G030: {rule: gate, metric: return, arm: default, model: dinowm, reference: random, margin: 100}   # seed mean(DINO-WM) - mean(random) >= 100
+
+data:                      # the dataset made by 041_d2_dmc_ballcup_data; every experiment on this task records the manifest sha256 and must show the same value
+  from: experiments/041_d2_dmc_ballcup_data/outputs/dataset
+  manifest: experiments/041_d2_dmc_ballcup_data/outputs/dataset/manifest.json
+  goal_image: experiments/041_d2_dmc_ballcup_data/outputs/dataset/goal.png   # ball at rest inside the cup; one file for all experiments
+  frameskip: 1             # in recorded steps (one recorded step = 4 env steps with the same action)
+  image_size: 224
+  encoder: dinov2_vits14
+  split: manifest          # the train / val split of the manifest (9 : 1 by episode)
+
+dinowm:                    # trained with thread0/train.py, unchanged code; the env / dataset config lives in lehami/ (spec section 7.2)
+  vision_only: true        # no proprio encoder, no proprio term in the planning cost
+  train:
+    num_hist: 3            # upstream default
+    num_pred: 1
+    frameskip: 1
+    epochs: 100            # upstream default, as the Rope / Granular runs of thread0; the cost is measured by the smoke run
+    batch_size: 32
+    learning_rates: upstream   # encoder 1e-6 (frozen), decoder 3e-4, predictor 5e-4, action encoder 5e-4 (thread0/conf/train.yaml)
+    encoder: dinov2_vits14
+    image_size: 224
+    checkpoint: latest
+
+plan:                      # spec section 5.2: one CEM for DINO-WM and LeHami (runner dmc_mpc), no early stop
+  runner: dmc_mpc
+  seed: 99
+  eval_init_seeds: {base: 1000, n: 20}   # env.reset seeds 1000..1019: the evaluation episodes
+  tune_init_seeds: {base: 2000, n: 10}   # env.reset seeds 2000..2009: only for choosing settings
+  episode_record_steps: 250              # the whole episode: 1000 env steps at action repeat 4
+  obs_history: 2                         # frames given to the model at every replanning (the first frame twice at the start)
+  cost: {mode: last}                     # distance to the goal image at the last step of the plan
+  arms:
+    default:                             # proposed, not tuned; the same for both models
+      cem: {horizon: 10, n_taken_actions: 5, num_samples: 300, topk: 30, opt_steps: 10, warm_start: true}
+    wallclock:                           # LeHami only, reported, not judged (spec section 4.3)
+      base_arm: default
+      num_samples_grid: [300, 600, 1200, 2400, 4800]
+      time_reference: {experiment: 030_b3_dinowm_ballcup, arm: default}
+      timing_episodes: {init_seeds: [2000, 2001]}
+
+metrics:                   # spec section 5.3
+  return: {range: [0, 1000]}
+  reach: {reward_min: 1.0}               # share of episodes with at least one env step of reward >= reward_min
+  hold: {reward_min: 1.0, last_env_steps: 200}   # mean share of the last 200 env steps with reward >= reward_min
+
+controls:
+  random: {policy: uniform_random, init_seeds: eval}   # no planner; the same evaluation episodes
+
+rollout_long:              # spec section 4.5
+  horizons: [10, 20, 40]
+  starts: [one_frame, history]
+  split: val
+  max_episodes: 90
+  probe:
+    targets: [cup_xz, ball_xz]
+    fit_split: train
+    max_fit_frames: 20000
+    ridge_alphas: [0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]
+    seed: 0
+  relative_latent_error: true
+
+efficiency:                # spec section 4.4
+  arms: [default]
+  episodes: 1
+  plans: 5
+  discard_first: 1
+
+report:                    # spec section 4.6; reported next to the verdict, not part of any rule
+  per_seed: true
+  std_ddof: 1
+  paired_bootstrap: {n_resamples: 10000, seed: 0, level: 0.95}
+
+# Applied on top of everything above by --smoke -> results_smoke.json; the verdict of a smoke run is not_evaluable.
+smoke:
+  seeds: [0]
+  data: {limit: {train_episodes: 8, val_episodes: 2}}
+  dinowm: {train: {epochs: 1, batch_size: 4, max_train_batches: 3}}
+  plan:
+    eval_init_seeds: {n: 2}
+    tune_init_seeds: {n: 2}
+    episode_record_steps: 10
+    arms:
+      default: {cem: {num_samples: 16, topk: 4, opt_steps: 2}}
+  rollout_long: {horizons: [2, 3], max_episodes: 2, probe: {max_fit_frames: 64}}
+  efficiency: {plans: 2}

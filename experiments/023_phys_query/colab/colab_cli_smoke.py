@@ -21,10 +21,11 @@ ENV = dict(os.environ, DINO_WORK='/content/dinowm', DATASET_DIR='/content/dinowm
 
 def sh(cmd, env=None, cwd=None):
     print('$', cmd, flush=True)
-    p = subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    for l in p.stdout:
-        print(l, end='')
-    return p.wait()
+    with subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for l in p.stdout:
+            print(l, end='')
+        return p.wait()
 
 
 def sha256(path):
@@ -37,7 +38,8 @@ def sha256(path):
 
 def tlog(rec):
     rec['utc'] = time.strftime('%F %T', time.gmtime())
-    open(TIMING, 'a').write(json.dumps(rec) + '\n')
+    with open(TIMING, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(rec) + '\n')
     print('>>>', rec, flush=True)
 
 
@@ -50,7 +52,8 @@ def run(stage, *a):
 
 def fail(msg):
     print('SETUP FAILED:', msg, flush=True)
-    open(BAD, 'w').write(msg + '\n')
+    with open(BAD, 'w', encoding='utf-8') as f:
+        f.write(msg + '\n')
     if os.path.exists(OK):
         os.remove(OK)
     sys.exit(2)
@@ -74,17 +77,20 @@ if STEP == 'setup':
         if not os.path.exists(f):
             fail('%s not uploaded' % f)
     if not os.path.isdir(R):
-        tarfile.open('/content/code023.tgz').extractall('/content')
+        with tarfile.open('/content/code023.tgz') as tf:
+            tf.extractall('/content')
         d = [x for x in os.listdir('/content') if os.path.isdir('/content/%s/experiments/023_phys_query' % x)]
         if not d:
             fail('code tarball layout unexpected')
         if d[0] != 'mylab':
             os.rename('/content/' + d[0], R)
     import yaml
-    cfg = yaml.safe_load(open(EXP + '/config.yaml'))
+    with open(EXP + '/config.yaml', encoding='utf-8') as f_cfg:
+        cfg = yaml.safe_load(f_cfg)
     if cfg['approved']['gpu_smoke'] is not True:
         fail('config.yaml approved.gpu_smoke is not true: a human must approve the smoke run and set it before bundling (run.py would refuse)')
-    json.dump({'git_commit': gc, 'code023_sha256': sha256('/content/code023.tgz'), 'smoke_inputs_sha256': sha256('/content/smoke_inputs023.tar'), 'utc': time.strftime('%F %T', time.gmtime())}, open(PROV, 'w'))
+    with open(PROV, 'w', encoding='utf-8') as f_prov:
+        json.dump({'git_commit': gc, 'code023_sha256': sha256('/content/code023.tgz'), 'smoke_inputs_sha256': sha256('/content/smoke_inputs023.tar'), 'utc': time.strftime('%F %T', time.gmtime())}, f_prov)
     t0 = time.time()
     if not os.path.exists(PY):
         sh('pip install -q uv && uv venv --python 3.9 %s' % VENV)
@@ -94,14 +100,16 @@ if STEP == 'setup':
     if not os.path.isdir(SRC + '/.git'):
         os.makedirs('/content/dinowm', exist_ok=True)
         sh('git clone --no-checkout https://github.com/jongmin-s-multicore/thread0.git %s && git -C %s checkout --detach %s' % (SRC, SRC, COMMIT))
-    tarfile.open('/content/smoke_inputs023.tar').extractall('/content')
+    with tarfile.open('/content/smoke_inputs023.tar') as tf:
+        tf.extractall('/content')
     sh('nvidia-smi --query-gpu=name,memory.total --format=csv; df -h /content | tail -1; nproc; free -g | head -2')
     sh('%s -c "import torch,hydra,decord,cv2,einops;print(torch.__version__,torch.cuda.is_available(),cv2.__version__)"' % PY)
     bad = [st for st in ('check', 'selftest') if run(st) != 0]
     if bad:
         fail('stage(s) failed in setup: %s' % bad)
     tlog({'stage': 'setup_total', 'seconds': round(time.time() - t_setup, 1)})
-    open(OK, 'w').write('ok\n')
+    with open(OK, 'w', encoding='utf-8') as f_ok:
+        f_ok.write('ok\n')
     print('SETUP OK', flush=True)
 elif STEP == 'smoke':
     if not os.path.exists(OK):

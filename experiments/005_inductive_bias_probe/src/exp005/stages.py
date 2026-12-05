@@ -129,8 +129,8 @@ def load_tasks(paths):
     p = paths["results_dir"] / "tasks.npz"
     if not p.exists():
         raise FileNotFoundError("results/tasks.npz missing - run `python run.py tasks` first")
-    z = np.load(p)
-    return {k: z[k] for k in z.files}, read_json(paths["results_dir"] / "tasks_meta.json")
+    with np.load(p) as z:
+        return {k: z[k] for k in z.files}, read_json(paths["results_dir"] / "tasks_meta.json")
 
 
 # ------------------------------------------------------------------------------------------------ feat (predictor layers)
@@ -171,12 +171,11 @@ def feat_stage(cfg, cfg2, paths, plan, suffix="", dry_run=False):
 
 # ------------------------------------------------------------------------------------------------ heads
 def _sources(cfg, T, feat_arr, Etr, nF, dev, ctl_arch="attn"):
-    import torch
     from .heads import Src
     a = np.asarray(feat_arr[:Etr]).reshape(Etr * nF, *feat_arr.shape[2:])
-    tr = torch.as_tensor(a).to(dev)
-    ev = torch.as_tensor(np.asarray(feat_arr[T["row"], T["fpos"]])).to(dev)
-    return Src(tr, ev, "attn")
+    tr = PR._as_writable_tensor(a, device=dev)
+    ev = PR._as_writable_tensor(np.asarray(feat_arr[T["row"], T["fpos"]]), device=dev)
+    return Src(tr, ev, ctl_arch)
 
 
 def base_sources(cfg, T, dev):
@@ -307,12 +306,14 @@ def load_preds(paths, plan, seeds):
         for name in ("oracle_linear", "oracle_mlp", "area"):
             f = pred_file(paths, "base", name, seed)
             if f.exists():
-                P[("base", name, seed)] = dict(np.load(f))
+                with np.load(f) as z:
+                    P[("base", name, seed)] = {k: z[k] for k in z.files}
         for l in plan["layers"]:
             for m in ("ours", "random"):
                 f = pred_file(paths, l["name"], m, seed)
                 if f.exists():
-                    P[(l["name"], m, seed)] = dict(np.load(f))
+                    with np.load(f) as z:
+                        P[(l["name"], m, seed)] = {k: z[k] for k in z.files}
     return P
 
 
@@ -349,53 +350,50 @@ def compute_metrics(cfg, T, P, plan, seeds):
             get = lambda lay_, m: P.get((lay_, m, seed))
             if metrics:
                 srcs = {"ours": get(lay, "ours"), "random": get(lay, "random"), "area": get("base", "area"), "oracle": get("base", prim), other: get("base", other)}
-                if any(v is None or "A" not in v for v in srcs.values()):
-                    continue
-                Ys = {k: v["A"] for k, v in srcs.items()}
-                Ys["noninf"] = IB.noninformative(Ys["ours"].shape[0], n_eval, cfg["seeds"]["noninf"] + seed)
-                Ys["const"] = IB.constant_model(Ys["ours"].shape[0], n_eval)
-                raw = IB.raw_scores_multi(Ys, ctx, metrics)
-                nz = cfg["normalization"]
-                for mod in Ys:
-                    for (m_, g), v in raw[mod].items():
-                        mode = nz["noninf"][IB.metric_type(m_)]
-                        alt = "const" if mode == "iid" else "iid"
-                        ref = lambda md: raw["noninf" if md == "iid" else "const"][(m_, g)]
-                        ib_rows.append({"layer": lay, "model": mod, "metric": m_, "pair_group": g, "seed": seed, "raw": v,
-                                        "score": IB.normalize(v, raw["oracle"][(m_, g)], ref(mode), nz["min_gap"]),
-                                        "score_alt": IB.normalize(v, raw["oracle"][(m_, g)], ref(alt), nz["min_gap"]),
-                                        "ref_mode": mode})
+                if not any(v is None or "A" not in v for v in srcs.values()):
+                    Ys = {k: v["A"] for k, v in srcs.items()}
+                    Ys["noninf"] = IB.noninformative(Ys["ours"].shape[0], n_eval, cfg["seeds"]["noninf"] + seed)
+                    Ys["const"] = IB.constant_model(Ys["ours"].shape[0], n_eval)
+                    raw = IB.raw_scores_multi(Ys, ctx, metrics)
+                    nz = cfg["normalization"]
+                    for mod in Ys:
+                        for (m_, g), v in raw[mod].items():
+                            mode = nz["noninf"][IB.metric_type(m_)]
+                            alt = "const" if mode == "iid" else "iid"
+                            ref = lambda md: raw["noninf" if md == "iid" else "const"][(m_, g)]
+                            ib_rows.append({"layer": lay, "model": mod, "metric": m_, "pair_group": g, "seed": seed, "raw": v,
+                                            "score": IB.normalize(v, raw["oracle"][(m_, g)], ref(mode), nz["min_gap"]),
+                                            "score_alt": IB.normalize(v, raw["oracle"][(m_, g)], ref(alt), nz["min_gap"]),
+                                            "ref_mode": mode})
             if "5-B" in subs:
                 srcs = {"ours": get(lay, "ours"), "random": get(lay, "random"), "area": get("base", "area"), "oracle": get("base", prim), other: get("base", other)}
-                if any(v is None or "B" not in v for v in srcs.values()):
-                    continue
-                Dm = {k: IB.dist_matrix(v["B"]) for k, v in srcs.items()}
-                Dm["truth"] = IB.dist_matrix(T["g_eval"][:srcs["ours"]["B"].shape[0]])
-                Dor = Dm["oracle"]
-                norm = float(np.triu(Dor, 1).max())
-                for g in cfg["calib"]["groups"]:
-                    sel = IB.pair_selector(ctx, g, T["is_extrap"])
-                    for mod, D in Dm.items():
-                        bins, mad, npairs = IB.calibration(Dor, D, sel, cfg["calib"]["n_bins"], norm)
-                        cal_dev.append({"layer": lay, "model": mod, "group": g, "seed": seed, "value": mad, "n_pairs": npairs, "norm": norm})
-                        for b in bins:
-                            r = {"layer": lay, "model": mod, "group": g, "seed": seed}
-                            r.update(b)
-                            cal_bins.append(r)
+                if not any(v is None or "B" not in v for v in srcs.values()):
+                    Dm = {k: IB.dist_matrix(v["B"]) for k, v in srcs.items()}
+                    Dm["truth"] = IB.dist_matrix(T["g_eval"][:srcs["ours"]["B"].shape[0]])
+                    Dor = Dm["oracle"]
+                    norm = float(np.triu(Dor, 1).max())
+                    for g in cfg["calib"]["groups"]:
+                        sel = IB.pair_selector(ctx, g, T["is_extrap"])
+                        for mod, D in Dm.items():
+                            bins, mad, npairs = IB.calibration(Dor, D, sel, cfg["calib"]["n_bins"], norm)
+                            cal_dev.append({"layer": lay, "model": mod, "group": g, "seed": seed, "value": mad, "n_pairs": npairs, "norm": norm})
+                            for b in bins:
+                                r = {"layer": lay, "model": mod, "group": g, "seed": seed}
+                                r.update(b)
+                                cal_bins.append(r)
             if "5-D" in subs:
                 srcs = {"ours": get(lay, "ours"), "random": get(lay, "random"), "area": get("base", "area"), "oracle": get("base", prim), other: get("base", other)}
-                if any(v is None or "D" not in v for v in srcs.values()):
-                    continue
-                slices0 = {"interp": T["role"] == "interp", "extrap": T["role"] == "extrap", "early": T["kind"] == 0, "late": T["kind"] == 1}
-                for mod, v in srcs.items():
-                    D = v["D"]
-                    for sl, mk in slices0.items():
-                        a, b, r2 = IB.ols_line(T["s_eval"][mk], D[0][mk])
-                        law.append({"layer": lay, "model": mod, "slice": sl, "seed": seed, "slope": a, "intercept": b, "r2": r2, "n": int(mk.sum()), "pysr_expr": ""})
-                    for j in range(1, D.shape[0]):
-                        a, b, r2 = IB.ols_line(T["s_eval"], D[j])
-                        law.append({"layer": lay, "model": mod, "slice": "labels_" + "+".join(cfg["law"]["combos"][j - 1]), "seed": seed, "slope": a, "intercept": b, "r2": r2,
-                                    "n": int(len(T["s_eval"])), "pysr_expr": ""})
+                if not any(v is None or "D" not in v for v in srcs.values()):
+                    slices0 = {"interp": T["role"] == "interp", "extrap": T["role"] == "extrap", "early": T["kind"] == 0, "late": T["kind"] == 1}
+                    for mod, v in srcs.items():
+                        D = v["D"]
+                        for sl, mk in slices0.items():
+                            a, b, r2 = IB.ols_line(T["s_eval"][mk], D[0][mk])
+                            law.append({"layer": lay, "model": mod, "slice": sl, "seed": seed, "slope": a, "intercept": b, "r2": r2, "n": int(mk.sum()), "pysr_expr": ""})
+                        for j in range(1, D.shape[0]):
+                            a, b, r2 = IB.ols_line(T["s_eval"], D[j])
+                            law.append({"layer": lay, "model": mod, "slice": "labels_" + "+".join(cfg["law"]["combos"][j - 1]), "seed": seed, "slope": a, "intercept": b, "r2": r2,
+                                        "n": int(len(T["s_eval"])), "pysr_expr": ""})
     return {"ib": ib_rows, "cal_bins": cal_bins, "cal_dev": cal_dev, "law": law}
 
 

@@ -347,3 +347,357 @@
 - stats가 옮긴 README 수치(Drive의 `<env>_h1f5_quant.json` 원자료)는 재계산되지 않았다 (stats 8절).
 - 한 가지 수치 불일치: 학습 규모 1800/200 (stats, README) 대 1,987 (prior, 논문 Table 8).
 - 위에서 "추정"이라고 표시된 모든 원인 후보는 검증된 사실이 아니다. 이 문서는 어느 원인도 확정하지 않는다.
+
+---
+
+# phys_param_shift (실험 011 준비, 2026-11-10)
+
+주제: 잠재 world model(DINO-WM, Rope 강성)이 겉보기로 드러나지 않는 숨은 물리 파라미터 shift에 얼마나 둔감한가.
+입력: notes/research/prior_phys_param_shift.md (이하 prior), stats_phys_param_shift.md (stats), skeptic_phys_param_shift.md (skeptic). 세 분석가는 서로의 파일을 읽지 않고 독립 작성했다. 아래 수치와 판정은 모두 이 세 파일에서 옮긴 것이며 reporter가 새로 계산하거나 추가하지 않았다. 확인 수준이 분석가마다 다르면 그대로 병기한다. "추정", "미확인" 표시는 원문을 유지한다. 세 분석가의 자기 평가 확신도: prior 중간, stats 중간-낮음, skeptic 중간.
+
+## P1. Thorpe et al. (arXiv:2605.30542) 확인 상태
+
+| 항목 | prior | stats | skeptic |
+|---|---|---|---|
+| 확인 수준 | arXiv HTML 본문(앞 100k자)을 WebFetch로 읽음. 요약 모델 경유라 세부는 원문 재확인 필요. 마지막 약 7.8k자는 읽지 못했을 수 있음 | 초록 수준(검색 요약). 전문을 열지 못함 | 검색 결과 목록(abs/pdf/html 링크와 미러)만. 본문 미열람 |
+| 존재 | 확인. 2026-05-28 제출, cs.AI, UT Austin | 확인. 2026-05-28 게시, "외 7명" | 검색 결과 수준. 저자 수가 "eight co-authors"와 "seven co-authors"로 검색 결과마다 다름. 서지는 원문 대조 필요 |
+| 성격/내용 | 입장 논문(position paper). 장면 5종(ramp-to-tower, jelly-wall, ramp-to-liquid cup, Franka wall pushing, robot pouring), 엔진 Newton/Genesis, 바꾼 잠재 물리는 밀도, restitution, deformability, 접촉 높이, 바닥 마찰, 액체 점도 등 | "보이는 장면은 고정하고 내재 물리를 바꾸는" 통제 벤치마크라는 주장만 확인. 지표/instance 수/seed 수/대상 모델/효과 크기는 확인 못 함 | 같은 주장(검색 요약). DINO-WM 직접 평가 여부, 바꾼 파라미터, 수치는 확인 못 함 |
+| 평가 모델 | GPT-5.5, LTX-2, V-JEPA 2-AC. DINO-WM은 대상이 아님. Rope 없음 | 미확인 | 미확인 |
+| 결과 형식 | 정성적(그림 비교). 확인한 범위에서 정량 지표/표 없음 | 미확인 | 미확인 |
+| 코드 저장소 | 본문에 github.com/pvwm/physically-viable-world-models, pvwm.github.io가 적혀 있다고 fetch가 보고. 저장소 자체는 열어 보지 않음: 미확인 | 해당 없음 | 해당 없음 |
+
+- 일치하는 점: 논문이 존재하고 2026-05-28경 제출이며 "시각 고정, 물리 변경" 통제 벤치마크 아이디어를 담는다.
+- 갈리는 점: 프로토콜 세부를 어디까지 아는가. prior만 본문 수준 서술(장면, 평가 모델, 정성적 결과)을 제시하고, stats와 skeptic은 프로토콜을 확인하지 못했다고 쓴다. 세 파일 어디에서도 정량 수치는 확인되지 않았다.
+- 세 분석가의 사용 권고는 공통으로 제한적이다. prior: 동기/정성적 지지 수준으로만 인용(011의 정량 측정은 이 논문이 비워 둔 칸). stats: 수치를 011 기준으로 인용하지 않음. skeptic: 수치나 설계를 인용하면 안 됨(M5).
+- 후속으로 보이는 "Path Planning in Physically Viable World Models" (arXiv:2607.00673)는 stats와 skeptic이 검색에서 봤으나 내용은 읽지 못했다(3D Gaussian splat 장면에 물리 시뮬레이션을 결합한다는 요약, 오프로드 내비게이션이라는 요약 수준).
+
+## P2. 관련 선행연구와 출처별 확인 수준
+
+확인 수준 표기: 본문 = HTML/원문을 열어 읽음(요약 모델 경유), 초록 = 초록만, 검색 요약 = 검색 결과 스니펫, 기억 = 기억 기반, 열람 안 함.
+
+| 연구 | 분석가별 확인 수준 | 내용 (출처 분석가) |
+|---|---|---|
+| DINO-WM (Zhou et al., ICML 2025, arXiv:2411.04983) | prior: HTML v2 fetch(본문). skeptic: 인용만 | prior: Rope/Granular는 NVIDIA FleX, H=1, frameskip 1 (Table 11). CD(10 인스턴스) Rope DINO-WM 0.41, Granular 0.26. 에피소드 간 물리 파라미터 변화는 명시 없음. 궤적 길이가 본문 20 대 Table 11의 5로 불일치(원문 내부 모순, prior) |
+| AdaptiGraph (Zhang et al., RSS 2024, arXiv:2407.07889) | prior: HTML fetch(본문). stats: 검색 요약, 수치 확인 못 함. skeptic: 검색 결과 | prior: "w/o Adaptation(평균 φ 입력)" 대비 오차 감소 rope 7.9%, cloth 4.0%, granular 9.0%, 강체 90.8% (A.2). rope에서 강성 정보 이득이 작게 보고됨(해석은 prior 추정). stats: 표본 수/seed 수/CI/효과 크기는 확인 못 함, 원문 표 확인 필요. skeptic: rope 길이/두께/강성 균등 표본, 1000 에피소드 x 5 push, 재료당 물리 속성 1개 한계를 저자가 적음. 이 저장소 scenes.py가 이 계열 코드베이스에서 왔다는 판단은 구조 유사성에 근거한 skeptic 추정 |
+| PhysiCalWorld (Luo et al., 2026-10, arXiv 2610.30125로 알려짐) | skeptic만. 검색 결과 수준, arXiv 목록에서 ID 직접 확인 못 함(미러에서만 봄) | skeptic: 장면별 물리 속성이 바뀌면 DINO-WM rollout이 경험적 prior 쪽으로 회귀하며 크게 drift, PushT 질량중심과 Reacher 관절 감쇠를 바꿈. 요약에 "특권 물리 정보를 주면 PushT IoU 51.5 -> 60.9"가 있으나 원문 대조 전 인용 금지(skeptic). prior와 stats는 언급하지 않음 |
+| RMA (Kumar et al., RSS 2021, arXiv:2107.04034) | prior: 검색 요약. stats: 기억(RMA 등 DR/sys-ID 계열, 미확인). skeptic: 이전 조사의 기억 기반, 재확인 안 함 | prior: 최근 state-action 이력으로 extrinsics를 추정하는 adaptation module. H=1은 구조적으로 이 경로가 막혀 있음 |
+| PokeWorld / "What Can Latent World Models Know?" (Tan et al., arXiv:2607.27017) | prior만. 초록 fetch | prior: 시각 동일, 질량/drag/접촉 강성이 에피소드마다 다른 푸시 환경. 접촉 강성은 touch가 예측 타깃일 때만 latent에서 선형 복원 가능. drag는 약하게 읽히나 예측은 drag에 체계적으로 의존. 평가 모델 이름 확인 못 함. "probe로 안 읽힘"과 "예측이 의존함"은 다른 질문이라는 시사. 강성이 학습 타깃에 없으면 복원되지 않는다는 결과가 DINO-WM에 불리한 방향이라는 판단은 prior 추정 |
+| Physion++ (Tung et al., NeurIPS 2023, arXiv:2306.15668) | skeptic만. 검색 결과 | skeptic: 질량, 마찰, 탄성, 변형성처럼 움직임을 봐야 추론되는 속성이 필요한 예측에서 표준 데이터 학습 모델은 숨은 속성을 자발적으로 추론하지 못하고 인간과 큰 격차. 011 전제에 가장 가까운 선례(skeptic 판단) |
+| PLUME (Kumar et al., arXiv:2606.11396) | prior만. 초록 | 파라미터 belief 유지, 파라미터 조건부 dynamics, 재학습 없이 온라인 추론. shift 실험 세부는 미확인 |
+| CaDM (Lee et al., ICML 2020, arXiv:2005.06800) | skeptic만. 검색 결과 | 테스트 동역학이 학습과 다르면 모델 기반 RL 실패, 이력의 문맥 잠재 추론이 격차를 줄임(저차원 상태). 픽셀 patch-token world model로의 전이는 skeptic 추정 |
+| PIN-WM (arXiv:2504.16693) | skeptic만. 검색 요약 | system identification은 ill-posed, 여러 파라미터 집합이 같은 관측을 설명 가능. 관찰된 둔감이 모델 둔감인지 과제 둔감인지 구분해야 하는 이유(skeptic 해석) |
+| T2-z (arXiv:2610.22364) | prior: lit_review 인용(원문 직접 미확인) | 마찰/질량 등 환경 latent 추정, Friction 성공률 32.0% -> 72.0%(이 문서 2.5절 전사). 비-DINO-WM 백본 |
+| LeWM (Maes et al., arXiv:2603.19312) | prior: 초록 fetch. stats: 검색 요약. skeptic: 검색 결과 + 이전 조사 | 세 분석가 일치: probe 대상은 위치/각도 등 보이는 양이며 숨은 물리 파라미터가 아니어서 011의 직접 선례가 못 된다. prior는 계획 절차 본문 미확인. stats는 비공식 데모 페이지의 R^2, surprise 비를 논문 표와 대조하지 못해 인용 금지로 표시. skeptic: 이전 조사(lit_review.md:88)상 LeWM Fig.14에서 DINO-WM은 teleport와 색 변화 모두에 반응하므로 surprise 증가를 물리 민감성 증거로 쓰기 어렵다고 지적 |
+| 영상 모델의 물리 probe: Interpreting Physics in Video Encoders (NeurIPS 2026 목록), arXiv 2510.02311, arXiv 2602.07050, arXiv 2606.09646, Roz | skeptic 및 prior. 모두 검색 요약/초록 수준, 본문 미확인 | skeptic: V-JEPA2/VideoMAE에서 마찰 readout이 기하 변화 시 유지되지 않음; 2510.02311은 합성에서 AUC > 0.9이나 실제 데이터에서 탄성/마찰 크게 하락; 2602.07050은 물리 변수가 깊이 약 1/3 지점부터 접근 가능. prior: Roz는 월드모델 latent가 질량/변형/마찰/탄성 세부를 잊는다는 검색 스니펫 주장, 2606.09646은 프로빙 방식에 따라 접근성이 다르다는 초록. 가능/불가능 사건 구분 위주이고 연속 파라미터(강성) 회귀가 아님(prior) |
+| Domain randomization (Tobin, Peng), UP-OSI (Yu), Nagabandi, Hewitt & Liang 2019, Belinkov 2022, V-JEPA(Garrido) | 기억 기반, 이번에 열람 안 함: 미확인 | prior는 arXiv 번호(1703.06907, 1702.02453, 1803.11347)를 적었으나 기억이므로 인용 전 검증 필요. stats의 probe 통제 문헌(Hewitt & Liang, Belinkov)도 미확인 |
+
+이미 알려진 것과 공백(prior 기준, 일부 추정):
+- 단일 파라미터로 학습한 모델이 다른 파라미터에서 저하된다는 일반 사실은 sys-ID/DR 문헌의 전제로 새롭지 않다(prior 추정, 기억 기반 문헌). 이력 없이는 에피소드 간 숨은 파라미터를 식별할 수 없다는 점은 RMA/AdaptiGraph 설계가 전제한다(prior).
+- 공백(prior, 검색 범위 한계 있음): (1) DINO-WM류 패치 잠재에서 변형체 강성/마찰 shift 민감도의 정량 측정, (2) latent probe 가능성과 예측 의존성의 분리 측정, (3) 같은 DINO-WM 구조에서 H=1 대 다중 프레임 이력의 파라미터 식별 효과 통제 비교. skeptic도 DINO-WM의 hidden 물리 파라미터 probe 연구는 확인 못 함. stats도 숨은 파라미터 probe 선례는 없음 또는 못 찾음(추정).
+
+## P3. 저장소에서 확인된 사실 (stats와 skeptic이 파일에서 직접 확인, prior는 코드를 읽지 않음)
+
+| 사실 | 확인 분석가 / 출처 |
+|---|---|
+| 학습 강성 stiffness 0.8, rope_length 2.5, z_rotation 10 | stats, skeptic / thread0/conf/env/rope.yaml |
+| 강성 -> 시뮬레이터 매핑: s<0.5 에서 global_stiffness = s*2e-4(= s*1e-4/0.5), cluster_spacing = 2+8s. s>=0.5 에서 global_stiffness = (s-0.5)*4e-4+1e-4, cluster_spacing = 6+4(s-0.5). s=0.8 이면 global 2.2e-4, spacing 7.2. s=0.5 에서 연속(1e-4, 6), 기울기만 꺾임. 즉 강성은 global_stiffness와 cluster_spacing을 같이 바꾼다 | stats, skeptic / scenes.py rope_scene() (skeptic: scenes.py:27-32). prior는 지시문 기반 추정으로만 언급 |
+| 원 코드의 `# stiffness = np.random.rand()` 주석: 원 코드베이스가 [0,1] 균등 표본이었던 흔적. 1.0 초과는 설계 범위 밖(추정). stats는 s<=1 이면 g 최대 3e-4(g0의 1.36배), 코드에 clipping이 없어 s>1 동작은 미확인 | skeptic scenes.py:25 / stats |
+| 렌더링: draw_mesh=1, skinning_falloff=5.0, skinning_max_dist=100.0. 화면은 cluster에 skinning된 mesh. cluster_spacing이 바뀌면 외형이 바뀔 수 있음(skeptic 추정). stats도 spacing이 meshing에 쓰이는지는 확인 못 함 | skeptic scenes.py:57-58, 65 / stats |
+| 장면 전역 상태 문제: set_scene은 FlexEnv.__init__ 에서만 호출, reset()은 장면을 다시 만들지 않음. pyflex.init은 프로세스당 1회(_PYFLEX_INITIALIZED). plan.py는 한 프로세스에 FlexEnv 10개를 만든다(SETTINGS.md:145). 서로 다른 θ의 env를 한 프로세스에 만들면 마지막 set_scene이 전역 장면을 정할 수 있고 get_property_params() 로그는 검증이 되지 못한다(skeptic 추정, 근거는 확인됨). 강성 주입 경로는 conf/env/{object_name}.yaml 하나뿐(FlexEnvWrapper.py:40-42) | skeptic / flex_env.py:63-66, 88 |
+| 데이터에 θ 기록 없음: 로더는 states.pth, actions.pth, obses.pth만 읽고 property_params 저장/로드 경로가 없다. OSF 데이터의 강성이 0.8 고정인지 알 수 없다(README의 "불명"과 일치) | skeptic / deformable_env_dset.py. stats는 이를 다루지 않고 rope.yaml의 0.8을 학습 강성으로 취급 |
+| set_states는 pyflex.set_positions만 호출(속도/cluster 상태 미설정) | skeptic / flex_env.py:700-703 |
+| 마찰은 코드에 고정: Rope dynamicFriction 0.1, particleFriction 0.25. Granular dynamic_friction = 1.0 하드코딩(obj_params로 변경 불가). 확장하려면 코드 변경 필요(experimenter 몫) | stats, skeptic / scenes.py:35, 63, 158 |
+| Rope MPC CD 0.933(10 instances, planning seed 99) 대 논문 0.41. 같은 모델/설정/seed 재실행 1.045. predictor lr 5e-5 재학습 1.157 | stats, skeptic / thread0/README.md. prior는 0.933 대 0.41과 Granular 0.216 대 0.26(양호)을 적음 |
+| MPC 반복별 CD(10 instance 평균) 1.199, 1.320, 0.918, 0.686, 0.909, 0.933. 비단조(stats 6개 값, skeptic 5개 값 + 최종 0.933) | stats, skeptic / README |
+| FleX는 실행 이력에 의존하고 프로세스 간 bit 재현 안 됨. 같은 행동 재생도 CD가 다름(iteration 5의 0.909 대 final 0.933). 다른 GPU 렌더 차이 "slightly" 기록 | stats, skeptic / README:29, 77, 100-103 |
+| Rope world model은 num_hist=1, num_pred=1, frameskip=1(H=1)로 학습. upstream 기본은 num_hist 3, frameskip 5. 100 epoch | stats(SETTINGS.md §4.2), skeptic(README:48, train.yaml:45, 58) |
+| 평가: n_evals=10, planning seed 99, CEM 300 samples/top 30/30 opt steps, goal_H=5, MPC 반복 5회 상한. Rope는 success 판정 없음(success = CD < 0 으로 항상 False), 지표는 CD뿐 | stats, skeptic / SETTINGS.md, FlexEnvWrapper.py:48-56 |
+| 자원: Rope 전체 MPC 4.2 h(10 instance, GPU 공유), 15.6 min은 1 episode 단독. Rope 학습 1회 약 10.5 h(README:188), Rope+Granular 데이터 144 GB(README:124) | stats(MPC), skeptic(학습/데이터) / README |
+| 기존 지적: cloth_scene에서 stiffness와 dynamicFriction이 같은 난수 sf의 함수라 구분 불가(lit_review.md:274) | skeptic / scenes.py:203-207 |
+| 기준선 부재: random 행동/무행동 CD는 README에 기록되어 있지 않아 동적 범위를 모른다 | skeptic(확인), stats(headroom 점검 필요로 동일 지적) |
+
+CD 잡음 요약: 같은 모델/seed에서 0.933 대 1.045(평균 차 0.112, 약 12%). per-instance SD는 현재 없음. stats는 효과가 이 잡음 바닥과 비슷하다고 보고, skeptic도 C4로 같은 지적.
+
+## P4. 설계 위험 (관점별 병기)
+
+### P4.1 H=1 민감도 비는 정의상 0
+- 세 분석가 일치: H=1이고 θ가 입력에 없으면 같은 (z, a)에 같은 출력이므로 모델 출력의 θ 민감도는 항등적으로 0이다. 결과가 아니라 구조적 사실이므로 증거로 보고하지 않는다.
+- prior: 분자(모델 예측 변화)와 분모(실제 물리 분기량)를 분리 보고. 의미 있는 질문은 (a) 분기량 대비 개방 루프 오차 증가, (b) θ' 관측의 시각 분리도, (c) 분리가 predictor 출력에 전달되는지. H=3에서야 이력으로 θ를 추정할 여지(RMA 논리).
+- stats: 대안 정의 S_obs,k = D_vis,k / D_phys,k (노이즈 바닥 차감 후), 모델 쪽은 개방 루프 오차 증가분 Δ_k를 분모 없이 노이즈 바닥 대비로. 시각 분리도는 AUC. H=1 대 H=3은 H x θ 교호작용으로.
+- skeptic(C2): 1단계가 실제로 재는 것은 시뮬레이터의 θ 분기량이며, "DINO-WM은 물리 파라미터에 둔감하다"로 쓰면 과장이다(고정 θ 데이터로 학습한 어떤 모델도 같은 결과). 더 나아가 θ 고정 데이터로 학습한 H=3도 θ를 쓸 학습 신호가 없어 민감도가 0 근처일 것(추정)이라, 2단계 H=1 대 H=3은 θ 다양화 데이터에서만 의미가 있다고 주장. prior와 stats는 이 마지막 점을 명시하지 않았다(한 명만 지적).
+
+### P4.2 정규화 후회 R의 분모 불안정
+- 세 분석가 일치: 분모가 0 근처면 폭발하므로 비율 단독 보고는 부적합.
+- prior: 분모 하한 또는 사전 등록 최소 효과 크기, 절대 차이 + bootstrap CI 병기, 분모가 임계 미만이면 "정의 불가". 특정 문헌 인용 없음(추정).
+- stats: 직접 시뮬레이션(가정 시뮬레이션, 절대값은 가정 의존). gap 평균 0.60, 0.30, 0.15 에서 mean-of-ratios 95% 구간이 [0.34, 0.66], [-1.42, 2.57], [-3.95, 5.70], ratio-of-means는 [0.39, 0.61], [0.27, 0.72], [-0.20, 1.19]. 둔감할수록 분모가 작아져 R이 정의 불가가 되므로 R은 둔감도 지표로 구조적으로 부적합. 대안 우선순위: (A) paired 차이/log 비, (B) 고정 척도 headroom H0 = E_init - E_demo, (C) ratio-of-means + cluster bootstrap과 "분모 CI가 0을 포함하면 미보고" 게이트, (D) 부호 기반 순위(10/10일 때 양측 정확 p = 0.00195, 9/10이면 0.0215).
+- skeptic(I4): 비율 대신 절대 ΔCD와 paired bootstrap CI를 1차 지표로. 분모 CD_matched는 n=10에서 run 간 0.1 이상 흔들림.
+
+### P4.3 Rope 재현 실패 / 바닥 효과
+- 일치: CD 0.933 대 0.41로 기준 모델이 약해 "둔감"과 "원래 못함"이 구분되지 않을 수 있다. random/무행동 기준선이 필요하다.
+- prior 대응: (a) 논문 수치가 아닌 우리 모델의 in-distribution(강성 0.8) 성능을 기준으로, (b) random-action/무행동/시뮬 oracle MPC 기준선 병기, (c) 가능하면 재현이 양호한 Granular 병행(단 마찰 하드코딩이라 코드 변경 필요).
+- stats 대응: E_init(무행동), random, 학습 강성 CD를 같은 instance로 재서 headroom을 보임. 판정 후보 C5(아래 hypotheses 참조).
+- skeptic 대응: θ=0.8 에서 random/no-op/기준 모델을 같은 인스턴스로 재고, 기준 모델이 random과 구분되지 않으면 폐루프 CD를 1차 지표로 쓰지 않음(P0-d). 결과는 "재현 실패 모델"에 대한 것이므로 "DINO-WM은..." 식 일반화는 과장.
+- 의견 차이(oracle 기준선): prior는 시뮬 oracle MPC를 기준선 후보로 열거. skeptic은 FleX push 한 번에 수 초라 300 샘플 x 30 opt step이 사실상 불가능하다고 추정하고, 현실적 기준은 2단계 θ-일치 재학습 모델이라고 본다. stats는 oracle MPC를 언급하지 않는다.
+
+### P4.4 "겉보기 동일" 전제와 강성 파라미터화
+- 일치: 강성이 cluster_spacing도 바꿔 외형 경로가 열릴 수 있다. 시각 분리도 측정이 핵심 대조다.
+- 강도 차이: prior는 코드를 읽지 않은 추정, stats는 spacing이 meshing에 쓰이는지 확인 못 한 추정, skeptic은 draw_mesh=1 skinning 근거로 이를 "치명(C1)" 위험으로 분류하고 동일 입자 위치를 θ별 장면에 set_positions 후 렌더해 DINOv2 patch feature를 비교하는 통제를 제안(비교 기준은 같은 θ의 다른 프로세스/GPU 렌더 차이).
+- 격자 설계(stats): s 대신 물리량 global_stiffness 기준 로그 간격 권장. g/g0 = 1, 1/2, 1/4, 1/8 에 해당하는 s는 0.800, 0.525, 0.275, 0.1375 (cluster_spacing 7.2, 6.1, 4.2, 3.1). global_stiffness만 바꾸는 축을 따로 두기를 권고(코드 수정은 experimenter 몫). 안 되면 결과를 "s(= stiffness+spacing) 축"으로 명명. 최소 4-5 수준, 귀무 수준(θ0 대 θ0 다른 프로세스) 포함.
+- 격자 범위 의견 차이: stats는 상향이 s<=1 로 제한돼 학습 범위 밖 위쪽 검증이 어렵고 아래쪽 위주를 권고. skeptic은 [0,1] 안에서 0.5 꺾임 양쪽을 포함하라고 하고 θ in {0.2, 0.5, 0.8, 1.0} 을 예시. prior는 0.8 주변 소폭과 먼 값 둘 다 포함.
+- skeptic만 지적: θ가 실제로 적용됐는지 검증하지 않으면 조용한 무효 실행(C3, 위 P3의 장면 전역 상태). θ마다 별도 프로세스, 같은 시작/행동열의 θ별 입자 궤적 분기가 같은 θ 반복 분기 바닥보다 큰지 확인.
+
+### P4.5 검정력과 표본 (n=10 부족)
+- stats(noncentral t 직접 계산, paired t 양측, dz = 평균 짝 차이/짝 차이 SD): alpha 0.05, n=10 에서 dz=0.5/0.8/1.0/1.5 의 검정력 0.29/0.62/0.80/0.99. n=20: 0.56/0.92/0.99/1.0. n=30: 0.75/0.99/1.0/1.0. alpha 0.0167(Bonferroni 3), n=10: 0.15/0.40/0.60/0.94. alpha 0.0083(Bonferroni 6), n=10: 0.09/0.28/0.47/0.88. 80% 검정력 필요 n: alpha 0.05 에서 dz 0.5/0.8/1.0/1.5 -> 34/15/10/6, alpha 0.0167 에서 45/20/14/8. n=10 최소검출효과(80%)는 dz=1.0(alpha .05), 1.22(alpha .0167).
+- stats 해석: n=10 은 dz>=1 의 큰 효과만 잡으며 "차이를 못 찾음"은 둔감의 증거가 아니다. 귀무 수용은 TOST로만 가능. 마진 +-ln(1.2)=0.18 이면 per-instance 로그 비 SD가 약 0.3 이하여야 n=10 에서 90% CI 반폭(1.83*SD/sqrt(10))이 마진 안(계산 0.17). 이 SD는 아직 모르는 값(추정)이며 파일럿으로 정해야 함. per-instance 짝 차이 SD 0.5 가정 시 0.112 차이는 dz=0.22(가정 시나리오).
+- skeptic도 같은 방향: 잡음 바닥에서 θ 효과가 0.1~0.2 CD 이하면 n=10 으로 검출 불가, 30 이상 권장, 비용 확인 필요. prior: 원 논문 평가가 10 인스턴스뿐이라 분산이 클 것(추정), AdaptiGraph rope 이득이 작게(7.9%) 보고됐으므로 효과 크기 기준으로 검정력을 잡을 것.
+- stats만: 지표별 표본 단위가 다르다. 개방 루프 오차/분기량은 (시작 상태, 행동열) 단위로 수백-수천 개를 쓸 수 있고 제한은 폐루프 CD뿐. instance당 약 25 분(4.2 h/10, GPU 공유, README로부터 계산)이면 30 instance x 4 수준 약 50 h, 그래서 폐루프는 소수 수준만 n=30 으로 하는 계층 설계 제안. 노이즈 바닥 측정법(재실행 노이즈 d0, K>=10, 행동열 M>=30, cluster bootstrap B>=2000, 시각 거리 노이즈 d0_vis), 다중 비교 가족 정의(1차는 dose-response 단조성 하나의 검정, 2차는 Holm 또는 효과 크기 + CI), pseudo-replication 경고, planning seed 99 하나로는 CEM/시뮬 분산이 반영 안 된다는 지적도 stats만.
+
+## P5. 분석가 의견 종합 (phys_param_shift)
+
+### 일치한 점
+1. Thorpe et al.은 존재하나 DINO-WM/Rope 정량 근거는 아니며 수치 인용 금지 또는 제한 인용.
+2. H=1 모델의 θ 민감도 비는 구조상 0이고, 1단계는 모델 성질이 아니라 시뮬레이터 분기량을 주로 잰다(표현 강도는 갈림, 아래).
+3. R의 분모 불안정. 절대 차이 + paired bootstrap CI가 대안.
+4. Rope 재현 실패(0.933 대 0.41)로 바닥 효과 위험. random/무행동 기준선 필요.
+5. 강성이 cluster_spacing을 같이 바꿔 "겉보기 동일"이 깨질 수 있음.
+6. n=10 은 부족, 귀무 비기각을 둔감으로 해석하면 안 됨.
+7. 2단계 재학습은 비용이 크고 사람 승인 대상.
+8. LeWM은 숨은 물리 파라미터 probe 선례가 아님.
+
+### 갈린 점 (관점별 병기)
+- 1단계 결과의 가치: prior는 1단계가 문헌 관행(AdaptiGraph w/o-adaptation, Thorpe "시각 고정, 물리 변경")과 맞고 저비용이라고 평가. skeptic은 1단계 단독으로는 CD 저하를 해석할 수 없고(과제 난이도 A2) 단독 결론으로 보고하지 말라고 주장하며, 전제 점검(P0) 통과 전 1단계/2단계 해석이 모두 막힌다고 봄. stats는 1단계 첫 작업을 θ0 재실행 파일럿(노이즈 SD 측정)으로 지정.
+- 외형 경로의 심각도: prior/stats는 가능성(추정), skeptic은 치명으로 분류 (P4.4).
+- oracle 기준선 가능성 (P4.3).
+- 정규화 대안: stats는 고정 척도 headroom H0 = E_init - E_demo(처리와 독립) 제안, skeptic은 분모 하한/평가 불가 게이트와 θ-일치 모델 기준, prior는 하한/최소 효과 크기. 서로 다른 대안이며 하나로 합치지 않는다.
+- 기준값 위치: prior는 우리 모델의 in-distribution(0.8) 성능, stats는 E_init/random/학습 강성 3종 headroom, skeptic은 random 대비 paired CI.
+- 격자 범위 (P4.4).
+- 학습 강성 가정: stats는 0.8 학습 모델에 θ 변경 평가를 기본 틀로 둠. skeptic은 OSF 데이터가 θ 다양화로 생성됐을 가능성을 배제 못 한다고 보고(I1) 검증 방법(검증 에피소드 재생 기반 θ 추정)을 제안. 이 경우 θ는 shift가 아니라 학습 분포 안이 된다.
+- 2단계 설계 규모: stats는 학습 seed 3 x 강성 3, θ-조건부와 H=1/H=3까지 곱하면 모델 18 개 이상. skeptic은 극단 θ 하나(예 0.2)만 먼저 데이터 생성/재학습해 CD_matched를 얻는 최소 형태를 먼저 하고 나머지는 결과를 본 뒤 승인. prior는 2단계를 DR / oracle conditioning / RMA식 이력 추론 대응으로 설명하며 H-C 최소 효과 크기 참고치로 AdaptiGraph rope 이득 약 8%를 제시(참고치일 뿐 011에서의 검증된 값 아님).
+- 확신도 자기평가: prior 중간, stats 중간-낮음(선행연구 프로토콜과 임계값은 낮음), skeptic 중간.
+
+### 한 명만 지적한 점
+- prior만: PokeWorld의 "probe 가능성 대 예측 의존성" 구분, PLUME, DINO-WM 원문 궤적 길이 20 대 5 불일치, Granular 재현 양호(0.216 대 0.26), 학습 범위 내삽/외삽 분리(AdaptiGraph ±20%).
+- stats만: 검정력 표와 TOST 마진 조건, 노이즈 바닥 추정 절차, 로그 격자, 다중 비교 가족 정의, probe 통제(에피소드 단위 분할, 라벨 섞기, 무작위 초기화 인코더, 선택성), goal 상태 생성의 θ 의존 가능성(goal을 학습 강성 시뮬레이터로 생성해 고정 권장, 추정), Chamfer 대신 per-particle L2, 최종 CD 대 최선 반복 사전 지정.
+- skeptic만: 장면 전역 상태로 인한 무효 θ(C3), 데이터 θ 기록 없음(I1), 시작 상태 이완 drift와 no-op 통제(I2/A3), 목표 latent 이동(A4), 플랫폼(Colab/PyFlex docker 빌드, GPU 혼합) 변경이 기준선을 바꿈(I6, Colab docker 불가는 일반 지식 추정), probe 배치 누수(I7), 준정적 push에서 θ 분기가 작을 수 있음(I8), H=1 대 H=3 비교의 컨텍스트 길이 혼동과 θ 고정 데이터 H=3 대조(I9), PhysiCalWorld, Physion++, CaDM, PIN-WM, #26 조기 종료는 Rope에서 일어나지 않음(M2), flex_env.py:516 NaN 검사로 불안정 사례 가능성(추정).
+
+## P6. 미확인 / 한계 (phys_param_shift)
+- Thorpe의 정량 수치 없음/미확인, 저장소(pvwm) 미확인, 후속 논문(2607.00673) 내용 미열람.
+- AdaptiGraph의 표본 수/seed 수/CI는 stats가 확인 못 함. 7.9% 등은 prior가 요약 모델 경유로 읽은 값이라 원문 표 재확인 필요.
+- PhysiCalWorld의 arXiv ID와 수치(PushT IoU 51.5 -> 60.9)는 미확인.
+- T2-z 수치는 이 문서 2.5절 전사이며 원문 직접 미확인.
+- 기억 기반 인용(DR, UP-OSI, Nagabandi, Hewitt & Liang, Belinkov, Garrido V-JEPA)은 미확인.
+- 코드: cluster_spacing이 입자 수/메시/렌더에 미치는 실제 영향, s>1 동작, goal 상태 생성의 θ 의존, 시작 상태 이완의 크기, OSF 데이터의 학습 강성 분포는 모두 미확인(추정).
+- 민감도 비 S의 정확한 정의는 stats가 계획 문서에서 가져오지 못해 일반형으로 논했다.
+- stats의 노이즈 시나리오(R 시뮬레이션, dz=0.22 등)와 임계값(3, 0.75, 0.9, 1.2, 0.2, 0.1)은 가정 또는 관습적 선택이며 근거가 약하다(stats 명시).
+- 이 절은 어떤 가설도 확정하지 않는다. 가설 후보는 notes/hypotheses.md 에 별도(미확정)로 적혀 있다.
+
+## size_explicit (2026-11-16, 문헌·자료 종합)
+
+종합 대상: notes/research/prior_size_explicit.md (이하 prior), stats_size_explicit.md (stats), skeptic_size_explicit.md (skeptic). 세 파일은 서로의 파일을 읽지 않고 독립적으로 쓰였다(각 파일 머리말). 배경 참고: notes/specs/size_explicit_guide.md (4절 후보 A1/A2/A3/B1/B2/B3, 3.5절 점검표). 이 절의 모든 수치와 주장은 세 파일에서 옮긴 것이며 출처를 `[분석가 절]` 로 표기했다. 새 수치, 새 인용은 없다. 015 는 /review-experiment 전이므로 015 와 관련된 모든 내용은 "리뷰 전 관측" 이며 결론이 아니다.
+
+### 1. 한 문단 요약
+
+세 분석가 모두 A1(면적 통제 후 남는 크기 설명력, CPU 재분석)을 1순위로 두었고, B1(oracle 크기 조건화)은 GPU 승인이 필요한 그다음 후보로, B3 는 B1 평가에 포함하고 B2 는 B1 결과에 의존하는 것으로 보았다. 의견이 갈리는 부분이 많다. A2 는 prior 5순위(015 리뷰가 "사용" 으로 확인할 때만), stats 3순위(조건부, 파일럿 먼저), skeptic "하지 말 것"(레벨 평균 교체 버전)이다. A3 는 prior 3순위, stats 4순위(A1 보조로 합침), skeptic 2순위(범위 축소)다. B1 의 주 지표도 stats(전이 판독 R², 디코더 비의존)와 skeptic(크기 레이블을 쓰지 않는 동역학 오차; 판독 R² 는 "레이블 메아리" 위험으로 보조)이 반대 방향이다. 015 관측의 해석도 갈린다. prior 와 stats 는 "copy-through 이면" 이라는 조건부 추정으로 쓰고, skeptic 은 완전한 복사는 moved = 0 이므로 방향이 반대일 수 있고 "일부만 전달 + 기준점 문제" 가 더 맞다고 추정한다(리뷰 전). 확신 수준은 prior "중간-낮음" [prior 확신도], stats "중간" [stats 13절], skeptic 은 항목별 높음/중간/낮음 [skeptic 확신도]. 외부 문헌은 prior 만 조사했고 대부분 검색 요약 수준이며, 우리 설정(DINO 패치 특징 + 크기=화면 면적 중복)으로의 이전은 어느 문헌도 검증하지 않았다 [prior 확신도]. 이 절은 어떤 가설도 확정하지 않는다.
+
+### 2. 세 분석가가 일치한 점
+
+1. **A1 이 1순위.** CPU 이고 재학습이 없으며, 결과가 0 이든 양수든 정보가 있다. prior 는 "싸고 정보가 큼" [prior 우선순위 표], stats 는 "어떤 결과가 나와도 정보가 있다(0 이면 면적 재발견, 양이면 동역학 단서)" [stats 11절 1], skeptic 은 "결과가 0 이어도 정보가 있다" [skeptic 5절 표]. 세 명 모두 random-init 귀무를 같은 방식으로 재서 차감하도록 요구한다 [prior 3절 A1, stats 3.3절, skeptic 2.1절 2번, 5절].
+2. **B3(외삽)는 별도 실험이 아니라 B1 평가에 포함.** prior "B1 에 포함, 외삽 크기 2개뿐이라 통계력 낮음" [prior 3절 B3], stats "2 수준이라 크기 단위 검정 불가, 사전 지정 층으로" [stats 8절], skeptic "B1 평가 행에 포함, 보고만" [skeptic 2.7절]. 조건 입력은 외삽을 허용하는 연속 스칼라여야 한다는 점도 세 파일에 나온다(prior: 임베딩 테이블/one-hot 은 외삽 불가 [3절 B1 3번], stats: 범주 임베딩이면 외삽 검사 불가 [8절], skeptic: 연속 대 범주형 조건 arm 비교 필요 [2.5절 2번]).
+3. **B2 는 B1 결과에 의존.** prior "B1 이득 확인 후" [우선순위 표], stats "M_oracle - M_none 이 B1 의 MDE 이상일 때만" [7절], skeptic "B1 반사실 검사가 레이블 메아리 지수를 넘고 A3 가 면적 궤적 이상일 때만" [5절]. 게이트의 엄격도는 갈린다(3절 참고).
+4. **A3 는 "시간 순서 섞기" 대조만으로 부족하고 정지/면적 이력 baseline 이 필요.** prior 는 "첫 프레임 N회 반복" 대조 [3절 A3 (i)], stats 는 D_A3 = Δ_hist(DINO) - Δ_hist(mask) 로 mask 이력 이득을 차감 [5절], skeptic 은 마스크 면적 시계열 baseline 과 정지 baseline 평균 대조 [2.3절 1번].
+5. **레벨 평균 교체형 A2 는 위험이 있고 015 결과와 귀무 측정에 묶인다.** 위험의 내용은 서로 다르다(prior: copy-through 이면 오차 최소화가 입력 변위와의 거리 비교로 퇴화 [3절 A2], stats: 015 에서 random-init 의 `moved` 가 학습 모델보다 크고 귀무가 포화하므로 persistence + 레벨평균 분류기 귀무가 필수 [1.4절, 4절], skeptic: 편집이 원천 레벨 S 를 알아야 해 순환이고 L=S 가 자명한 승리 [2.2절]). 우선순위 결론은 갈린다(3절).
+6. **조건이 실제로 쓰이는지는 반사실(조건 값 교체) 개입으로 본다.** prior B1 주의 1 과 N3 [3절, 4절], stats 보조 지표 γ [6.1절], skeptic 2.5절. 단, skeptic 은 이 검사가 "크기를 안다" 를 보이지 못한다고 본다(3절 참고).
+7. **015 는 리뷰 전이며 해석을 확정하지 않는다.** prior [3절 A2, 확인 못 한 것], stats [1.4절, 12절], skeptic [3절 머리말, 확인 못 한 것] 모두 같은 표시를 했다.
+8. **판정 문턱과 지표는 결과 전에 사전 고정한다.** prior [A1 주의, "probe 용량을 사전에 고정" 5절 5번], stats [2절 "판정 문턱은 결과 보기 전 고정", 9절 점검표 6], skeptic [2절 각 후보 "사전 등록 항목", 4절]. 단 stats 는 자신이 제안한 수치 기준(0.03, 0.05, 0.10 등)이 "결과 이전의 임의 설정" 이라고 스스로 밝혔다 [stats 13절].
+
+### 3. 의견이 갈린 점
+
+각 항목은 누가 무엇을 말했는지를 그대로 적는다. 한쪽을 고르지 않는다.
+
+**3.1 A2 의 우선순위와 실행 여부**
+- prior: 5순위. "재학습 없는 A2 는 015 리뷰가 사용으로 확인할 때만". 015 가 copy-through 로 판정되면 A2 하락, 사용 판정이면 상승. 대안으로 N1(B1 조건 모델 위에서 역추정)을 4순위로 제시 [prior 우선순위 표, 3절 A2, 4절 N1].
+- stats: 3순위, 조건부. 3개 학습 크기의 3-way 로 한정하면 CPU 로 해볼 만하나 D_eff 를 모르므로 에피소드별 오차 분포 파일럿을 먼저 하고 본 실험 여부를 결정. 귀무(persistence + 레벨평균, random-init)를 포함 [stats 11절 3, 4절].
+- skeptic: "하지 말 것"(레벨 평균 교체 버전). 순환, L=S 자명한 승리, 015 기하 인공물 상속. B1 조건 입력 버전으로만, B1 반사실 검사가 레이블 메아리를 넘은 경우에 나중에 재검토 [skeptic 2.2절, 5절].
+
+**3.2 A3 의 순위와 성격**
+- prior: 3순위(중상). 문헌 전체가 이력을 쓴다. 대조(첫 프레임 반복, 행동 포함 vs 제외)를 넣으면 싸고 해석 가능 [prior 3절 A3, 우선순위 표].
+- stats: 4순위. mask 이력만으로 이미 후기 R² 가 단일 프레임 0.503 에서 4프레임 0.716 으로 +0.213 오르므로(3개 학습 크기, 5겹 CV) DINO 가 그 위에 더하는 양을 재는 설계가 아니면 이득이 없다. A1 과 같은 캐시로 하므로 A1 의 보조로 합칠 것을 권함 [stats 5절, 11절 4, 3.1절].
+- skeptic: 2순위(범위 축소). world model 의 성질이 아니라 "이 데이터에서 크기가 동역학으로 식별 가능한가" 라는 데이터 수준 양성 대조로 한정. B2 추정기의 상한 역할 [skeptic 2.3절 2번, 5절 표].
+
+**3.3 B1 의 주 지표**
+- stats: 후기 rollout step 12 의 크기 판독 전이 R²(unseen, 고정 판독기). 근거는 디코더 비의존, seed sd 0.0158, (b)-(a) 갭 0.42, 인코더 천장까지 여유 0.30(006 results 키는 stats 6.1절). 대안으로 open-loop 면적 기울기 β12 는 붕괴 run 과 큰 sd 때문에 보조 [stats 6.1절, 6.2절].
+- skeptic: 크기 판독 R² 와 open-loop 면적비는 둘 다 크기 레이블을 정답으로 쓰므로 oracle 조건이 레이블 메아리로 지표를 올릴 수 있다. 이 둘을 보조로 내리고 주 지표는 크기 레이블을 쓰지 않는 동역학 오차(persistence 정규화 움직임 오차, 시각 384 차원만)로 하며 판독기는 384 차원으로 제한하고 assert 로 막는다 [skeptic 2.4절 (가) 1번, C6].
+- prior: 판독 R² 와 동역학 오차 중 하나를 고르지 않았다. 조건 사용의 직접 검사는 반사실 조건화(학습 중 shuffle arm + 평가 시 크기 값 스윕)이고 N3 로 스윕 곡선의 기울기를 persistence 대비 단일 지표로 사전 지정하자고 제안 [prior 3절 B1 주의 1, 4절 N3].
+- 같은 질문(oracle 이 단지 판독 지표를 올리는 것인가)에 대해 stats 는 단점으로 "oracle 입력이 예측 잠재에 크기 외의 방식으로 흔적을 남기면 고정 판독기가 오보정될 수 있다(추정)" 만 언급하고 주 지표는 유지했다 [stats 6.1절].
+
+**3.4 "셔플 arm" 대 "상수 조건 arm"**
+- prior: 학습 중 shuffle arm 과 평가 시 크기 값 스윕을 모두 필요하다고 본다 [prior 3절 B1 주의 1].
+- stats: arm 은 없음 / oracle / 셔플이고 핵심 대비는 oracle vs 셔플. 성공 기준 (3)에서 셔플 arm 이 학습을 해치지 않는지 확인 [stats 6절 제목, 6.3절].
+- skeptic: 셔플 arm 은 "오도하는 입력을 무시하라" 를 학습하므로 oracle 과의 차이에 "정보 있음" 과 "무시 학습 여부" 가 섞인다. 상수 조건 arm(정보 0, 오도 없음)이 더 깨끗한 "차원만 추가" 대조이고, 더 싼 시험 시점 대조(oracle 모델에 조건 셔플, 조건 고정)로 학습 효과와 사용 효과를 분리할 수 있다 [skeptic 2.4절 (다)].
+
+**3.5 반사실 검사가 "크기를 안다" 를 보이는가**
+- prior: 반사실 조건화가 조건 사용의 직접 검사이며(개입으로 봐야 함 [prior 5절 4번]) 015 가 copy-through 로 판정되면 B1 반사실 검사의 중요도가 상승. 한계로 조건이 면적과 중복되어 무시될 위험을 지적 [prior 3절 B1].
+- skeptic: 학습에서 조건과 이미지가 100% 중복이므로 충돌 입력의 반응은 "중복 단서 사이의 임의 가중치" 를 잰다. cue-dropout 또는 이미지 열화를 학습에 넣거나 "단서 가중치 측정" 이라고 이름 붙일 것. 움직임 성분과 정지(겉모습) 성분을 분리해 움직임으로만 판정 [skeptic 2.5절].
+- stats: γ(같은 (z,a) 에 조건 c 만 바꿨을 때의 예측 log 면적 기울기)를 보조 지표로 두고 성공 기준 (2)에 포함. 중복 단서 문제는 별도로 다루지 않았다 [stats 6.1절, 6.3절].
+
+**3.6 중복 정보 문제에 대한 대응**
+- prior: 조건이 면적과 중복되어 무시될 수 있고 이 데이터에서는 한계 이득이 구조적으로 작을 수 있다("B1 이 이득 없음으로 나올 가장 큰 이유 후보"). 대응으로 조건 dropout 이 아니라 "조건이 필요한 학습 신호" 를 언급하나, 같은 면적 비율에 다른 값이 데이터에 없다고 적었다 [prior 3절 B1 주의 2]. N2(면적 단서를 교란한 평가)를 제안했으나 시뮬레이터 접근성은 미확인 [prior 4절 N2].
+- skeptic: cue-dropout, 이미지 열화, 짝 시뮬레이션(시뮬레이터 접근 가능성 미확인), 범주형 조건 arm [skeptic 2.5절].
+- stats: 이 문제를 직접 다루지 않았다.
+
+**3.7 seed 수**
+- stats: arm 당 3 seed 의 MDE 는 약 3.1 sd(양측 .05, 검정력 .8), 확정 비교는 arm 당 5 seed 를 권장(MDE 2.02 sd, 정확 순열 최소 양측 p 0.0079). 3 seed 는 탐색용이고 결론은 약하게 쓴다 [stats 0절 5, 6.2절, 6.3절].
+- prior, skeptic: seed 수를 권고하지 않았다. skeptic 은 B1 전에 GPU 소량 코드 점검 실행을 권고했다 [skeptic 5절 추가 실험 2].
+
+**3.8 B1 의 "(a) + oracle" arm**
+- skeptic: "하지 말 것". 조건이 상수라 조건→출력 사상이 학습되지 않고 정규화 폭발 위험(C4, C7). 넣는다면 "조건이 상수인 arm" 으로만 해석 [skeptic 5절 표, 2.4절 C7].
+- prior, stats: 이 arm 에 대한 의견을 적지 않았다.
+
+**3.9 015 관측의 해석 방향 (리뷰 전 관측)**
+- prior: 015 의 레벨 평균 교체가 copy-through 였다면(지침서 3.4, 리뷰 전) A2 가 퇴화한다. 판정 의존을 한 줄로 정리: copy-through 이면 A2 하락, B1/N3 상승, 사용이면 A2 상승 [prior 3절 A2, 우선순위 표 아래].
+- stats: 관측 수치만 보고. `moved` (b) trained 평균 1.4341, (a) 1.4059, (b) random-init 1.5336 (trained(b) - random = -0.0995), `diff_normmatched` (b) 1.4750, random-init 1.5152. (b)-(a) 는 `moved` +0.0282 (Welch t=1.02, p=0.36)로 seed 단위로 구별되지 않는다. 문턱 `min_moved` 0.1 은 random-init 값 1.53 보다 훨씬 낮아 검출 지표로 정보가 없다. random-init 이 학습 모델보다 크다는 점이 입력 변위 통과(copy-through)와 맞는다는 것은 추정이며 014 리뷰가 필요하다 [stats 1.4절, 4.2절].
+- skeptic: 완전한 copy-through predictor 의 `moved` 는 0 이고 고정 출력 predictor 는 -copy_through_real(+2.17 ~ +2.64)이므로 "완전한 copy-through" 는 moved > 1 을 설명하지 못한다. 대안 추정은 "shift 를 일부만 전달 + 기준점 문제". 쌍별 (b) 판정값 / |copy_through_real| 이 0.589-0.690 으로 거의 일정하다는 산술, random-init(1.5115-1.5197)이 학습 모델(1.475 / 1.463)보다 크다는 점을 근거로 듦. 이 해석은 results.json 요약값의 산술이며 에피소드별로 검증하지 않았다(추정). 지침서 3.4 의 방향이 반대일 수 있다고 지적 [skeptic 0절 1, 3.1-3.2절, 확인 못 한 것].
+- 세 명이 같은 점: random-init 이 학습 모델보다 큰 값을 낸다는 관측값(stats 1.5336 대 1.4341, skeptic 1.5115-1.5197 대 1.475/1.463; 키가 다른 값이라 직접 비교하지 않음)과 015 가 리뷰 전이라는 점. 어느 해석(copy-through 인지 부분 전달인지)이 맞는지는 이 자료로 결정되지 않는다. skeptic 은 014 와의 관계가 미정이라고 적었다(015 산술은 출력이 shift 를 대부분 전달하지 않는 쪽) [skeptic 확인 못 한 것].
+
+**3.10 기존 체크포인트(002 (b)) 재사용 여부**
+- stats: "없음" arm 에 002 (b) 체크포인트 3개를 재사용하면 비용이 줄지만, 학습 설정(에폭, 데이터 순서, 추가 입력 차원으로 인한 초기화 난수 소비)이 같은지 확인되지 않으면 arm 간 비교가 교란된다. "같은 설정으로 새로 학습한 없음 arm 을 추가하는 편이 안전" [stats 6.3절].
+- skeptic: 재사용하지 말고 같은 코드, 같은 데이터, 같은 step 으로 다시 학습. 이유는 002 (b) 가 900 에피소드, 재개 run 혼재, `val()` no_grad 를 지운 패치 사용이고, 지침서 4절 B1 의 "기존 체크포인트 재사용" 과 "같은 2000 에피소드" 가 서로 맞지 않는다는 것 [skeptic 1.1절 (iii), 4절 18].
+- prior: 의견 없음. (stats 는 재사용을 조건부 선택지로, skeptic 은 금지로 둔다는 정도 차이이며 둘 다 새 학습 arm 이 더 안전하다고 본다.)
+
+**3.11 A1 의 정의와 "동역학 단서" 라는 용어**
+- skeptic: 모델이 `num_hist 1` 이므로 predictor 은닉은 한 프레임 + 행동의 함수다. 면적 외 설명력이 있어도 "면적 이외 정지 단서" 이지 동역학 단서가 아니다. 질문을 "면적 이외 정지 단서가 predictor 층에 random-init 보다 더 있는가" 로 재정의하고 "동역학" 이라는 말은 A3 나 다중 프레임 모델에만 쓸 것 [skeptic 0절 6, 2.1절 1번].
+- prior: 프레임 간 면적 변화(동역학) 대 첫 프레임 면적(정지)을 분리하는 것이 현실적이라고 서술 [prior 3절 A1 (ii)].
+- stats: 평가 창을 후기 프레임(8-11)으로 한정하고 5개 mask 특징을 통제한 D_A1 을 제안. 단, rollout 문맥 프레임이 프레임 0 이라는 점(`num_hist = 1`)은 A3 절에서 언급 [stats 3.3절, 5절].
+
+**3.12 B2 의 게이트 엄격도**
+- prior: B1 이득이 있을 때, 추정기 학습 분포 문제를 고려 [우선순위 표, 3절 B2].
+- stats: M_oracle - M_none 이 B1 의 MDE 이상일 때만 G 를 해석. 비열등성(마진 0.25 x 갭, 임의) 판정 [stats 7절].
+- skeptic: 지침서보다 엄격하게, 반사실 검사가 레이블 메아리를 넘고 A3 가 면적 궤적 이상일 때만. oracle 의 "이득" 이 레이블 메아리일 수 있기 때문. 대조로 "마스크 면적 판독기 추정값" 을 조건으로 쓰는 arm [skeptic 2.6절, 5절].
+
+**3.13 B1 의 순위와 선행 조건**
+- prior: 2순위(높음, GPU 승인) [우선순위 표]. stats: 2순위, arm 당 5 seed 와 붕괴 제외 규칙 [11절 2]. skeptic: 3순위, "수정 후에만"(C1-C7 차단, 동역학 오차 주 지표, 상수 조건 arm, 시험 시점 셔플/고정, cue-dropout, 기준 arm 새로 학습) 및 015 리뷰와 A3 뒤 [5절 표].
+
+**3.14 문헌이 시사하는 방향과 skeptic 의 전제 감사**
+- prior: 문헌(P1, P3, P7)이 B1 방향("명시 조건 > 암묵 추론")을 가장 일관되게 지지, 단 RL/입자 상태 설정이라 DINO 패치 특징으로의 이전은 미검증(추정) [prior 3절 B1].
+- skeptic: 문헌을 검색하지 않았고, 전제 1("다중이 단일보다 낫다")은 002/006 의 (b) 대 `single_ind` 에서만 성립하며 003 에서 `single_a248`(0.527/0.577/0.552)이 `mix_adjacent`(0.415/0.502)보다 높아 "다중" 과 "끝 크기/넓은 범위 포함" 이 분리되지 않았다고 지적(추정, 003 은 not_evaluable) [skeptic 0절 3, 1.1절]. 전제 2 도 "추출은 쉽고 제거 유지가 어렵다" 로 수정 [skeptic 1.2절].
+- stats: 전제 감사는 하지 않았다.
+
+### 4. 한 명만 지적한 점
+
+**prior 만**
+- 후보 N1: B1 조건 모델로 역추정(조건 값 최적화). 조건이 무시되는 모델이면 추정 불가이므로 실패 자체가 진단이 된다. B1 과 같은 체크포인트에 CPU 추론만 추가 [prior 4절 N1].
+- 후보 N2: 면적 단서를 교란한 평가(면적과 동역학 단서가 어긋난 입력). 데이터 생성 비용 큼, 시뮬레이터 접근성 미확인, 선행 이름 붙은 방법 못 찾음 [prior 4절 N2].
+- 후보 N3: 반사실 조건화의 양-반응 곡선(조건 값 스윕에서 단조성과 기울기, persistence 대비 단일 지표) [prior 4절 N3].
+- 주입 방식 정리(FiLM/adaLN 계열은 스칼라 전역 조건의 표준, DINO-WM 은 패치별 concat, 추가 토큰은 DiT 에서 adaLN 보다 못하다고 보고됨, 단 생성 과제). 최소 변경은 proprio 슬롯(데이터 로더만 변경, proprio_encoder 구조/emb 차원은 열어 보지 않음). adaLN-Zero 사용 시 게이트 크기를 로그로 남길 것(조건이 중복 정보면 0 근처로 남을 수 있음, 추정) [prior 1.5절, 2절, 3절 B1].
+- oracle 이 상한이라는 가정은 위험(P7: 추정 μ 를 쓴 정책이 실제 μ 를 준 정책보다 나았다고 초록에서 보고; B2 에서 oracle-추정 gap 이 음수일 수 있음) [prior 1.2절, 5절 2번].
+- 추정기는 이력과 행동을 함께 입력(P7, P8, P9), A3 에서 행동 포함 vs 제외 비교 권고. RMA 식 on-policy 추정기 학습에 대응하는 것은 자기 rollout latent 에 대한 학습이며 이는 rollout 에서 판독 R² 하락과 직결(추정) [prior 3절 A3, B2, 5절 3, 6번].
+- probe 용량 사전 고정(고용량 probe 는 selectivity 가 낮을 수 있음, P14), P11 식 순열 불변 집합 encoder 대 순서 있는 encoder 비교 가능(추정) [prior 1.4절, 3절 A3].
+- "정지 단서 대 동역학 단서를 분리하는 표준 방법" 문헌은 찾지 못함, A1 은 문헌 선례라고 주장하지 않음 [prior 1.4절].
+
+**stats 만**
+- 독립 단위 구분: 인코더 토큰 변형(A1/A3)은 동결 인코더라 학습 seed 변동이 없고(`r2|encoder|unseen` sd 0.0000) 일반화 단위는 9개 크기, predictor 은닉/B 갈래는 학습 seed 3개(df=2, t=4.303, 반폭 2.48 sd) [stats 0절 1, 2절]. (skeptic 도 인코더 동결을 지적하나 결론은 "A1/A3 가 (a)/(b) 를 구분하지 못함" 으로 다른 각도 [skeptic 2.1절 2번, 4절 11].)
+- A1 식별 가능성: 평가 샘플 900개에서 log 면적과 크기 라벨의 R² 는 초기 프레임 0.934(VIF 15.3), 후기 프레임 0.589(VIF 2.4). 학습 3개 크기의 프레임 0 에서는 면적만으로 R² = 1.000. 따라서 "면적 통제 후 남는 설명력" 은 후기 프레임(8-11)에서만 식별 가능 [stats 0절 2, 3.1절, 3.2절]. A1 의 여유가 작다: 002 후기 all 에서 DINO 0.851, random-init 0.765, mask 0.782(DINO - mask = 0.069). 004 predictor m=6 학습 - random-init 차이는 후기 interp +0.048, extrap -0.000, all +0.003 [stats 0절 3, 1.2절]. D_A1 자체는 z 캐시가 로컬에 없어 계산하지 못함 [stats 3.3절].
+- A0 "자명성 점검": 로컬 `tasks_*.npz` 로 "크기 정보가 어느 프레임에서 면적으로 자명한가" 를 크기별·프레임별로 확정하는 CPU 작업(몇 분). 별도 후보로 둘지는 사람이 정할 것 [stats 11절 끝].
+- 지표 정의 민감성: 같은 모델에서 k=12 면적비가 정의에 따라 a026 이 3.99(에피소드별 비의 평균) 대 2.36(평균의 비)로 다르므로 지표 정의를 사전 고정해야 한다 [stats 1.3절 (1)(2)].
+- 디코더 붕괴: 003 의 12 run 중 2건(기울기 0.000)이 붕괴. p = 2/18 로 가정하면 6, 9, 12, 15 run 중 1건 이상 붕괴 확률이 각각 0.51, 0.65, 0.76, 0.83. 붕괴 제외 규칙을 사전에 정하고 제외 후 arm 당 n ≥ 3 이 남는지 확인. 이 붕괴율은 추정이다 [stats 1.3절 (3), 6.3절, 12절].
+- MDE 표(전이 R² step12 (b) sd 0.0158 → n=3 에서 0.049, n=5 에서 0.032 등), 순열 검정 최소 p(3 대 3 양측 0.10), sd 추정(df=2)의 불확실성 [0.52x, 6.3x] [stats 2절, 6.2절]. 3 대 3 에서 순위 기반 유의성은 원리적으로 불가능하므로 seed 단위 유의성은 주장하지 않는다는 보고 방식 [stats 6.2절].
+- A2: 013 gate 의 `ratio_other_over_same` 이 1.039-1.459(6쌍 중 1쌍이 문턱 1.1 미달)로 레벨 간 구분이 약함. 이 값은 predictor 에 후보를 넣은 오차가 아니다. 쌍별 정확도 가우시안 모형은 가정이며 D_eff 는 확인하지 못함 [stats 4.2절, 12절]. 3-way 정확도 N=300, 귀무 0.333 에서 참 정확도 0.40 의 단측 .05 검정력 약 0.78 [stats 4.1절].
+- 015 문턱 문제: `success.min_moved` 0.1 이 random-init 값 1.53 보다 훨씬 낮아 정보가 없다(리뷰 전 관측) [stats 1.4절].
+- B2: 갭 폐쇄율 G 대신 비열등성 판정, 추정 정확도에 대한 M_est 기대 곡선(선형 혼합 모형, 추정)을 먼저 그릴 것 [stats 7절].
+- B3: 외삽 오차 E_ext 를 평균의 비가 아닌 group-mean log 의 차이의 절댓값으로 정의 [stats 8절].
+- seed 쌍대 설계(arm 간 평가 에피소드, 판독기, 초기화 seed 공유)로 분산 감소 가능성(추정, 쌍대 상관은 측정하지 않음) [stats 6.3절].
+
+**skeptic 만**
+- B1 코드 경로 위험 C1-C7 (thread0 기준, 실제 acwm 학습 코드와 같은지는 미확인) [skeptic 2.4절 (나)]: C1 z_loss 가 proprio 차원을 포함해 상수 조건 예측 항이 생김, C2 rollout 에서 조건이 step 1 뒤에 예측값으로 되먹임되어 oracle 이 사라짐, C3 학습되는 proprio 인코더가 조건을 소거 가능(추정), C4 데이터셋별 정규화로 단일 크기 arm/레벨별 평가셋의 조건이 0 이 되거나 폭발(acwm 쪽 경로는 미확인, 추정), C5 LayerNorm 이 조건과 시각 차원을 섞음(추정), C6 판독기가 조건 차원을 읽을 위험(판독 코드 미확인), C7 (a)+oracle 의 상수 조건. 각각 check 단계 assert/단위 테스트로 막을 것.
+- "레이블 메아리" 개념과 지수(이미지를 고정하고 조건만 바꿨을 때의 판독 기울기)를 사전 등록 [skeptic 2.4절 (가) 1번].
+- 레벨 정체성 교란: 크기 9종이 레벨별로 따로 생성된 데이터셋이므로 생성 부산물이 크기와 완전 상관(추정). leave-one-level-out 평가, 행동 통계만으로 읽는 baseline, 일반화 단위는 9개 레벨 [skeptic 2.1절 4번, 4절 13].
+- 인코더 동결(`train.yaml: train_encoder: False`)이므로 인코더 위 A1/A3 는 (a)/(b) 에서 같은 값이고 predictor 블록 판독도 random-init 과 거의 같다(004 4.3 의 extrap 0.8487 대 0.8525, seed 0 한 줄) [skeptic 0절 5, 1.2절].
+- 같은 test 에피소드 반복 사용(001-015 가 레벨당 같은 test 100 에피소드)으로 설계 선택이 결과를 본 뒤 누적되었다. 주 판정용 새 held-out 에피소드를 남길 것 [skeptic 4절 17].
+- 015 형식 `moved` 를 B1 반사실 지표로 재사용 금지(기준점 재유도 없이는 같은 인공물) [skeptic 5절 표, 2.5절 4번]. 기준점 없는 지표 문제(고정 출력/복사 기준점 사전 유도), "보고만" 기준선이 판정값보다 클 때의 해석 문구 사전 지정 [skeptic 4절 10, 19].
+- 015 리뷰에서 확인할 항목 6개(기준점 정규화, d 투영을 맞춘 가짜, Δ̂ 기준 변경, 대조 종류별 비교, 학습-random-init 차이 기록, `git_status_dirty: true` 원인과 판정 코드의 config 문턱 읽기) [skeptic 3.3절]. 015 사전 수치의 일부(`random_init...` 1.5115-1.5197, `copy_through_real` -2.17 ~ -2.64)는 리뷰 전 관측이다.
+- A2 의 음성 대조 역이용: 정지 구간에서도 정답을 맞히면 인공물 신호로 사전 반증 조건에 등록 [skeptic 2.2절 5번].
+- 점검표 3.5 에 추가할 함정 10-19 [skeptic 4절].
+- B3: 조건 학습 레벨 수를 늘리는 arm(5-6 레벨, 총 에피소드 고정)은 비용이 늘어 사람 결정 [skeptic 2.7절 3번]. B2 추정기 입력 프레임 인덱스가 예측 시점 이전인지 단위 테스트(누수) [skeptic 2.6절 2번].
+
+**두 명만 일치 (나머지 한 명은 언급 없음)**
+- 조건이 이미지 면적과 중복되어 무시될 수 있다: prior [3절 B1 주의 2], skeptic [2.4절 (가) 2번]. stats 는 이 위험을 직접 서술하지 않았다. 또한 skeptic 은 반대 경로로, 조건이 정확한 값이라 레벨별 평균 움직임을 고르는 조회표처럼 쓰일 수 있다고 본다 [2.4절 (가) 3번].
+- 인코더 동결 시 seed 변동이 없다/(a)(b) 구분 불가: stats [0절 1], skeptic [0절 5].
+
+### 5. 후보별 정리 표
+
+우선순위 번호는 각 분석가가 부여한 것이며, "-" 는 해당 분석가가 그 후보에 대해 의견을 적지 않은 경우다. N1/N2/N3 는 prior 가, A0 는 stats 가 제안했다(skeptic 은 다른 두 파일을 읽지 않았다).
+
+| 후보 | prior | stats | skeptic |
+|---|---|---|---|
+| A1 정지 단서 대 동역학 단서 | 1순위(높음). 선례 없음, control 사전 고정. 선형+비선형 판독기 병용, 공선성 때문에 프레임 간 면적 변화 대 첫 프레임 면적 분리, 외삽 크기 포함 [3절 A1] | 1순위. 후기 프레임(8-11)만, D_A1 = trained - random-init 의 부분 R², 에피소드 군집 CV/부트스트랩. 제안 기준 D_A1 ≥ 0.03(임의 설정, 확인 필요) [3.3절] | 1순위(재정의). "면적 이외 정지 단서" 로 바꿈. 풍부한 정지 baseline, leave-one-level-out, random-init/픽셀 귀무 [2.1절, 5절] |
+| A2 분석에 의한 합성 | 5순위, 015 리뷰가 사용 판정일 때만. 재학습 없으면 조건 민감성 보장 없음 [3절 A2] | 3순위, 조건부. 3-way 한정, 파일럿(D_eff) 먼저, 귀무 4종. 제안 기준 3-way Acc ≥ 0.45 등(임의, 확인 필요) [4절, 11절] | 하지 말 것(레벨 평균 교체 버전). B1 조건 버전만 나중에 [2.2절, 5절] |
+| A3 시간 이력 | 3순위(중상). 대조: 첫 프레임 N회 반복, 행동 포함/제외, 순열 불변 vs 순서 [3절 A3] | 4순위. D_A3 = Δ_hist(DINO) - Δ_hist(mask), 프레임 0 제외 창, A1 의 보조로 합칠 것 권고. 기준 D_A3 ≥ 0.03(임의) [5절, 11절 4] | 2순위(범위 축소). 데이터 수준 식별 가능성, 마스크 면적 궤적 baseline 이상일 때만 주장 [2.3절, 5절] |
+| B1 oracle 조건화 | 2순위(높음, GPU 승인). 반사실 조건화와 외삽 평가 포함, 스칼라 입력, 주입 위치는 proprio 슬롯(최소) 또는 FiLM/adaLN [3절 B1] | 2순위. arm 없음/oracle/셔플, 주 지표 전이 R² step12, arm 당 5 seed 권장, 붕괴 제외 규칙 사전 고정. 기준 M_oracle - M_셔플 ≥ 0.10 등(임의) [6절, 11절 2] | 3순위, 수정 후에만. C1-C7 차단, 동역학 오차 주 지표, 상수 조건 arm, 시험 시점 셔플/고정, cue-dropout, 기준 arm 재학습. GPU 승인 대상 [2.4절, 5절] |
+| B2 추정 크기 조건화 | 6순위, B1 이득 확인 후. 추정기 동결 + 추정 노이즈 주입 또는 미세조정, 자기 rollout 분포 [3절 B2] | 마지막, 조건부. M_oracle - M_none ≥ MDE 일 때만, 비열등성 판정 [7절, 11절 6] | 5순위, 조건 가장 엄격(반사실이 레이블 메아리 초과 + A3 가 면적 궤적 초과). 대조 arm: 면적 판독기 추정값 [2.6절, 5절] |
+| B3 외삽 | B1 에 포함. 외삽 크기 2개뿐, 연속 스칼라 입력 [3절 B3] | B1 에 흡수. E_ext 지표, 크기 단위 검정 불가 [8절, 11절 5] | 4순위, B1 평가 행에 포함, 보고만 [2.7절, 5절] |
+| N1 B1 위에서 역추정 | 4순위(prior 제안). B1 반사실 검사와 같은 체크포인트, CPU 추론 추가 [4절 N1] | - | - (B1 조건 버전 A2 를 나중에 재검토한다는 언급은 있음 [2.2절 4번]) |
+| N2 면적 단서 교란 평가 | 보조, 보류. 데이터 생성 가능 여부 미확인 [4절 N2] | - | - (짝 시뮬레이션 필요성은 언급, 접근 가능성 미확인 [2.5절 2번]) |
+| N3 반사실 양-반응 곡선 | 보조, B1 평가에 포함 권장 [4절 N3] | - (γ 가 유사하나 별도 후보 아님 [6.1절]) | - |
+| A0 자명성 점검 | - | 선택 제안(CPU, 몇 분). 창 정의를 결과 전에 고정하는 용도, 별도 후보 여부는 사람이 결정 [11절 끝] | - |
+| (보조) 015 리뷰 | 판정 의존 한 줄 [우선순위 표 아래] | 수치 관측만 [1.4절] | 1순위 병행. 리뷰 입력 6개 항목 [3.3절, 5절 표] |
+
+### 6. 인용된 외부 문헌 (prior 1절, P1-P18)
+
+외부 문헌을 조사한 것은 prior 뿐이다(stats 는 저장소 파일 재계산, skeptic 은 문헌 검색 안 함 [skeptic 머리말]). 아래는 prior 의 항목과 "확인 범위" 한계를 그대로 옮긴 것이다. prior 의 방법상 한계: 웹 검색 요약과 일부 WebFetch 로 확인했고 본문 전체를 정독한 것이 아니다 [prior 머리말].
+
+| ID | 문헌 | prior 가 적은 내용 요약 | 확인 범위 (prior 원문 기준) |
+|---|---|---|---|
+| P1 | Dreaming of Many Worlds (cRSSM), Prasanna 외, 2024, arXiv 2403.10967 | RSSM 에 context 명시 입력. 비교군 default/hidden/concat/cRSSM. hidden > default, 명시 context > hidden, 차이는 주로 외삽에서(픽셀 CartPole 폴 길이 외삽 IQM: default 0.059, hidden 0.169, concat 0.210, cRSSM 0.374). 한계: context encoder 분리 ablation 없음, DMC Walker 픽셀은 concat 이 앞섬, RL 보상 지표 | arXiv HTML 일부(WebFetch). 수치는 요약 도구 출력이며 표 원문 대조 안 함 |
+| P2 | DALI, Röder 외, 2025, arXiv 2508.20294 | ground-truth context 없이 forward dynamics 예측으로 학습한 encoder 의 context 임베딩을 world model 과 policy 에 조건으로 줌 | 초록/검색 요약만. PDF 본문 파싱 실패. 이력 윈도우 사용 여부, 정확한 주입 위치, oracle 대비 성능은 미확인 |
+| P3 | AdaptiGraph, Zhang 외, RSS 2024, arXiv 2407.07889 | 입자 기반 GNN 에 연속 물리 속성 변수를 조건으로 넣고 새 재료에서 몇 번의 상호작용으로 속성 값을 최적화. 로프, 입상, 강체 박스, 천 포함. 예측 정확도와 과제 성능 향상은 저자 주장. 한계: 학습 재료 4종, 재료당 속성 1종 | 검색 요약. 세부 수치 미확인 |
+| P4 | Learning to Simulate Complex Physics with Graph Networks, Sanchez-Gonzalez 외, ICML 2020, arXiv 2002.09405 | 노드 입력에 정적 재료 속성 특징이 들어감. 입력 방식의 일반적 선례로만 언급 | 슬라이드 요약으로만 확인. 논문 본문 대조 미확인 |
+| P5 | Learning to Identify Physical Parameters from Video Using Differentiable Physics, arXiv 2009.08292 | 미분가능 물리 엔진을 행동조건 비디오 네트워크에 넣어 질량, 마찰 식별. 강체 시뮬레이션, 천 아님 | 검색 요약. 저자명 미확인(prior 가 "Kandukuri 외" 로 적었으나 검색 결과에 없어 미확인이라고 명시), 제목은 확인 |
+| P6 | PhysWorld, 2025, arXiv 2510.21447 | 실제 영상에서 물리 속성을 정제하고 시뮬레이터로 데모를 합성해 GNN world model 학습. 천 포함 | 검색 요약만. 저자 미확인 |
+| P7 | UP-OSI, Yu 외, RSS 2017, arXiv 1702.02453 | universal policy 에 파라미터 μ 를 입력, 최근 상태-행동 이력에서 μ 를 예측하는 OSI 모듈. 학습 범위 밖에서 OSI 정책이 실제 μ 를 준 정책보다 낫다고 초록에서 보고 | 초록. 이유 해석은 논문 본문 미확인 |
+| P8 | RMA, Kumar 외, RSS 2021, arXiv 2107.04034 | 1단계 privileged 환경 변수 인코딩 z 를 쓰는 base policy, 2단계 적응 모듈이 최근 상태-행동 이력에서 z 를 지도 회귀(on-policy). B1(oracle) → B2(이력 추정기)의 표준 2단계 구성 | 본문 정독 아님(prior 방법상 한계에 포함). A-RMA(arXiv 2205.15299)는 검색 요약으로만 확인 |
+| P9 | Learning Quadrupedal Locomotion over Challenging Terrain, Lee 외, Science Robotics 2020, arXiv 2010.11251 | privileged teacher → 고유수용 이력(시간 합성곱, 약 2초) student 증류 | 검색 요약. 세부 미확인 |
+| P10 | ReBAL/GrBAL, Nagabandi 외, ICLR 2019, arXiv 1803.11347 | 동역학 모델 prior 를 메타학습해 최근 M 개 전이로 온라인 적응 | 초록 수준. 세부 미확인 |
+| P11 | PEARL, Rakelly 외, ICML 2019, arXiv 1903.08254 | 전이 집합을 순열 불변 encoder 로 확률적 잠재변수로 추론. A3 의 시간 순서 섞기 대조와 연결된다는 것은 prior 의 추정 | 초록 수준 |
+| P12 | Cloth in the Wind, Runia 외, CVPR 2020, arXiv 2003.05065 | 실영상에서 시뮬레이션과 비교하는 학습 임베딩으로 천 재료 속성과 풍속 추정. 천 속성은 시간 동역학에서 읽는다는 접근 | 검색 요약(prior 1.3절에 별도 확인 범위 표기 없음, 본문 정독은 아님) |
+| P13 | G-DOOM, Ma, Hsu, Lee, 2021, arXiv 2104.12149 | 천/로프 latent 그래프 동역학. 명시 물리 파라미터 추정은 하지 않는 것으로 보임 | 검색 요약 |
+| P14 | Designing and Interpreting Probes with Control Tasks, Hewitt, Liang, EMNLP 2019, arXiv 1909.03368 | selectivity = 실제 과제 정확도 - 무작위 control 과제 정확도. 용량 큰 probe 는 selectivity 가 낮을 수 있음 | prior 에 별도 확인 범위 표기 없음(방법상 한계의 일반 서술만 적용) |
+| P15 | Amnesic Probing, Elazar 외, TACL 2021, arXiv 2006.00995 | 속성을 INLP 로 지우고 과제 성능 변화를 봄. 읽힘과 사용됨은 다르다는 주장. 013 결과(사용 미검출, 지침서 인용)와 모순되지 않는다는 것은 prior 의 해석 | prior 에 별도 확인 범위 표기 없음 |
+| P16 | DINO-WM, Zhou, Pan, LeCun, Pinto, ICML 2025, arXiv 2411.04983 | 행동(과 proprio)은 인코딩 후 각 패치 토큰에 concat(3.1.2절). 코드 concat_dim=1 이 이 방식, concat_dim=0 은 proprio 와 action 을 추가 토큰 2개로 붙임 | 논문은 WebFetch 로 확인, 코드(thread0 encode(), 98-110행)는 직접 확인 |
+| P17 | FiLM, Perez 외, AAAI 2018, arXiv 1709.07871 | 중간 특징에 조건 기반 feature-wise affine 변조 | prior 에 별도 확인 범위 표기 없음 |
+| P18 | DiT (adaLN-Zero), Peebles, Xie, ICCV 2023, arXiv 2212.09748 | in-context 토큰, cross-attention, adaLN, adaLN-Zero 비교에서 adaLN-Zero 가 가장 좋았다고 보고. 생성 과제라 우리 predictor 에 이전된다는 보장 없음(prior 추정) | 초록/요약 수준 |
+
+참고: prior 는 P14-P18 에 별도 "확인 범위" 줄을 적지 않았고, 전체 방법상 한계(웹 검색 요약과 일부 WebFetch, 본문 정독 아님)를 따른다. 표의 "prior 에 별도 확인 범위 표기 없음" 은 그 뜻이다. 또한 prior 는 "정지 단서 대 동역학 단서를 분리하는 표준 방법" 문헌을 찾지 못했다 [prior 1.4절].
+
+### 7. 확인 못 한 것 (세 파일의 해당 절 합침)
+
+**prior** [prior 확인 못 한 것]
+- 논문 본문 정독 없음. P1 은 HTML 일부 WebFetch, 나머지는 검색 요약. P2 의 방법/수치, P4 의 정확한 입력 방식, P5/P6 의 저자와 세부, P9-P11 의 세부 미확인.
+- "정지 단서 대 동역학 단서 분리" 의 표준 방법 문헌 못 찾음.
+- 비전 기반 DINO 계열 world model 에 물리 파라미터를 조건으로 넣은 선행연구 못 찾음(없다는 뜻이 아님).
+- 천 world model 에서 크기(면적)를 조건/추정한 연구는 AdaptiGraph 외에 못 찾음.
+- adaLN 대 patch-concat 의 우위가 우리 predictor 에서 성립하는지 미확인(P18 은 생성 과제).
+- 우리 쪽: proprio_encoder 구조, proprio_dim, 더미 0 은 지침서 인용과 encode() 부분 확인뿐. reports/ 와 results.json 은 열지 않음. 015 결과 해석은 하지 않음(리뷰 전).
+- A-RMA(arXiv 2205.15299)는 검색 요약으로만 확인.
+
+**stats** [stats 12절]
+- 후보 L 별 예측 오차의 에피소드 수준 분포(D_eff, 실제 d'): 013/015 의 z 캐시가 Colab 에 있어 로컬에 없음. A2 의 가우시안 모형은 가정.
+- A1 의 D_A1 자체: z 캐시가 없어 계산 못 함. 면적 쪽 식별 가능성만 확인. 면적(mask) 측정 오차 크기도 모름.
+- (b) multi_60_ind_160 의 k=12 open-loop 면적비: 001 에는 없고 003 은 다른 분포. B1 의 "없음" arm 기준값이 없음(002 체크포인트에서 추출해야 하며 GPU 추론이 필요할 수 있음).
+- 002 의 b 체크포인트 6 run 에 디코더 붕괴가 없다는 점은 reports/003 서술에 의존했고 직접 검증하지 않음. 붕괴율 p = 2/18 은 추정.
+- seed sd 는 모두 n=3(df 2)로 추정한 값이라 MDE 가 [0.52x, 6.3x] 로 불확실.
+- oracle 조건 입력 모델의 반사실 응답 γ 의 이상값과 셔플 arm 의 분산, 셔플 arm 의 학습 안정성은 실험 전에는 알 수 없음.
+- 004 results.json 은 `pilot: true`. CSV 값을 직접 사용했으나 pilot 표식이 판정에 영향을 줬을 가능성은 reports/004 기록대로 남음.
+- 015 는 리뷰 전. 1.4절 수치는 관측이고 copy-through 해석은 추정. 014 `results.json` 은 읽지 않음.
+- 010 `tasks_*.npz` 의 평가 샘플(590 에피소드 중 (에피소드, 프레임) 샘플)과 002 의 100 test 에피소드 x 9 크기가 같은 집합인지 확인하지 못함. 따라서 R² 0.934/0.589 는 010 표본 기준.
+
+**skeptic** [skeptic 6절]
+- acwm-phys 의 `acwm_phys_dset.py`, `conf/env/acwm_cloth_move.yaml`, 고정 commit 5a640bed 의 학습 코드는 이 저장소에 없어(Glob 0건) C1-C5 는 `thread0`(upstream `main` 체크아웃) 기준이다. C4 의 proprio 정규화 경로와 `normalize_action` 설정은 실제 학습 코드에서 미확인.
+- 002/006 판독기가 패치 평균을 384 차원으로 하는지 404 차원으로 하는지(C6): 판독 코드를 열지 않음(013 의 "z 부분" 서술로 384 로 추정).
+- 015 의 part npz(p0, p1 저장 여부), `fit.json`, 실행 로그, `src/exp015/core.py` 전체: Grep 몇 줄만 읽음. 3.2 의 해석(부분 전달, 사영 가정)은 results.json 요약값의 산술이며 에피소드별로 검증하지 않음.
+- 015 의 random-init 이 (a)/(b) 에서 거의 같은 이유(인코더 동결, 같은 seed 규칙으로 추정)를 코드로 확인하지 않음.
+- reports/013 의 `erasure_check_readout_r2`(0.83-0.86)와 reports/001 의 mask 면적 extrap 0.817 은 지침서 인용으로만 봄. 004 4.3 의 mask_area_bbox extrap 0.8171 은 seed 0 한 줄.
+- 014: `pilot: true`, `git_status_dirty: true`, `verdict_H_pass` 두 항목이 `criterion_not_met` 임만 확인했고 리뷰 전. "random-init predictor 가 입력을 통과시킨다" 는 정황의 강도를 판단하지 않음. 015 산술은 오히려 출력이 shift 를 대부분 전달하지 않는 쪽이라 두 결과의 관계는 미정.
+- 시뮬레이터 접근 가능성(짝 반사실 데이터 생성 가능 여부)은 확인하지 않음. prior 도 N2 에 대해 같은 항목을 미확인으로 적음.
+- 외부 문헌은 검색하지 않음. 문헌상 실패 사례 인용 없음.
+
+이 절은 어떤 가설도 확정하지 않는다. 015 관련 내용은 모두 리뷰 전 관측이며, 가설 확정과 GPU 승인은 사람의 결정 사항이다(CLAUDE.md).

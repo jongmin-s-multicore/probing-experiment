@@ -1,0 +1,141 @@
+name: "038_s2_cartpole_upgrade2"
+plan_id: "Exp 032"        # ID in the user's plan of 2026-12-05
+hypothesis: "H038-a, H038-b (notes/hypotheses.md '## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
+seeds: [0, 1, 2]         # LeHami training seeds; paired by number with the reference experiments. The planning seed is 99
+approved: false          # APPROVAL PENDING: hypothesis candidate X, its thresholds and the GPU run are not confirmed
+gpu: null                # one GPU per experiment: run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported
+spec: notes/specs/exp028_041_program_spec.md   # the shared protocol; this file fixes the values
+output_dir: experiments/038_s2_cartpole_upgrade2/outputs   # relative to the repository root; not tracked by git
+thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner); not modified
+device: auto
+
+drive:
+  remote: gdrive_rw:exp028_041_work   # the output directory is copied to <remote>/<name> at the end; null disables the upload
+  flags: []
+
+depends_on:              # files of other experiments; a stage whose file is missing is recorded as 'waiting' (exit code 2)
+  dataset: experiments/040_d1_dmc_cartpole_data/outputs/dataset/manifest.json
+  lambda: experiments/033_s1_cartpole_upgrade1/outputs/selected_lambda.json   # plan
+  u1: experiments/033_s1_cartpole_upgrade1/outputs/results.json   # verdict
+  dinowm: experiments/029_b2_dinowm_cartpole/outputs/results.json   # verdict, arm 'wallclock'
+
+stages: [train, evaluate, rollout_long, plan, efficiency]
+
+# ---- judged by lehami/verdict.py; proposed before any result (notes/hypotheses.md, 후보 X). Rules: spec section 7.9 ----
+criteria:
+  H038-a: {rule: mean_gain, metric: return, arms: [default], lambda_k: from_033, reference: u1, margin: 50}       # seed mean(U2) - seed mean(U1 of 033, same multiple) >= 50
+  H038-b: {rule: mean_gain, metric: return, arms: [default], lambda_k: from_033, reference: dinowm, margin: 50}   # seed mean(U2) - seed mean(DINO-WM) >= 50
+  gate: {rule: gate, from: experiments/029_b2_dinowm_cartpole/outputs/results.json, criterion: G029}
+
+reference:
+  u1: {dir: experiments/033_s1_cartpole_upgrade1/outputs, lambda_k: selected}
+  dinowm: {dir: experiments/029_b2_dinowm_cartpole/outputs, model: dinowm}
+
+# ---- model: spec section 3. Values not listed are those of experiment 024 (U0). Proposed, not tuned. ----
+model:
+  dim: 128
+  num_heads: 4
+  history: 2               # frames per extracted state; Z_K comes from their difference
+  num_substeps: 1
+  static_init_prob: 0.5    # share of training rollouts started from one frame, as the planner starts
+  action_injection: adaln_zero   # U1. 024: tokens (action tokens in the context of the force block)
+  num_v_tokens: 16               # U2. 024 / U1: 8
+  num_k_tokens: 8
+  v_self_attention_layers: 1     # U2: one self-attention block on Z_V after the drift. 024 / U1: 0
+  damping: false
+
+data:                      # the dataset made by 040_d1_dmc_cartpole_data; every experiment on this task records the manifest sha256 and must show the same value
+  from: experiments/040_d1_dmc_cartpole_data/outputs/dataset
+  manifest: experiments/040_d1_dmc_cartpole_data/outputs/dataset/manifest.json
+  goal_image: experiments/040_d1_dmc_cartpole_data/outputs/dataset/goal.png   # cart at the centre, pole upright, zero velocity; one file for all experiments
+  frameskip: 1             # in recorded steps (one recorded step = 4 env steps with the same action)
+  image_size: 224
+  encoder: dinov2_vits14
+  split: manifest          # the train / val split of the manifest (9 : 1 by episode)
+
+train:                     # the values of 024 (not tuned for this data); new: ema
+  epochs: 10
+  batch_size: 32
+  rollout_horizon: 4
+  lr: 3.0e-4
+  weight_decay: 0.01
+  amp: true
+  num_workers: 12
+  max_train_batches: 2000  # per epoch
+  max_val_batches: 100
+  ema: {decay: 0.999, use_for_eval: true}
+
+evaluate:
+  horizons: [1, 2, 4, 8]
+  batch_size: 32
+  num_workers: 12
+  max_batches: 50
+
+plan:                      # spec section 5.2: one CEM for DINO-WM and LeHami (runner dmc_mpc), no early stop
+  runner: dmc_mpc
+  seed: 99
+  eval_init_seeds: {base: 1000, n: 20}   # env.reset seeds 1000..1019: the evaluation episodes
+  tune_init_seeds: {base: 2000, n: 10}   # env.reset seeds 2000..2009: only for choosing settings
+  episode_record_steps: 250              # the whole episode: 1000 env steps at action repeat 4
+  obs_history: 2                         # frames given to the model at every replanning (the first frame twice at the start)
+  cost: {mode: last}                     # distance to the goal image at the last step of the plan
+  arms:
+    default:                             # proposed, not tuned; the same for both models
+      cem: {horizon: 10, n_taken_actions: 5, num_samples: 300, topk: 30, opt_steps: 10, warm_start: true}
+    wallclock:                           # LeHami only, reported, not judged (spec section 4.3)
+      base_arm: default
+      num_samples_grid: [300, 600, 1200, 2400, 4800]
+      time_reference: {experiment: 029_b2_dinowm_cartpole, arm: default}
+      timing_episodes: {init_seeds: [2000, 2001]}
+  lambda_k:                              # spec section 5.4
+    judged: [from_033]                   # the multiple of r in experiments/033_s1_cartpole_upgrade1/outputs/selected_lambda.json, times this model's own r
+    report: [0, r]                       # also run on the evaluation episodes and reported
+    variance_ratio: {split: val, max_batches: 50}
+
+metrics:                   # spec section 5.3
+  return: {range: [0, 1000]}
+  reach: {reward_min: 0.8}               # share of episodes with at least one env step of reward >= reward_min
+  hold: {reward_min: 0.8, last_env_steps: 200}   # mean share of the last 200 env steps with reward >= reward_min
+
+controls:
+  random: {policy: uniform_random, init_seeds: eval}   # no planner; the same evaluation episodes
+
+rollout_long:              # spec section 4.5
+  horizons: [10, 20, 40]
+  starts: [one_frame, history]
+  split: val
+  max_episodes: 90
+  probe:
+    targets: [cart_x, pole_angle_sincos]
+    fit_split: train
+    max_fit_frames: 20000
+    ridge_alphas: [0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]
+    seed: 0
+  relative_latent_error: true
+
+efficiency:                # spec section 4.4
+  arms: [default]
+  episodes: 1
+  plans: 5
+  discard_first: 1
+
+report:                    # spec section 4.6; reported next to the verdict, not part of any rule
+  per_seed: true
+  std_ddof: 1
+  paired_bootstrap: {n_resamples: 10000, seed: 0, level: 0.95}
+
+# Applied on top of everything above by --smoke -> results_smoke.json; the verdict of a smoke run is not_evaluable.
+smoke:
+  seeds: [0, 1]
+  data: {limit: {train_episodes: 8, val_episodes: 2}}
+  train: {epochs: 1, batch_size: 4, max_train_batches: 3, max_val_batches: 2, num_workers: 2}
+  evaluate: {batch_size: 4, max_batches: 2, num_workers: 2}
+  plan:
+    eval_init_seeds: {n: 2}
+    tune_init_seeds: {n: 2}
+    episode_record_steps: 10
+    arms:
+      default: {cem: {num_samples: 16, topk: 4, opt_steps: 2}}
+      wallclock: {num_samples_grid: [16, 32]}
+  rollout_long: {horizons: [2, 3], max_episodes: 2, probe: {max_fit_frames: 64}}
+  efficiency: {plans: 2}

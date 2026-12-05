@@ -1,0 +1,5 @@
+[2026-12-03 19:12:49] log file: /home/jaekyungkim/mylab/experiments/017_anchor_spring/logs/train_20261203-191249.log
+[2026-12-03 19:12:49] stage=train dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=None pilot_config_flag=True results_dir=/tmp/exp017_cli_3e127ibt/res
+[2026-12-03 19:12:49] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python). Continuing.
+[2026-12-03 19:12:49] PREFLIGHT ERROR (no attempt consumed): 2 problems. First: data: metadata.pt missing for test levels ['a026', 'a040', 'a060', 'a080', 'ind', 'a125', 'a160', 'a200', 'a248'] under /tmp/exp017_cli_3e127ibt/nodata (set EXP017_DATA); GPU stage train needs CUDA (run it in the Colab notebook; --allow-cpu is for smoke only)
+PREFLIGHT ERROR (no attempt consumed): 2 problems. First: data: metadata.pt missing for test levels ['a026', 'a040', 'a060', 'a080', 'ind', 'a125', 'a160', 'a200', 'a248'] under /tmp/exp017_cli_3e127ibt/nodata (set EXP017_DATA); GPU stage train needs CUDA (run it in the Colab notebook; --allow-cpu is for smoke only)

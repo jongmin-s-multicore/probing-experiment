@@ -1,6 +1,12 @@
 """Independent recomputation for the stats review of 002. stdlib only. Reads ../results.json. Prints everything used in notes/reviews/002_stats.md."""
-import json, math, itertools, os
-R = json.load(open(os.path.join(os.path.dirname(__file__), "..", "results.json")))
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+with open(Path(__file__).resolve().parent.parent / "results.json", encoding="utf-8") as _f:
+    R = json.load(_f)
 DT = {r["id"]: r for r in R["decision_table"]}
 mean = lambda x: sum(x) / len(x)
 def sd(x):

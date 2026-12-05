@@ -114,32 +114,33 @@ def run(cfg):
     c2 = copy.deepcopy(cfg)
     c2["diagnose"]["pools"] = ["mean"]
     c2["probe"].update(seeds=[0], n_bootstrap=30, protocols=["strat_cv", "logo", "gt_transfer", "upper", "heldout_size"])
-    c2["probe"]["models"]["mlp"]["max_iter"] = 30
+    c2["probe"]["models"]["mlp"].update(hidden=32, max_iter=12)
     c2["diagnose"]["rollout_ks"] = [1, 4, 12]
-    tmp = Path(tempfile.mkdtemp(prefix="exp001_selftest_"))
-    paths = {"cache": tmp / "cache", "results_dir": tmp / "results"}
     summ = {}
-    for tag, tg in (("synth", ("ind",)), ("synth_wide", ("a040", "ind", "a160"))):
-        synth_cache(paths["cache"] / tag, rng, c2, train_groups=tg)
-        out = probe_stage.run(c2, paths, tag)
-        r = out["pools"]["mean"]["ridge"]
-        assert out["group_roles"]["a060"] == ("extrap_small" if tag == "synth" else "interp")
-        for proto in ("strat_cv", "logo", "gt_transfer", "upper", "heldout_size"):
-            for ty in ("gt", "tf1", "ol"):
-                if ty in r[proto]:
-                    a = r[proto][ty]["all"]
-                    summ[f"{tag}/{proto}/{ty}"] = {m: a[m]["mean"] for m in ("r2_overall", "r2_within_group", "acc_cls", "acc_cls_pm1", "slope")}
-        assert any(k.startswith("role_") for k in r["heldout_size"]["gt"]), "heldout_size role summaries missing"
-    diag = diagnose.run(c2, paths, "synth_wide")
-    diagnose.run(c2, paths, "synth", out_name="repro_check.json", area_only=True)
-    assert set(diag["size_curve"]["by_group"]) == {s["name"] for s in c2["_ds"]["sizes"]}
-    assert diag["repro_check"]["groups"]["a248"]["n_episodes"] == 10 and "label_check_particles_vs_mask_area" in diag
+    with tempfile.TemporaryDirectory(prefix="exp001_selftest_") as tmp_s:
+        tmp = Path(tmp_s)
+        paths = {"cache": tmp / "cache", "results_dir": tmp / "results"}
+        for tag, tg in (("synth", ("ind",)), ("synth_wide", ("a040", "ind", "a160"))):
+            synth_cache(paths["cache"] / tag, rng, c2, train_groups=tg)
+            out = probe_stage.run(c2, paths, tag)
+            r = out["pools"]["mean"]["ridge"]
+            assert out["group_roles"]["a060"] == ("extrap_small" if tag == "synth" else "interp")
+            for proto in ("strat_cv", "logo", "gt_transfer", "upper", "heldout_size"):
+                for ty in ("gt", "tf1", "ol"):
+                    if ty in r[proto]:
+                        a = r[proto][ty]["all"]
+                        summ[f"{tag}/{proto}/{ty}"] = {m: a[m]["mean"] for m in ("r2_overall", "r2_within_group", "acc_cls", "acc_cls_pm1", "slope")}
+            assert any(k.startswith("role_") for k in r["heldout_size"]["gt"]), "heldout_size role summaries missing"
+        diag = diagnose.run(c2, paths, "synth_wide")
+        diagnose.run(c2, paths, "synth", out_name="repro_check.json", area_only=True)
+        assert set(diag["size_curve"]["by_group"]) == {s["name"] for s in c2["_ds"]["sizes"]}
+        assert diag["repro_check"]["groups"]["a248"]["n_episodes"] == 10 and "label_check_particles_vs_mask_area" in diag
     log("selftest: probe + diagnose + repro_check OK (synthetic numbers, not results)")
     for k, v in summ.items():
         log(f"  {k}: " + ", ".join(f"{m}={'nan' if x is None else round(x, 3)}" for m, x in v.items()))
     _selftest_sync_hf(cfg)
     _selftest_drive(cfg)
-    return {"ok": True, "tmp": str(tmp)}
+    return {"ok": True}
 
 
 def _selftest_sync_hf(cfg):
@@ -185,7 +186,8 @@ FAKE_RCLONE = r"""#!__PY__
 # fake rclone for the selftest: logs argv, fakes copy/lsf/size/listremotes. FAKE_N = episodes per split, FAKE_FAIL=quota -> exit 1 with a 403 text.
 import json, os, sys
 a = sys.argv[1:]
-open(os.environ["FAKE_LOG"], "a").write(json.dumps(a) + "\n")
+with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as _lf:
+    _lf.write(json.dumps(a) + "\n")
 n = int(os.environ.get("FAKE_N", "3"))
 if a[0] == "listremotes":
     print("gdrive:")
@@ -194,8 +196,10 @@ elif a[0] == "copy":
         print("ERROR : Failed to copy: googleapi: Error 403: rate limit exceeded", file=sys.stderr); sys.exit(1)
     dest = a[2]; os.makedirs(dest, exist_ok=True)
     for i in range(n):
-        open(os.path.join(dest, "episode_%05d.mp4" % i), "w").write("x")
-    open(os.path.join(dest, "metadata.pt"), "w").write(str(n))
+        with open(os.path.join(dest, "episode_%05d.mp4" % i), "w", encoding="utf-8") as _f:
+            _f.write("x")
+    with open(os.path.join(dest, "metadata.pt"), "w", encoding="utf-8") as _f:
+        _f.write(str(n))
 elif a[0] == "lsf":
     for i in range(n): print("episode_%05d.mp4" % i)
     print("metadata.pt")
@@ -240,58 +244,60 @@ def _selftest_drive(cfg):
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         fake = td / "fake_rclone"
-        fake.write_text(FAKE_RCLONE.replace("__PY__", sys.executable))
+        fake.write_text(FAKE_RCLONE.replace("__PY__", sys.executable), encoding="utf-8")
         fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
         logf = td / "calls.jsonl"
         os.environ.update({"FAKE_LOG": str(logf), "FAKE_N": "3"})
-        c["data"]["drive"]["rclone_bin"] = str(fake)
-        c["_ds"]["expected_episodes"] = {"train": 3, "test": 3}
-        paths = {"data_root": td / "data" / "cloth_sim", "results_dir": td / "results"}
-        mc = lambda p: int(Path(p).read_text())                                                     # noqa: E731
-        vp = lambda p: {"file": Path(p).name, "width": 512, "height": 512, "frames": 65, "error": None}   # noqa: E731
-        calls = lambda: [json.loads(x) for x in logf.read_text().splitlines()] if logf.exists() else []  # noqa: E731
-        two = ["ind_train", "ind_test"]
-        # dry-run: lsf+size only, nothing written
-        assert drive.download(c, paths, two, dry_run=True, meta_counter=mc, video_prober=vp) == 0
-        assert {x[0] for x in calls()} <= {"lsf", "size"} and not paths["data_root"].exists()
-        logf.unlink()
-        # real (fake) download
-        assert drive.download(c, paths, two, meta_counter=mc, video_prober=vp) == 0
-        cp = [x for x in calls() if x[0] == "copy"]
-        assert [x[1] for x in cp] == ["gdrive,root_folder_id=FOLDERID:ind_train", "gdrive,root_folder_id=FOLDERID:ind_test"], cp
-        assert cp[0][2] == str(paths["data_root"] / "ind_train")
-        chk = json.loads((td / "results" / "download_check.json").read_text())
-        assert chk["warnings"] == [] and chk["splits"]["ind_test"]["n_mp4"] == 3, chk
-        # second run: complete splits are skipped (no rclone copy at all)
-        logf.unlink()
-        assert drive.download(c, paths, two, meta_counter=mc, video_prober=vp) == 0
-        assert not [x for x in calls() if x[0] == "copy"]
-        # resume: a deleted episode file -> marker no longer matches -> split is fetched again, the other stays skipped
-        (paths["data_root"] / "ind_test" / "episode_00001.mp4").unlink()
-        assert drive.download(c, paths, two, meta_counter=mc, video_prober=vp) == 0
-        cp = [x for x in calls() if x[0] == "copy"]
-        assert [x[1].split(":")[-1] for x in cp] == ["ind_test"], cp
-        # mismatch -> warning in download_check.json, not an error
-        (paths["data_root"] / "ind_test" / "episode_00002.mp4").unlink()
-        out = drive.check(c, paths, two, meta_counter=mc, video_prober=vp)
-        assert any("ind_test" in w and "mp4 count 2" in w for w in out["warnings"]), out["warnings"]
-        # quota / 403 pattern: exit code 3, other splits are still attempted
-        os.environ["FAKE_FAIL"] = "quota"
-        paths2 = {"data_root": td / "data2", "results_dir": td / "results2"}
-        assert drive.download(c, paths2, ["a026_test"], meta_counter=mc, video_prober=vp) == 3
-        assert drive.QUOTA_RX.search("Error 403: Rate Limit Exceeded") and drive.QUOTA_RX.search("download quota exceeded")
-        assert not drive.QUOTA_RX.search("copied 3 files")
-        del os.environ["FAKE_FAIL"]
-        # no remote name -> setup help, rc 2, no copy
-        c3 = copy.deepcopy(c)
-        c3["data"]["drive"]["rclone_remote"] = ""
-        logf.unlink()
-        assert drive.download(c3, paths2, ["a026_test"], meta_counter=mc, video_prober=vp) == 2 and not calls()
-        # remote_path mode builds the (b) command
-        c4 = copy.deepcopy(c)
-        c4["data"]["drive"]["remote_path"] = "cloth_copy"
-        assert drive.download(c4, paths2, ["a026_test"], meta_counter=mc, video_prober=vp) == 0
-        assert calls()[-1][:2] == ["copy", "gdrive:cloth_copy/a026_test"] or any(x[1] == "gdrive:cloth_copy/a026_test" for x in calls())
-        for k in ("FAKE_LOG", "FAKE_N"):
-            os.environ.pop(k, None)
+        try:
+            c["data"]["drive"]["rclone_bin"] = str(fake)
+            c["_ds"]["expected_episodes"] = {"train": 3, "test": 3}
+            paths = {"data_root": td / "data" / "cloth_sim", "results_dir": td / "results"}
+            mc = lambda p: int(Path(p).read_text(encoding="utf-8"))                                       # noqa: E731
+            vp = lambda p: {"file": Path(p).name, "width": 512, "height": 512, "frames": 65, "error": None}   # noqa: E731
+            calls = lambda: [json.loads(x) for x in logf.read_text(encoding="utf-8").splitlines()] if logf.exists() else []  # noqa: E731
+            two = ["ind_train", "ind_test"]
+            # dry-run: lsf+size only, nothing written
+            assert drive.download(c, paths, two, dry_run=True, meta_counter=mc, video_prober=vp) == 0
+            assert {x[0] for x in calls()} <= {"lsf", "size"} and not paths["data_root"].exists()
+            logf.unlink()
+            # real (fake) download
+            assert drive.download(c, paths, two, meta_counter=mc, video_prober=vp) == 0
+            cp = [x for x in calls() if x[0] == "copy"]
+            assert [x[1] for x in cp] == ["gdrive,root_folder_id=FOLDERID:ind_train", "gdrive,root_folder_id=FOLDERID:ind_test"], cp
+            assert cp[0][2] == str(paths["data_root"] / "ind_train")
+            chk = json.loads((td / "results" / "download_check.json").read_text(encoding="utf-8"))
+            assert chk["warnings"] == [] and chk["splits"]["ind_test"]["n_mp4"] == 3, chk
+            # second run: complete splits are skipped (no rclone copy at all)
+            logf.unlink()
+            assert drive.download(c, paths, two, meta_counter=mc, video_prober=vp) == 0
+            assert not [x for x in calls() if x[0] == "copy"]
+            # resume: a deleted episode file -> marker no longer matches -> split is fetched again, the other stays skipped
+            (paths["data_root"] / "ind_test" / "episode_00001.mp4").unlink()
+            assert drive.download(c, paths, two, meta_counter=mc, video_prober=vp) == 0
+            cp = [x for x in calls() if x[0] == "copy"]
+            assert [x[1].split(":")[-1] for x in cp] == ["ind_test"], cp
+            # mismatch -> warning in download_check.json, not an error
+            (paths["data_root"] / "ind_test" / "episode_00002.mp4").unlink()
+            out = drive.check(c, paths, two, meta_counter=mc, video_prober=vp)
+            assert any("ind_test" in w and "mp4 count 2" in w for w in out["warnings"]), out["warnings"]
+            # quota / 403 pattern: exit code 3, other splits are still attempted
+            os.environ["FAKE_FAIL"] = "quota"
+            paths2 = {"data_root": td / "data2", "results_dir": td / "results2"}
+            assert drive.download(c, paths2, ["a026_test"], meta_counter=mc, video_prober=vp) == 3
+            assert drive.QUOTA_RX.search("Error 403: Rate Limit Exceeded") and drive.QUOTA_RX.search("download quota exceeded")
+            assert not drive.QUOTA_RX.search("copied 3 files")
+            del os.environ["FAKE_FAIL"]
+            # no remote name -> setup help, rc 2, no copy
+            c3 = copy.deepcopy(c)
+            c3["data"]["drive"]["rclone_remote"] = ""
+            logf.unlink()
+            assert drive.download(c3, paths2, ["a026_test"], meta_counter=mc, video_prober=vp) == 2 and not calls()
+            # remote_path mode builds the (b) command
+            c4 = copy.deepcopy(c)
+            c4["data"]["drive"]["remote_path"] = "cloth_copy"
+            assert drive.download(c4, paths2, ["a026_test"], meta_counter=mc, video_prober=vp) == 0
+            assert calls()[-1][:2] == ["copy", "gdrive:cloth_copy/a026_test"] or any(x[1] == "gdrive:cloth_copy/a026_test" for x in calls())
+        finally:
+            for k in ("FAKE_LOG", "FAKE_N", "FAKE_FAIL"):
+                os.environ.pop(k, None)
     log("selftest: drive download (fake rclone: commands for both access modes, split selection, skip/resume, quota pattern, download_check) OK")

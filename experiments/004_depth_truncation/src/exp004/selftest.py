@@ -164,7 +164,8 @@ def t_rows():
         DL.write_rows(rows, p)
         back = DL.read_rows(p)
         check("csv round trip keeps r2 and empty pearson as NaN", len(back) == len(rows) and abs(back[0]["r2"] - rows[0]["r2"]) < 1e-12 and np.isnan([r for r in back if r["level"] == "b"][0]["pearson"]))
-        hdr = open(p).readline().strip().split(",")
+        with open(p, encoding="utf-8") as f:
+            hdr = f.readline().strip().split(",")
         check("spec column names present in order", hdr[:11] == ["module", "depth", "probe", "fit", "level", "split", "timepoint", "seed", "r2", "mae", "pearson"], str(hdr[:11]))
     finally:
         shutil.rmtree(d, ignore_errors=True)

@@ -1,6 +1,6 @@
 # 실험 설명: 016_size_static_history
 
-상태 (2026-11-18): 코드, config, Colab 노트북, CPU selftest 작성 완료. **본 실행 안 함** (GPU `extract` 미실행, 분석 미실행, results.json 없음). `config.yaml` 은 `pilot: true` (본 실행 전에 사람이 false 로 바꾼다). 커밋 안 함.
+상태 (2026-11-18): 실행 완료 (로컬 CPU 본 분석: check, stage0, analyze_s1, analyze_s2, aggregate 모두 성공; Colab export_meta/extract 는 Claude(colab CLI, 사용자 지시 2026-11-18) 가 실행). `config.yaml` `pilot: false`, 코드 커밋 0807bff. results.json 있음 (`release_checklist` 둘 다 true), 판정 status: S1 criterion_not_met, S2 criterion_not_met. 해석 없음 (`interpretation: null`); /review-experiment 대기.
 
 ## 검증할 가설 (notes/hypotheses.md "### 016 Size static/history", 사용자 확정 2026-11-18, 결과 보기 전)
 - **H016-S1 (면적 외 정지 단서)**: 후기 프레임(8-11)에서 mask 특징 M(log 면적, log 폭, log 높이, log bbox 넓이, 면적/bbox 넓이 + 이차항)으로 설명한 뒤, `pred_out6` 표현의 선형 판독 ŝ_z 가 추가하는 크기(s = log 명목 면적비) 설명력 R²(s|M,ŝ_z) − R²(s|M) 이 학습된 (b) multi_60_ind_160 predictor 에서 random-init predictor 보다 크다. 주 지표 `D_S1 = [초과 R²]_(b) − [초과 R²]_random-init`.

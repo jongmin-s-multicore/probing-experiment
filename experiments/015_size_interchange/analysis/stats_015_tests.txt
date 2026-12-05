@@ -1,0 +1,24 @@
+b seed-mean, 90% t-CI over 3 seeds: 1.4750 [1.4370, 1.5131]
+a seed-mean: 1.4628 [1.4249, 1.5006]
+b-a per seed [ 0.012   0.0318 -0.0069] mean 0.0123 90%CI [-0.0203,0.0449] paired t p=0.386 dz=0.64
+b trained - b random_init per seed [-0.0601 -0.0233 -0.0371] mean -0.0402 [-0.0715,-0.0088] p=0.065
+a trained - a random_init [-0.072  -0.055  -0.0301] mean -0.0524 [-0.0879,-0.0168] p=0.050
+random-init b-a per seed [-4.0e-06  7.3e-05  9.9e-05]
+relative size (b-a)/b = 0.833%
+(b) pair-seed cells where trained moved < random-init moved: 14/18
+implied g (b trained), per pair [0.412 0.496 0.323 0.348 0.395 0.362] mean 0.389
+a060>ind predicted fake mean 0.024 sd 0.550 | observed (s0) mean -0.093 sd 0.661
+a060>a160 predicted fake mean -0.028 sd 0.386 | observed (s0) mean -0.211 sd 0.534
+ind>a060 predicted fake mean -0.022 sd 0.721 | observed (s0) mean -0.042 sd 0.653
+ind>a160 predicted fake mean 0.153 sd 0.619 | observed (s0) mean 0.074 sd 0.590
+a160>a060 predicted fake mean 0.100 sd 0.572 | observed (s0) mean 0.021 sd 0.570
+a160>ind predicted fake mean 0.006 sd 0.468 | observed (s0) mean -0.041 sd 0.467
+a060>ind real ct -2.64 = -2.8 sd of normmatched fake ct
+a060>a160 real ct -2.22 = -3.0 sd of normmatched fake ct
+ind>a060 real ct -2.64 = -2.5 sd of normmatched fake ct
+ind>a160 real ct -2.17 = -2.0 sd of normmatched fake ct
+a160>a060 real ct -2.22 = -2.2 sd of normmatched fake ct
+a160>ind real ct -2.17 = -2.9 sd of normmatched fake ct
+comparator-mean SE (indep. upper-ish) 0.0532 ; if fully correlated 0.1295
+{"seed_mean_by_pair": {"a060>ind": 1.6325698109245226, "a060>a160": 1.308649477538834, "ind>a060": 1.8224463696717503, "ind>a160": 1.341140310393406, "a160>a060": 1.3193533380968014, "a160>ind": 1.4261364336069395}, "met": true}
+{"0": {"metric": 1.4514247441143329, "ci_lo": 1.417506057875586, "ci_hi": 1.4872183114159476, "positive_and_ci_excludes_0": true}, "1": {"metric": 1.4963848469218164, "ci_lo": 1.4638574163684421, "ci_hi": 1.5307128005845676, "positive_and_ci_excludes_0": true}, "2": {"metric": 1.477338279079978, "ci_lo": 1.4437041060227591, "ci_hi": 1.5128614424221283, "positive_and_ci_excludes_0": true}}

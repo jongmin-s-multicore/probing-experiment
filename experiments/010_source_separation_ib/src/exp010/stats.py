@@ -61,8 +61,9 @@ def unit_table(ib_rows, key_fields=("layer", "model", "metric", "pair_group")):
 def unit_means(per_task):
     """{task_seed: {head: score}} -> (task_seeds sorted, per-task-seed mean over head seeds (nanmean), within-task sd over head seeds (mean over tasks))"""
     ts = sorted(per_task)
-    mus = np.array([np.nanmean(list(per_task[t].values())) if len(per_task[t]) else np.nan for t in ts])
-    w = [np.nanstd(list(per_task[t].values()), ddof=1) for t in ts if len(per_task[t]) > 1]
+    vals_by_t = [[float(v) for v in per_task[t].values() if np.isfinite(v)] for t in ts]
+    mus = np.array([float(np.mean(vs)) if vs else np.nan for vs in vals_by_t], dtype=float)
+    w = [float(np.std(vs, ddof=1)) for vs in vals_by_t if len(vs) > 1]
     return ts, mus, (float(np.mean(w)) if w else float("nan"))
 
 

@@ -1,0 +1,113 @@
+[2026-11-19 00:07:19] log file: /home/jaekyungkim/mylab/experiments/018_size_oracle_cond/logs/selftest_20261119-000719.log
+[2026-11-19 00:07:19] stage=selftest dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=lab07 pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/results
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: Pro(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: Pro(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-19 00:07:19] ok   config consistency
+[2026-11-19 00:07:19] ok   (a) condition table: monotone, ind = 0, log nominal area
+[2026-11-19 00:07:19] ok   (a) duplicate level conditions are rejected
+[2026-11-19 00:07:19] ok   mixed condition: seeded derangement of the 9 levels, reproducible
+[2026-11-19 00:07:19] FAIL build_z == real VWorldModel.encode (concat_dim 1, branch class): AttributeError("'NoneType' object has no attribute 'encode'")
+Traceback (most recent call last):
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 24, in check
+    r = fn()
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 148, in <lambda>
+    check("build_z == real VWorldModel.encode (concat_dim 1, branch class)", lambda: t_build_z() if real else "skip")
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 144, in t_build_z
+    z = m.encode(obs, acts)
+AttributeError: 'NoneType' object has no attribute 'encode'
+[2026-11-19 00:07:19] FAIL (b) set_cond_slot changes only the proprio channels (real branch model): AttributeError("'NoneType' object has no attribute 'encode_proprio'")
+Traceback (most recent call last):
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 24, in check
+    r = fn()
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 161, in <lambda>
+    check("(b) set_cond_slot changes only the proprio channels (real branch model)", lambda: t_slot() if real else "skip")
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 154, in t_slot
+    EC.set_cond_slot(m, z, torch.tensor([0.3, -0.2]))
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/evalcore.py", line 32, in set_cond_slot
+    pe = model.encode_proprio(cond_new.view(-1, 1, 1).to(z.dtype))           # (B,1,pd)
+AttributeError: 'NoneType' object has no attribute 'encode_proprio'
+[2026-11-19 00:07:19] FAIL (b) open_loop: reset re-sets condition each step, feedback does not; actions replaced; perfect predictor gives E_k = 0: AttributeError("'NoneType' object has no attribute 'encode_proprio'")
+Traceback (most recent call last):
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 24, in check
+    r = fn()
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 195, in <lambda>
+    check("(b) open_loop: reset re-sets condition each step, feedback does not; actions replaced; perfect predictor gives E_k = 0", lambda: t_openloop_logic() if real else "skip")
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 170, in t_openloop_logic
+    z_all = EC.build_z(m, tok, acts, c[:, None].expand(-1, K))
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/evalcore.py", line 17, in build_z
+    pe = model.encode_proprio(cond.unsqueeze(-1).to(vis_tok.dtype))          # (B,T,pd)
+AttributeError: 'NoneType' object has no attribute 'encode_proprio'
+[2026-11-19 00:07:19] ok   (c) E12: copy predictor = 1, invariant to non-visual channels, rejects 404-dim input
+[2026-11-19 00:07:19] FAIL evaluate_modes: shapes, mixed/feedback respond for a proprio-reading toy predictor, batch-size invariance: AttributeError("'NoneType' object has no attribute 'encode_proprio'")
+Traceback (most recent call last):
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 24, in check
+    r = fn()
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 239, in <lambda>
+    check("evaluate_modes: shapes, mixed/feedback respond for a proprio-reading toy predictor, batch-size invariance", lambda: t_modes() if real else "skip")
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 227, in t_modes
+    res = EC.evaluate_modes(m, tok, acts, modes, batch=5, device=torch.device("cpu"))
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/utils/_contextlib.py", line 115, in decorate_context
+    return func(*args, **kwargs)
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/evalcore.py", line 104, in evaluate_modes
+    z_all = build_z(model, vt, ac, cT)
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/evalcore.py", line 17, in build_z
+    pe = model.encode_proprio(cond.unsqueeze(-1).to(vis_tok.dtype))          # (B,T,pd)
+AttributeError: 'NoneType' object has no attribute 'encode_proprio'
+[2026-11-19 00:07:19] FAIL random-init predictor: rule 1234 + seed reproducible, differs from trained: AttributeError("'NoneType' object has no attribute 'predictor'")
+Traceback (most recent call last):
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 24, in check
+    r = fn()
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 251, in <lambda>
+    check("random-init predictor: rule 1234 + seed reproducible, differs from trained", lambda: t_rand() if real else "skip")
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 244, in t_rand
+    v1 = DP.random_init_predictor(m, 1234 + 0)
+  File "/home/jaekyungkim/mylab/experiments/004_depth_truncation/src/exp004/deep.py", line 100, in random_init_predictor
+    p = copy.deepcopy(model.predictor)
+AttributeError: 'NoneType' object has no attribute 'predictor'
+[2026-11-19 00:07:19] FAIL (e) proprio diagnostics: weight norm, 36 pairwise embedding distances > 0: AttributeError("'NoneType' object has no attribute 'proprio_encoder'")
+Traceback (most recent call last):
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 24, in check
+    r = fn()
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 256, in <lambda>
+    check("(e) proprio diagnostics: weight norm, 36 pairwise embedding distances > 0", lambda: t_diag() if real else "skip")
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 254, in t_diag
+    d = EC.proprio_diagnostics(model, table, levels)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/utils/_contextlib.py", line 115, in decorate_context
+    return func(*args, **kwargs)
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/evalcore.py", line 166, in proprio_diagnostics
+    enc = model.proprio_encoder
+AttributeError: 'NoneType' object has no attribute 'proprio_encoder'
+[2026-11-19 00:07:19] ok   verdict: criteria, per-seed range rule, mixed rule, falsification split, null sd_N / fewer than 5 seeds -> not_evaluable, interpretation None
+[2026-11-19 00:07:19] ok   manifest (300/level, level order a060/ind/a160, smoke 16/level), condition files, per-episode c
+[2026-11-19 00:07:19] FAIL CondDataset: N proprio 0 (== 002), O proprio c by level, base proprio must be zero (F14): AssertionError()
+Traceback (most recent call last):
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 24, in check
+    r = fn()
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 332, in t_dataset
+    assert pr == [table["a060"], 0.0, table["a160"]] and len(set(pr)) == 3
+AssertionError
+[2026-11-19 00:07:19] ok   train command == 002 command except the dataset target and the condition file
+[2026-11-19 00:07:19] ok   smoke timing parser (tqdm bars, train.log timestamps)
+[2026-11-19 00:07:19] ok   (d) epoch log check finds z_visual_loss
+[2026-11-19 00:07:19] ok   002 resume patch applies (or is already applied) to the branch train.py
+/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-11-19 00:07:19] ok   action statistics from a run's train_manifest (mean, unbiased std + 1e-6, directory remapped)
+[2026-11-19 00:07:19] selftest: passed=12 failed=7 skipped=0
+[2026-11-19 00:07:19]   FAILED build_z == real VWorldModel.encode (concat_dim 1, branch class): AttributeError("'NoneType' object has no attribute 'encode'")
+[2026-11-19 00:07:19]   FAILED (b) set_cond_slot changes only the proprio channels (real branch model): AttributeError("'NoneType' object has no attribute 'encode_proprio'")
+[2026-11-19 00:07:19]   FAILED (b) open_loop: reset re-sets condition each step, feedback does not; actions replaced; perfect predictor gives E_k = 0: AttributeError("'NoneType' object has no attribute 'encode_proprio'")
+[2026-11-19 00:07:19]   FAILED evaluate_modes: shapes, mixed/feedback respond for a proprio-reading toy predictor, batch-size invariance: AttributeError("'NoneType' object has no attribute 'encode_proprio'")
+[2026-11-19 00:07:19]   FAILED random-init predictor: rule 1234 + seed reproducible, differs from trained: AttributeError("'NoneType' object has no attribute 'predictor'")
+[2026-11-19 00:07:19]   FAILED (e) proprio diagnostics: weight norm, 36 pairwise embedding distances > 0: AttributeError("'NoneType' object has no attribute 'proprio_encoder'")
+[2026-11-19 00:07:19]   FAILED CondDataset: N proprio 0 (== 002), O proprio c by level, base proprio must be zero (F14): AssertionError()

@@ -216,13 +216,14 @@ def stage_c(cfg, cfg2, paths, ctx=None, pooled=None, extracts=None, transfer_pre
     out["encoder_retrained"] = series(ctx, enc_preds, boot)
     out["encoder_retrained"]["alpha_per_probe_seed"] = enc_alpha
     out["encoder_retrained"]["slope_episode|unseen"] = [L.a_stats(H.mean(0), ctx.label_te(k), ctx.lvl_idx, len(ctx.levels), ctx.role_masks())["slope_episode|unseen"] for k, H in zip(ctx.steps, enc_preds)]
-    q1 = np.load(Path(paths["results002"]) / "q1" / "cells.npz") if (Path(paths["results002"]) / "q1" / "cells.npz").exists() else None
-    if q1 is not None:
-        cc = {}
-        for role in ("unseen", "trained"):
-            m = ctx.rmasks[role]
-            cc[role] = [{"step": k, "mine": L.metric_point(L.cells_from_pred(ctx.label_te(k), H), m, "r2"),
-                         "q1_cell_f%d" % k: L.metric_point(q1["%s|linear_pooled|dino|f%d|frame%d" % (ctx.prim, k, k)], m, "r2")} for k, H in zip(ctx.steps, enc_preds)]
+    q1_path = Path(paths["results002"]) / "q1" / "cells.npz"
+    if q1_path.exists():
+        with np.load(q1_path) as q1:
+            cc = {}
+            for role in ("unseen", "trained"):
+                m = ctx.rmasks[role]
+                cc[role] = [{"step": k, "mine": L.metric_point(L.cells_from_pred(ctx.label_te(k), H), m, "r2"),
+                             "q1_cell_f%d" % k: L.metric_point(q1["%s|linear_pooled|dino|f%d|frame%d" % (ctx.prim, k, k)], m, "r2")} for k, H in zip(ctx.steps, enc_preds)]
         out["encoder_retrained_vs_002_q1_single_frame_cells"] = cc
     for cond, seed, run in B.all_runs(cfg):
         ex = (extracts or {}).get(run) or load_extract(paths, run, with_untrained=False)
@@ -259,8 +260,8 @@ def stage_d(cfg, cfg2, paths, ctx=None, pooled=None, labels=None, extracts=None)
     ctx = ctx or Ctx(cfg, cfg2, paths)
     pooled = pooled if pooled is not None else load_pooled(paths)
     if labels is None:
-        lz = np.load(Path(paths["cache"]) / "d_labels.npz")
-        labels, names = lz["labels"], [str(x) for x in lz["names"]]
+        with np.load(Path(paths["cache"]) / "d_labels.npz") as lz:
+            labels, names = lz["labels"], [str(x) for x in lz["names"]]
     else:
         names = D_NAMES
     dp = cfg["d_properties"]

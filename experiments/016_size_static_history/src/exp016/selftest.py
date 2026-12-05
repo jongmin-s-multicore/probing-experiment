@@ -154,7 +154,7 @@ def t_numerics(cfg):
     raw = np.abs(rng.randn(6, 3)) * 100 + 5
     try:
         spec = importlib.util.spec_from_file_location("probes002", str(B.EXP002_DIR / "src" / "exp002" / "probes.py"))
-        txt = open(spec.origin).read()
+        txt = Path(spec.origin).read_text(encoding="utf-8")
         ns = {}
         i = txt.index("def mask_baseline_features")
         exec("import numpy as np\n" + txt[i:].split("\n\n\n")[0], ns)

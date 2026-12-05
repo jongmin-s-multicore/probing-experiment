@@ -117,8 +117,8 @@ def run(cfg, paths, run_name, dist=None, seed=None):
     cache = paths["cache"] / run_name
     assert (cache / "DONE").exists(), "run extract first: %s" % cache
     ep = read_json(cache / "episodes.json")
-    z = np.load(cache / "scalars.npz")
-    sc = {k_: z[k_] for k_ in z.files}
+    with np.load(cache / "scalars.npz") as z:
+        sc = {k_: z[k_] for k_ in z.files}
     out = compute(cfg, ep, sc)
     out.update({"run_name": run_name, "distribution": dist, "seed": seed, "epoch_loaded": ep["epoch_loaded"], "n_episodes_extracted": ep["n_episodes"],
                 "code_commit": ep["code_commit"], "extract_cuda_peak_allocated_gib": ep.get("extract_cuda_peak_allocated_gib")})

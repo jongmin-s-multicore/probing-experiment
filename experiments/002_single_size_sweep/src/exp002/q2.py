@@ -16,7 +16,7 @@ import time
 
 import numpy as np
 
-from .common import log, write_json, read_json, require, run_dir, run_name as mk_run_name
+from .common import log, write_json, require, run_dir, run_name as mk_run_name
 from . import cache as CA
 from . import evalgrid as EG
 from . import model_io as M

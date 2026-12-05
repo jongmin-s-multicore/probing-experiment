@@ -75,17 +75,20 @@ def build_cmd(cfg, paths, manifest, seed, rd, smoke=None, epochs=None):
 
 def stream(cmd, cwd, env, logfile=None, tail=300):
     """Run, echo every line (-> the stage log through Tee) and keep the last lines. Errors are never swallowed."""
-    p = subprocess.Popen(cmd, cwd=str(cwd), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     last = deque(maxlen=tail)
-    fh = open(logfile, "w") if logfile else None
-    for line in p.stdout:
-        sys.stdout.write(line)
-        last.append(line.rstrip("\n"))
+    fh = open(logfile, "w", encoding="utf-8") if logfile else None
+    try:
+        with subprocess.Popen(cmd, cwd=str(cwd), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+            assert p.stdout is not None
+            for line in p.stdout:
+                sys.stdout.write(line)
+                last.append(line.rstrip("\n"))
+                if fh:
+                    fh.write(line)
+            rc = p.wait()
+    finally:
         if fh:
-            fh.write(line)
-    rc = p.wait()
-    if fh:
-        fh.close()
+            fh.close()
     return rc, list(last)
 
 

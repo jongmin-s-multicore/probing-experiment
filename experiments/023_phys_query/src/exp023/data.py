@@ -40,14 +40,18 @@ def steps_per_epoch(n, batch):
     return (int(n) + int(batch) - 1) // int(batch)
 
 
-def batch_slice_ids(step, n, batch, spe, seed, order_seed_base=0, _cache={}):
+_SLICE_ORDER_CACHE = {}
+
+
+def batch_slice_ids(step, n, batch, spe, seed, order_seed_base=0, _cache=None):
     """slice ids (into enumerate_slices output) of optimizer step `step` (0-based). Last batch of an epoch is partial (DataLoader drop_last False)."""
+    cache = _SLICE_ORDER_CACHE if _cache is None else _cache
     ep, j = divmod(int(step), int(spe))
     key = (int(n), int(seed), ep, int(order_seed_base))
-    if key not in _cache:
-        _cache.clear()
-        _cache[key] = epoch_order(n, seed, ep, order_seed_base)
-    return _cache[key][j * batch:(j + 1) * batch]
+    if key not in cache:
+        cache.clear()
+        cache[key] = epoch_order(n, seed, ep, order_seed_base)
+    return cache[key][j * batch:(j + 1) * batch]
 
 
 # ------------------------------------------------------------------------------------------------ manifest

@@ -15,8 +15,23 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import log, write_json, read_json
+from .common import log, write_json
 from .masks import cloth_area
+
+
+def _rankdata(a):
+    a = np.asarray(a, float)
+    order = np.argsort(a, kind="mergesort")
+    ranks = np.empty(len(a), dtype=float)
+    sa = a[order]
+    i = 0
+    while i < len(a):
+        j = i
+        while j + 1 < len(a) and sa[j + 1] == sa[i]:
+            j += 1
+        ranks[order[i : j + 1]] = (i + j) / 2.0 + 1.0
+        i = j + 1
+    return ranks
 
 
 def read_frame(path, idx, size):
@@ -33,14 +48,13 @@ def read_frame(path, idx, size):
 
 def corr_stats(particles, area):
     """Pearson / Spearman between log particle count and log area (arrays over episodes)."""
-    from scipy.stats import rankdata
     x = np.log(np.asarray(particles, float))
     y = np.log(np.maximum(np.asarray(area, float), 1))
     ok = np.isfinite(x) & np.isfinite(y)
     x, y = x[ok], y[ok]
     if len(x) < 3 or x.std() < 1e-12 or y.std() < 1e-12:
         return {"pearson": None, "spearman": None, "n": int(len(x))}
-    return {"pearson": float(np.corrcoef(x, y)[0, 1]), "spearman": float(np.corrcoef(rankdata(x), rankdata(y))[0, 1]), "n": int(len(x))}
+    return {"pearson": float(np.corrcoef(x, y)[0, 1]), "spearman": float(np.corrcoef(_rankdata(x), _rankdata(y))[0, 1]), "n": int(len(x))}
 
 
 def group_area_table(groups, areas, nominal, ref):

@@ -188,7 +188,7 @@ def _upload_group(mode, root, files, dest, remote, tmpdir, tag):
     return st
 
 
-def run(cfg, paths, dry_run=False, ckpt=None, cache=None, models=None, run_label=None, out_status=None):
+def run(cfg, paths, dry_run=False, ckpt=None, cache=None, models=None, run_label=None, out_status=None, suffix=""):
     sc = cfg.get("sync", {}).get("drive", {}) or {}
     remote = os.environ.get("EXP001_RCLONE_REMOTE") or sc.get("rclone_remote") or ""
     rpath = (os.environ.get("EXP001_REMOTE_PATH") or sc.get("remote_path") or "").strip("/")
@@ -196,7 +196,7 @@ def run(cfg, paths, dry_run=False, ckpt=None, cache=None, models=None, run_label
     ckpt = bool(int(os.environ.get("SYNC_CKPT", "0"))) if ckpt is None else ckpt
     cache = bool(int(os.environ.get("SYNC_CACHE", "0"))) if cache is None else cache
     models = models or cfg["train"]["models_to_diagnose"]
-    run_names = [cfg["train"]["run_name_template"].format(dist=m.split(":")[0], seed=(m.split(":") + [cfg["train"]["seed"]])[1]) for m in models]
+    run_names = [cfg["train"]["run_name_template"].format(dist=m.split(":")[0], seed=(m.split(":") + [cfg["train"]["seed"]])[1]) + suffix for m in models]
     stamp = time.strftime("%Y%m%d-%H%M%S")
     run_label = run_label or ("exp001_" + "+".join(m.replace(":", "_s") for m in models))
     folder = f"{stamp}_{run_label}"
@@ -259,12 +259,13 @@ def run(cfg, paths, dry_run=False, ckpt=None, cache=None, models=None, run_label
     write_json(meta, paths["results_dir"] / "run_meta.json")
     groups[0] = ("main", exp, collect(exp, items)[0], "", groups[0][4], groups[0][5])
     import tempfile
-    tmp = Path(tempfile.mkdtemp(prefix="exp001_sync_"))
     base = f"{rpath}/{folder}" if mode == "rclone" else str(Path(mount) / rpath / folder)
     sts = []
-    for tag, root, files, sub, _, _ in groups:
-        dest = f"{base}/{sub}" if (sub and mode == "rclone") else (str(Path(base) / sub) if sub else base)
-        sts.append(_upload_group(mode, root, files, dest, remote, tmp, tag))
+    with tempfile.TemporaryDirectory(prefix="exp001_sync_") as tmp_s:
+        tmp = Path(tmp_s)
+        for tag, root, files, sub, _, _ in groups:
+            dest = f"{base}/{sub}" if (sub and mode == "rclone") else (str(Path(base) / sub) if sub else base)
+            sts.append(_upload_group(mode, root, files, dest, remote, tmp, tag))
     ok = all(s["verified"] for s in sts)
     st = {"status": "ok" if ok else "verification_failed", "mode": mode, "folder": folder, "time": stamp, "groups": sts,
           "skipped_secret_like": {tag: [{"file": r, "patterns": h} for r, h in sk2] for tag, _, _, _, sk2, _ in groups if sk2}}

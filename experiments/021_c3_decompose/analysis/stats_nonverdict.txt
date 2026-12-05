@@ -1,0 +1,80 @@
+/home/jaekyungkim/mylab/notes/research/code/stats_021_nonverdict.py:84: MatplotlibDeprecationWarning: The 'labels' parameter of boxplot() has been renamed 'tick_labels' since Matplotlib 3.9; support for the old name will be dropped in 3.11.
+  ax[1].boxplot(data,labels=arms);ax[1].axhline(TOL,ls='--',c='k');ax[1].axhline(-TOL,ls='--',c='k');ax[1].set_yscale('symlog',linthresh=0.1);ax[1].tick_params(axis='x',labelsize=7,rotation=45);ax[1].set_title('arms over the 12 verdict cells (single_ind a026)')
+== non-verdict: rel (seed0/1/2) for arms full,B_only,C_only; number shaken
+single_ind a026 B_only n=48 cells: shaken 0  neg<-0.05: 0  min -0.002 max 0.001
+single_ind a026 C_only n=48 cells: shaken 24  neg<-0.05: 8  min -0.134 max 1.518
+single_ind a026 full n=48 cells: shaken 24  neg<-0.05: 8  min -0.135 max 1.521
+single_ind a248 B_only n=48 cells: shaken 0  neg<-0.05: 0  min -0.002 max 0.001
+single_ind a248 C_only n=48 cells: shaken 7  neg<-0.05: 18  min -0.240 max 0.035
+single_ind a248 full n=48 cells: shaken 8  neg<-0.05: 18  min -0.241 max 0.035
+multi_60_ind_160 a026 B_only n=48 cells: shaken 0  neg<-0.05: 0  min -0.001 max 0.003
+multi_60_ind_160 a026 C_only n=48 cells: shaken 33  neg<-0.05: 2  min -0.073 max 2.647
+multi_60_ind_160 a026 full n=48 cells: shaken 33  neg<-0.05: 2  min -0.072 max 2.656
+multi_60_ind_160 a248 B_only n=48 cells: shaken 0  neg<-0.05: 0  min -0.001 max 0.003
+multi_60_ind_160 a248 C_only n=48 cells: shaken 0  neg<-0.05: 7  min -0.082 max 0.079
+multi_60_ind_160 a248 full n=48 cells: shaken 0  neg<-0.05: 7  min -0.083 max 0.081
+== a248 full rel range per readout/cond/k
+single_ind rd {1: [0.009, 0.003, 0.001], 4: [0.02, -0.028, 0.002], 8: [0.035, -0.039, -0.017], 12: [0.035, -0.083, -0.036]}
+single_ind rp_all9 {1: [-0.023, -0.016, -0.009], 4: [-0.056, -0.095, -0.06], 8: [-0.045, -0.169, -0.099], 12: [-0.005, -0.234, -0.112]}
+single_ind rp_ind {1: [-0.027, -0.017, -0.012], 4: [-0.057, -0.092, -0.061], 8: [-0.044, -0.165, -0.1], 12: [-0.014, -0.241, -0.123]}
+single_ind rk {1: [-0.002, -0.011, -0.003], 4: [-0.005, -0.027, -0.0], 8: [0.003, -0.083, -0.031], 12: [0.02, -0.138, -0.058]}
+multi_60_ind_160 rd {1: [0.004, 0.005, 0.006], 4: [0.007, 0.027, 0.019], 8: [0.016, 0.067, 0.04], 12: [0.003, 0.039, 0.037]}
+multi_60_ind_160 rp_all9 {1: [-0.023, -0.028, 0.047], 4: [-0.068, -0.003, -0.026], 8: [-0.069, 0.035, -0.004], 12: [-0.078, 0.081, 0.039]}
+multi_60_ind_160 rp_ind {1: [-0.024, -0.031, 0.044], 4: [-0.065, -0.007, -0.023], 8: [-0.062, 0.025, -0.002], 12: [-0.083, 0.061, 0.029]}
+multi_60_ind_160 rk {1: [-0.004, -0.003, -0.001], 4: [-0.012, 0.02, 0.003], 8: [-0.027, 0.05, 0.011], 12: [-0.066, 0.006, 0.019]}
+== a026 k1,k4 full
+single_ind rd {1: [0.013, -0.042, -0.003], 4: [0.033, -0.089, 0.007], 8: [0.351, -0.039, 0.175], 12: [1.521, 0.524, 0.416]}
+single_ind rk {1: [-0.009, -0.045, -0.031], 4: [0.025, -0.064, 0.008], 8: [0.376, -0.037, 0.251], 12: [1.352, 0.393, 0.363]}
+multi_60_ind_160 rd {1: [0.005, 0.039, -0.002], 4: [0.048, 0.149, 0.054], 8: [0.084, 0.594, 0.288], 12: [1.306, 2.545, 2.656]}
+multi_60_ind_160 rk {1: [-0.002, -0.018, -0.01], 4: [0.009, 0.3, 0.168], 8: [0.279, 0.755, 0.469], 12: [1.165, 2.28, 2.39]}
+== donor-cluster bootstrap (resample distinct donors, keep their items); 2000, seed 77
+rd 8 0 rel 0.349  donor-cluster CI [0.152, 0.715]  (n donors 14)  episode CI [0.150,0.683]
+rd 8 1 rel -0.038  donor-cluster CI [-0.129, 0.092]  (n donors 14)  episode CI [-0.126,0.068]
+rd 8 2 rel 0.173  donor-cluster CI [0.015, 0.369]  (n donors 14)  episode CI [0.036,0.329]
+rd 12 0 rel 1.518  donor-cluster CI [0.499, 3.216]  (n donors 15)  episode CI [0.678,2.691]
+rd 12 1 rel 0.521  donor-cluster CI [-0.050, 1.695]  (n donors 15)  episode CI [0.080,1.236]
+rd 12 2 rel 0.416  donor-cluster CI [0.151, 0.814]  (n donors 15)  episode CI [0.197,0.714]
+rk 8 0 rel 0.376  donor-cluster CI [0.131, 0.826]  (n donors 14)  episode CI [0.157,0.725]
+rk 8 1 rel -0.037  donor-cluster CI [-0.116, 0.072]  (n donors 14)  episode CI [-0.111,0.060]
+rk 8 2 rel 0.251  donor-cluster CI [0.074, 0.452]  (n donors 14)  episode CI [0.110,0.429]
+rk 12 0 rel 1.352  donor-cluster CI [0.470, 2.930]  (n donors 15)  episode CI [0.655,2.307]
+rk 12 1 rel 0.393  donor-cluster CI [-0.096, 1.404]  (n donors 15)  episode CI [0.022,0.993]
+rk 12 2 rel 0.363  donor-cluster CI [0.046, 0.877]  (n donors 15)  episode CI [0.106,0.713]
+== additivity max|full-(B+C)| by readout, lv
+rd a026 max 0.0234 mean 0.0023
+rd a248 max 0.0017 mean 0.0002
+rp_all9 a026 max 0.0000 mean 0.0000
+rp_all9 a248 max 0.0000 mean 0.0000
+rp_ind a026 max 0.0000 mean 0.0000
+rp_ind a248 max 0.0000 mean 0.0000
+rk a026 max 0.0000 mean 0.0000
+rk a248 max 0.0000 mean 0.0000
+== norm-matched: mean per-item delta-norm-sum; B_x2 vs C_x0.5 (single_ind a026 k8/k12) rel
+rd 8 0 norm/full: B_x2 0.58 C_x0.5 0.35 | rel B_x2 -0.0006 C_x0.5 +0.0632
+rd 8 1 norm/full: B_x2 0.57 C_x0.5 0.36 | rel B_x2 -0.0005 C_x0.5 -0.0450
+rd 8 2 norm/full: B_x2 0.58 C_x0.5 0.36 | rel B_x2 +0.0004 C_x0.5 +0.0197
+rd 12 0 norm/full: B_x2 0.51 C_x0.5 0.37 | rel B_x2 -0.0020 C_x0.5 +0.3006
+rd 12 1 norm/full: B_x2 0.49 C_x0.5 0.38 | rel B_x2 -0.0001 C_x0.5 +0.0584
+rd 12 2 norm/full: B_x2 0.48 C_x0.5 0.38 | rel B_x2 +0.0021 C_x0.5 +0.0954
+rk 8 0 norm/full: B_x2 0.58 C_x0.5 0.35 | rel B_x2 +0.0000 C_x0.5 +0.0420
+rk 8 1 norm/full: B_x2 0.57 C_x0.5 0.36 | rel B_x2 +0.0000 C_x0.5 -0.0341
+rk 8 2 norm/full: B_x2 0.58 C_x0.5 0.36 | rel B_x2 +0.0000 C_x0.5 +0.0366
+rk 12 0 norm/full: B_x2 0.51 C_x0.5 0.37 | rel B_x2 +0.0001 C_x0.5 +0.1450
+rk 12 1 norm/full: B_x2 0.49 C_x0.5 0.38 | rel B_x2 -0.0001 C_x0.5 +0.0077
+rk 12 2 norm/full: B_x2 0.48 C_x0.5 0.38 | rel B_x2 -0.0001 C_x0.5 +0.0288
+cells with B_x2 norm > C_x0.5 norm and C_x0.5 rel > B_x2 rel: 10 / 12
+C_x0.5 shaken in 2 /12; B_x2 shaken in 0 /12
+single_ind verdict cells arm B_x0.5 shaken 0 /12  range -0.001..0.000
+  (b) multi arm B_x0.5 shaken 0 /12  range -0.000..0.001
+single_ind verdict cells arm B_x2 shaken 0 /12  range -0.002..0.002
+  (b) multi arm B_x2 shaken 0 /12  range -0.001..0.004
+single_ind verdict cells arm C_x0.5 shaken 2 /12  range -0.045..0.301
+  (b) multi arm C_x0.5 shaken 7 /12  range 0.011..0.811
+single_ind verdict cells arm C_x2 shaken 11 /12  range 0.053..2.943
+  (b) multi arm C_x2 shaken 12 /12  range 0.711..5.178
+single_ind verdict cells arm perm shaken 1 /12  range -0.031..0.225
+  (b) multi arm perm shaken 6 /12  range -0.011..0.460
+single_ind verdict cells arm gauss shaken 0 /12  range -0.023..0.082
+  (b) multi arm gauss shaken 0 /12  range -0.010..0.073
+single_ind verdict cells arm own shaken 12 /12  range 0.279..2.692
+  (b) multi arm own shaken 12 /12  range 0.321..1.313

@@ -1,13 +1,20 @@
 """Stats review of 003 (analyst-stats). Run: ~/miniconda3/envs/lab05/bin/python stats_review.py
 Reads ../results.json, ../config.yaml values via results.json['config'], decoder_recon_by_epoch.json, ../../001_*/results.json.
 Writes tables (csv/json) and figures into this folder. Does not modify experiment code."""
-import json, itertools, math, os
-import numpy as np
+import itertools
+import json
+import math
 from pathlib import Path
+
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
-R = json.load(open(HERE.parent / "results.json"))
-B = json.load(open(HERE.parent.parent / "001_size_collapse_diagnosis" / "results.json"))
-D = json.load(open(HERE / "decoder_recon_by_epoch.json"))
+with open(HERE.parent / "results.json", encoding="utf-8") as _f:
+    R = json.load(_f)
+with open(HERE.parent.parent / "001_size_collapse_diagnosis" / "results.json", encoding="utf-8") as _f:
+    B = json.load(_f)
+with open(HERE / "decoder_recon_by_epoch.json", encoding="utf-8") as _f:
+    D = json.load(_f)
 cfg = R["config"]; crit = cfg["criteria"]; runs = R["runs"]
 AR = {s["name"]: s["area_ratio"] for s in cfg["data"]["datasets"]["cloth_sim"]["sizes"]}
 GAIN = crit["h2_slope_gain_min"]; NREQ = crit["seeds_required_same_direction"]
@@ -324,6 +331,7 @@ cmp_["train_env_mix_wide"] = [runs["exp003_mix_wide_s%d" % i]["train_env"] for i
 out["comparability"] = cmp_
 print(json.dumps(cmp_, indent=1, default=str))
 
-json.dump(out, open(HERE / "stats_review_output.json", "w"), indent=1, default=str)
+with open(HERE / "stats_review_output.json", "w", encoding="utf-8") as _f:
+    json.dump(out, _f, indent=1, default=str)
 
 # ---------- figures ----------

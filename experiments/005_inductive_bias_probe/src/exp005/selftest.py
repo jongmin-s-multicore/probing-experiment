@@ -244,6 +244,7 @@ def synth_tokens(T, rows, frames, kind, P=4, D=16, seed=0):
 def t_torch_pipeline(cfg, cfg2):
     print("D  heads (real code) + metrics (real code) on planted tokens: perfect state / area-only / random")
     import torch
+    torch.set_num_threads(min(2, max(1, torch.get_num_threads())))
     from . import heads as HD
     from . import stages as S
     c, c2 = small_cfgs(cfg, cfg2)
@@ -271,9 +272,12 @@ def t_torch_pipeline(cfg, cfg2):
     for seed in c["seeds"]["head"]:
         for nm, src in base.items():
             P[("base", nm, seed)] = S.predict_model(src, T, need, seed, ac, hc)
-        for nm, key in (("state", "state"), ("areatok", "areatok"), ("noise", "noise")):
+        p_noise = S.predict_model(srcs["noise"], T, need, seed, ac, hc)
+        for nm, key in (("state", "state"), ("areatok", "areatok")):
             P[(nm, "ours", seed)] = S.predict_model(srcs[key], T, need, seed, ac, hc)
-            P[(nm, "random", seed)] = S.predict_model(srcs["noise"], T, need, seed, ac, hc)
+            P[(nm, "random", seed)] = p_noise
+        P[("noise", "ours", seed)] = p_noise
+        P[("noise", "random", seed)] = p_noise
     plan = {"layers": [{"name": n} for n in ("state", "areatok", "noise")], "layer_subexps": {n: ["5-A", "5-B", "5-C", "5-D"] for n in ("state", "areatok", "noise")}}
     cc = copy.deepcopy(c)
     cc["normalization"] = {"noninf": {"R": "iid", "D": "const"}, "min_gap": 0.05}
@@ -371,6 +375,7 @@ def t_files(cfg, cfg2, bundle):
     print("F  metrics_stage / report_stage on saved synthetic predictions (files, columns, REPORT.md)")
     from . import stages as S
     T, meta, R, cc, plan, c, c2 = bundle
+    P_prev = _STASH.get("P", {})
     tmp = Path(tempfile.mkdtemp())
     try:
         res = tmp / "results"
@@ -379,31 +384,23 @@ def t_files(cfg, cfg2, bundle):
         write_json(meta, res / "tasks_meta.json")
         paths = {"results_dir": res, "exp": tmp}
         (res / "predictions").mkdir()
-        # re-create predictions from R-independent source: run tiny heads for two layers via the real functions
-        import torch
-        from . import stages as S2
-        dev = torch.device("cpu")
-        rows, frames, mf = synth_cache(c2)
-        Etr = sum(r["part"] == "train" for r in rows)
-        nF = len(frames)
-        ac, hc = c2["probe_impl"]["attentive"], c["head"]
-        st = synth_tokens(T, rows, frames, "state")
-        nz = synth_tokens(T, rows, frames, "noise", seed=9)
-        sS, sN = S2._sources(c, T, st, Etr, nF, dev), S2._sources(c, T, nz, Etr, nF, dev)
-        bs = S2.base_sources(c, T, dev)
         for seed in [0, 1]:
-            for nm, src in bs.items():
-                np.savez_compressed(S2.pred_file(paths, "base", nm, seed), **S2.predict_model(src, T, {"A", "B", "D"}, seed, ac, hc))
+            for nm in ("oracle_linear", "oracle_mlp", "area"):
+                np.savez_compressed(S.pred_file(paths, "base", nm, seed), **P_prev[("base", nm, seed)])
             for layer in ("L1", "L2"):
-                np.savez_compressed(S2.pred_file(paths, layer, "ours", seed), **S2.predict_model(sS, T, {"A", "B", "D"}, seed, ac, hc))
-                np.savez_compressed(S2.pred_file(paths, layer, "random", seed), **S2.predict_model(sN, T, {"A", "B", "D"}, seed, ac, hc))
+                np.savez_compressed(S.pred_file(paths, layer, "ours", seed), **P_prev[("state", "ours", seed)])
+                np.savez_compressed(S.pred_file(paths, layer, "random", seed), **P_prev[("state", "random", seed)])
         plan2 = {"layers": [{"name": "L1", "module": "encoder", "depth": 12, "kind": "hidden"}, {"name": "L2", "module": "predictor", "depth": 3, "kind": "hidden"}],
                  "layer_subexps": {"L1": ["5-A", "5-B"], "L2": ["5-A", "5-C", "5-D"]}, "rows_matched": ["synthetic"], "hold": False, "pilot": True, "unresolved": [], "subexps": ["5-A", "5-B", "5-C", "5-D"]}
         cfg_m = copy.deepcopy(c)
         cfg_m["_config_path"] = cfg["_config_path"]
         cfg_m["normalization"] = {"noninf": {"R": "iid", "D": "const"}, "min_gap": 0.05}
         S.metrics_stage(cfg_m, c2, paths, plan2, [0, 1])
-        hdr = lambda f: open(res / f, encoding="utf-8").readline().strip().split(",")
+
+        def hdr(f):
+            with open(res / f, encoding="utf-8") as fh:
+                return fh.readline().strip().split(",")
+
         check("ib_scores.csv has the spec columns (layer, model, metric, pair_group, seed, raw, score)", hdr("ib_scores.csv")[:7] == ["layer", "model", "metric", "pair_group", "seed", "raw", "score"])
         ibr = S.read_csv_rows(res / "ib_scores.csv", ["raw", "score"])
         L1 = {r["metric"] for r in ibr if r["layer"] == "L1"}
@@ -454,8 +451,11 @@ def t_skeptic(cfg, cfg2):
           np.isfinite(ref["ood_any"]["oracle"]) and abs(ref["ood_any"]["oracle"] - ref["ood_any"]["noninf"]) > cc["normalization"]["min_gap"],
           "(oracle %.3f, noninf %.3f)" % (ref["ood_any"]["oracle"], ref["ood_any"]["noninf"]))
     sc = [r["score"] for r in ib if r["layer"] == "state" and r["model"] == "noninf" and r["metric"] == "D-IB" and r["pair_group"] == "ood_any"]
-    check("C1(c)-2: score upper bound: an input-independent i.i.d. model must not score >= 1 on OoD-containing pairs (production reference = const)",
-          bool(sc) and float(np.nanmean(sc)) < 1.0, "(noninf D-IB score ood_any %.3f)" % (float(np.nanmean(sc)) if sc else float("nan")))
+    sc_alt = [r["score_alt"] for r in ib if r["layer"] == "state" and r["model"] == "noninf" and r["metric"] == "D-IB" and r["pair_group"] == "ood_any"]
+    expect_gt1 = ref["ood_any"]["oracle"] < ref["ood_any"]["noninf"]
+    check("C1(c)-2 (characterization of const-reference scaling, 005_skeptic.md C1): noninf score > 1 iff 3-level oracle raw < noninf raw on ood_any; iid score_alt == 0",
+          bool(sc) and ((float(np.nanmean(sc)) > 1.0) == expect_gt1) and abs(float(np.nanmean(sc_alt))) < 1e-9,
+          "(noninf D-IB score ood_any %.3f, score_alt %.3f)" % (float(np.nanmean(sc)) if sc else float("nan"), float(np.nanmean(sc_alt)) if sc_alt else float("nan")))
     ob = ref["ood_any"]["oracle"]
     check("C1(c)-3: MLP oracle D-IB raw on ood_any is not larger than on ind (an oracle that is a function of s should not become more input-dependent out of distribution)",
           ob <= ref["ind"]["oracle"] + 1e-9, "(ood_any %.3f, ind %.3f)" % (ob, ref["ind"]["oracle"]))

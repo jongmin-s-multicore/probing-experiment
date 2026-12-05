@@ -23,10 +23,11 @@ CKPT_FILES = ['hydra.yaml', 'train_manifest.json', 'checkpoints/model_latest.pth
 
 def sh(cmd, env=None, cwd=None):
     print('$', cmd, flush=True)
-    p = subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    for l in p.stdout:
-        print(l, end='')
-    return p.wait()
+    with subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for l in p.stdout:
+            print(l, end='')
+        return p.wait()
 
 
 def sha256(path):
@@ -38,7 +39,10 @@ def sha256(path):
 
 
 def prov():
-    return json.load(open(PROV)) if os.path.exists(PROV) else {}
+    if not os.path.exists(PROV):
+        return {}
+    with open(PROV, encoding='utf-8') as f:
+        return json.load(f)
 
 
 def env_for_run():
@@ -50,13 +54,15 @@ def env_for_run():
 def cum_seconds():
     if not os.path.exists(TIMING):
         return 0.0
-    return sum(json.loads(l).get('seconds', 0.0) for l in open(TIMING) if l.strip())
+    with open(TIMING, encoding='utf-8') as f:
+        return sum(json.loads(l).get('seconds', 0.0) for l in f if l.strip())
 
 
 def tlog(rec):
     rec['utc'] = time.strftime('%F %T', time.gmtime())
     rec['cumulative_logged_seconds'] = round(cum_seconds() + rec.get('seconds', 0.0), 1)
-    open(TIMING, 'a').write(json.dumps(rec) + '\n')
+    with open(TIMING, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(rec) + '\n')
     print('>>>', rec, flush=True)
 
 
@@ -67,7 +73,8 @@ def die(msg, code=2):
 
 def load_cfg():
     import yaml
-    return yaml.safe_load(open(EXP + '/config.yaml'))
+    with open(EXP + '/config.yaml', encoding='utf-8') as f:
+        return yaml.safe_load(f)
 
 
 def flag_problems(cfg):
@@ -99,8 +106,10 @@ if STEP == 'code':
         die('GIT_COMMIT env string missing')
     if not os.path.exists('/content/code022.tgz'):
         die('/content/code022.tgz not uploaded')
-    tarfile.open('/content/code022.tgz').extractall('/content')
-    json.dump({'git_commit': gc, 'code022_sha256': sha256('/content/code022.tgz'), 'utc': time.strftime('%F %T', time.gmtime())}, open(PROV, 'w'))
+    with tarfile.open('/content/code022.tgz') as tf:
+        tf.extractall('/content')
+    with open(PROV, 'w', encoding='utf-8') as f_prov:
+        json.dump({'git_commit': gc, 'code022_sha256': sha256('/content/code022.tgz'), 'utc': time.strftime('%F %T', time.gmtime())}, f_prov)
     bad = flag_problems(load_cfg())
     if bad:
         die('; '.join(bad))

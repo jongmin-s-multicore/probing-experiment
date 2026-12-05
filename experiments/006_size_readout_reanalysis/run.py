@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -67,11 +68,15 @@ def main():
     ap.add_argument("--no-write-check", action="store_true", help="check: do not write the output folder (manifest not saved)")
     args = ap.parse_args()
     if args.stage == "cpu_all":
-        rc = 0
         for st in CPU_ALL:
-            r = os.system("%s %s %s%s" % (sys.executable, str(HERE / "run.py"), st, " --dry-run" if args.dry_run else ""))
-            if r != 0:
-                log("cpu_all: stage %s failed (exit %s); stopping" % (st, r))
+            cmd = [sys.executable, str(HERE / "run.py"), st]
+            if args.config:
+                cmd += ["--config", args.config]
+            if args.dry_run:
+                cmd.append("--dry-run")
+            r = subprocess.run(cmd)
+            if r.returncode != 0:
+                log("cpu_all: stage %s failed (exit %s); stopping" % (st, r.returncode))
                 sys.exit(3)
         return
     cfg = B.load_config(args.config)
@@ -93,7 +98,7 @@ def main():
             log("  would write: %s" % o)
         log("  max attempts: %d ; seeds: %s" % (cfg["run"]["max_attempts"], cfg["seeds"]))
         return
-    from exp006 import stages_pre as SP, stages_an as SA, stages_agg as SG, ctx as CX
+    from exp006 import stages_pre as SP, stages_an as SA, stages_agg as SG
     st = args.stage
     if st == "extract":                                   # preflight (no GPU, no attempt consumed): the 009 Colab pilot failed 2 attempts on missing metadata.pt
         bad = SP.metadata_missing(cfg, paths)
@@ -213,8 +218,9 @@ def do_figures(cfg, paths):
         log("matplotlib not installed: figures skipped (no error)")
         return {"skipped": "matplotlib missing"}
     from exp006 import figs
-    res = B.read_json(B.EXP_DIR / cfg["outputs"]["results_json_exp"])
-    made, failed = figs.make_all(res, B.EXP_DIR / cfg["outputs"]["figure_dir"])
+    exp_dir = Path(paths.get("exp", B.EXP_DIR))
+    res = B.read_json(exp_dir / cfg["outputs"]["results_json_exp"])
+    made, failed = figs.make_all(res, exp_dir / cfg["outputs"]["figure_dir"])
     for m in made:
         log("figure: %s" % m)
     for f in failed:

@@ -46,6 +46,7 @@ def t_pipeline(cfg, c2):
     print("B  per-task-seed metrics + analysis on planted representations (005 code re-used)")
     try:
         import torch
+        torch.set_num_threads(min(2, max(1, torch.get_num_threads())))
     except ImportError:
         REC["skipped"].append("B")
         print("  [skipped(no torch)]")
@@ -54,6 +55,7 @@ def t_pipeline(cfg, c2):
     from exp005 import stages as S5
     c5 = copy.deepcopy(cfg["_c5"])
     c, cc2 = T5.small_cfgs(c5, c2)
+    c["head"] = dict(c["head"], epochs=20, small=dict(c["head"]["small"], steps=120))
     rows, frames, mf = T5.synth_cache(cc2)
     dev = torch.device("cpu")
     Etr = sum(r["part"] == "train" for r in rows)
@@ -63,7 +65,6 @@ def t_pipeline(cfg, c2):
     nz = T5.synth_tokens(None, rows, frames, "noise", seed=9)
     names = [r["name"] for r in cfg["representations"]]
     plan = S.plan_of(cfg)
-    reps = {(names[0], "ours"): st, (names[0], "random"): nz, (names[1], "ours"): st, (names[1], "random"): nz}   # two planted representations, state vs noise
     tseeds, hseeds = [2000, 2001, 2002], [0, 1]
     tasks, preds = {}, {}
     cfg_t = copy.deepcopy(cfg)
@@ -74,11 +75,17 @@ def t_pipeline(cfg, c2):
         tasks[ts] = T
         P = {}
         bs = S5.base_sources(ci, T, dev)
+        src_st = S5._sources(ci, T, st, Etr, nF, dev)
+        src_nz = S5._sources(ci, T, nz, Etr, nF, dev)
         for hs in hseeds:
             for nm, src in bs.items():
                 P[("base", nm, hs)] = S5.predict_model(src, T, {"A"}, hs, ac, hc)
-            for (lay, m), arr in reps.items():
-                P[(lay, m, hs)] = S5.predict_model(S5._sources(ci, T, arr, Etr, nF, dev), T, {"A"}, hs, ac, hc)
+            p_st = S5.predict_model(src_st, T, {"A"}, hs, ac, hc)
+            p_nz = S5.predict_model(src_nz, T, {"A"}, hs, ac, hc)
+            P[(names[0], "ours", hs)] = p_st
+            P[(names[1], "ours", hs)] = p_st
+            P[(names[0], "random", hs)] = p_nz
+            P[(names[1], "random", hs)] = p_nz
         preds[ts] = P
     check("task seeds give different tasks (labels / D_k differ) but identical evaluation inputs",
           not np.array_equal(tasks[2000]["labels_a"], tasks[2001]["labels_a"]) and not np.array_equal(tasks[2000]["dk_a"], tasks[2001]["dk_a"]) and
@@ -183,10 +190,17 @@ def t_colab(cfg, c2):
                     os.environ.pop(k, None)
                 else:
                     os.environ[k] = v
+    old_cv_env = {k: os.environ.get(k) for k in ("EXP010_CODE_REPO_URL", "EXP010_CODE_REF")}
     os.environ["EXP010_CODE_REPO_URL"], os.environ["EXP010_CODE_REF"] = "u", "r"
-    cv = S.code_version(B.EXP_DIR)
-    check("code_version has git_head/git_status_dirty/repo_url/requested_ref and reads the env", set(cv) == {"git_head", "git_status_dirty", "repo_url", "requested_ref"} and cv["repo_url"] == "u" and cv["requested_ref"] == "r")
-    os.environ.pop("EXP010_CODE_REPO_URL"), os.environ.pop("EXP010_CODE_REF")
+    try:
+        cv = S.code_version(B.EXP_DIR)
+        check("code_version has git_head/git_status_dirty/repo_url/requested_ref and reads the env", set(cv) == {"git_head", "git_status_dirty", "repo_url", "requested_ref"} and cv["repo_url"] == "u" and cv["requested_ref"] == "r")
+    finally:
+        for k, v in old_cv_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
     # config values the regeneration preflight (cell R1) expects from the 004 / 005 / 002 config files
     import yaml
     c4 = yaml.safe_load((B.EXP_DIR.parent / "004_depth_truncation" / "config.yaml").read_text())

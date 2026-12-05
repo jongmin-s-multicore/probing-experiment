@@ -1,0 +1,83 @@
+== S1 reproduce (lolo, late)
+seed 0 excess_b 0.08702 excess_rand 0.08071 D 0.00631
+seed 1 excess_b 0.08952 excess_rand 0.08131 D 0.00821
+seed 2 excess_b 0.09114 excess_rand 0.08142 D 0.00972
+D_S1 mean 0.00808  (results.json 0.00808)
+stratified-episode boot CI [0.00479 0.01124] (results 0.00479 0.01124); boot sd 0.00164; frac boot>=0.03: 0.0000
+unstratified episode boot CI [0.0046  0.01151]
+level-cluster bootstrap (9 levels redrawn, no refit) CI [0.00352 0.02163]  sd 0.00513
+
+per-level D (mean over seeds): SSE gain (M -> M+sz) summed in that level / SST of the level-block; and leave-one-level-out jackknife of D
+a026  D_within_level 0.0055  D_without_level 0.00953  contrib_to_pooled_D 0.00198
+a040  D_within_level -0.0012  D_without_level 0.00980  contrib_to_pooled_D -0.00019
+a060  D_within_level 0.0287  D_without_level 0.00718  contrib_to_pooled_D 0.00120
+a080  D_within_level 0.0390  D_without_level 0.00794  contrib_to_pooled_D 0.00018
+ind  D_within_level 0.6764  D_without_level 0.00715  contrib_to_pooled_D 0.00094
+a125  D_within_level 0.0789  D_without_level 0.00662  contrib_to_pooled_D 0.00159
+a160  D_within_level 0.0195  D_without_level 0.00726  contrib_to_pooled_D 0.00130
+a200  D_within_level 0.0090  D_without_level 0.00794  contrib_to_pooled_D 0.00119
+a248  D_within_level -0.0005  D_without_level 0.01046  contrib_to_pooled_D -0.00012
+sum of contribs 0.00808
+
+seed-level: mean 0.00808 sd 0.00171 se 0.00099; t(2) 95% CI [0.00383, 0.01233]
+threshold 0.03 is 13.4 boot-SD / 22.2 seed-SE above D
+group_cv D per seed [0.00763 0.01077 0.01125] mean 0.00988
+train3 D per seed [0.00656 0.01227 0.0078 ] mean 0.00888
+
+R2(M) 0.7994; ceiling headroom 1-R2(M)=0.2006; excess_b 0.0892 excess_rand 0.0811 enc_dino 0.0812 enc_rand 0.0306
+D / excess_b = 0.091 ; D / headroom = 0.040 ; (excess_b - excess_rand)/(headroom-excess_rand)=0.068
+headroom after random-init predictor: 0.1195; so threshold 0.03 = 25.1% of remaining headroom
+pred_rand - enc_dino excess diffs per seed [-0.00048, 0.00011, 0.00022]  pred_b - enc_dino [0.00583, 0.00832, 0.00995]
+
+== pixel16 baseline by level (lolo late): excess contribution (SSE_M - SSE_M_sz)/SST_total, and excess excluding a248 / a248+a026
+a026 -0.0035  (own-level R2-units)
+a040 0.0250  (own-level R2-units)
+a060 0.0961  (own-level R2-units)
+a080 0.7939  (own-level R2-units)
+ind 2.7997  (own-level R2-units)
+a125 0.0979  (own-level R2-units)
+a160 -0.0189  (own-level R2-units)
+a200 -0.0514  (own-level R2-units)
+a248 -3.4460  (own-level R2-units)
+pooled -0.7377; excluding a248 0.0103; excluding a248,a200 0.0228; excluding a026,a248 0.0220
+pred_b_s0 excl a248 0.1046
+pred_rand_s0 excl a248 0.0959
+enc_rand excl a248 0.0347
+actions excl a248 0.0016
+early b seed 0 excess 0.0042 D early (b-rand) 0.00117
+early b seed 1 excess 0.0028 D early (b-rand) -0.00059
+early b seed 2 excess 0.0031 D early (b-rand) 0.00024
+
+== S2 reproduce (lolo)
+r 32 gain dino 0.0682 mask 0.1043 D -0.0361
+r 64 gain dino 0.0641 mask 0.0963 D -0.0322
+r 128 gain dino 0.0581 mask 0.0963 D -0.0382
+D_S2 boot CI [-0.0571  -0.00987] (results -0.05710 -0.00987) sd 0.01205
+  r 32 CI [-0.05917 -0.01654]
+  r 128 CI [-0.06242 -0.01524]
+dino resid var H1 0.1824 H4 0.1183 relative reduction 0.351
+rand resid var H1 0.3398 H4 0.2794 relative reduction 0.178
+mask resid var H1 0.2431 H4 0.1468 relative reduction 0.396
+per-level D_S2 contribution (pooled units) and within-level gains
+a026 dino gain 0.0212 mask gain 0.0452 D -0.0241
+a040 dino gain 0.0080 mask gain 0.0005 D 0.0075
+a060 dino gain 0.0053 mask gain 0.0086 D -0.0033
+a080 dino gain 0.0076 mask gain 0.0127 D -0.0051
+ind dino gain 0.0055 mask gain 0.0053 D 0.0002
+a125 dino gain 0.0041 mask gain 0.0050 D -0.0009
+a160 dino gain 0.0022 mask gain 0.0074 D -0.0052
+a200 dino gain 0.0065 mask gain 0.0075 D -0.0011
+a248 dino gain 0.0037 mask gain 0.0040 D -0.0003
+  without a026 D_S2 -0.0128
+  without a040 D_S2 -0.0472
+  without a060 D_S2 -0.0302
+  without a080 D_S2 -0.0272
+  without ind D_S2 -0.0325
+  without a125 D_S2 -0.0320
+  without a160 D_S2 -0.0290
+  without a200 D_S2 -0.0359
+  without a248 D_S2 -0.0407
+D_S2 level-cluster bootstrap CI [-0.0737  0.0104]
+S1 boot sd 0.00164  -> 80% power (one-sided .025) MDE = 0.0046
+S1 seed-level se 0.00099  -> 80% power (one-sided .025) MDE = 0.0028
+S2 boot sd 0.01205  -> 80% power (one-sided .025) MDE = 0.0337

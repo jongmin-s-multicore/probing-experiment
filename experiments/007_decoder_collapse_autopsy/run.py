@@ -10,8 +10,6 @@ import argparse
 import datetime
 import hashlib
 import json
-import math
-import os
 import pathlib
 import shutil
 import subprocess
@@ -21,12 +19,12 @@ import time
 import numpy as np
 import yaml
 
-here = pathlib.Path(__file__).parent
+here = pathlib.Path(__file__).resolve().parent
 KST = datetime.timezone(datetime.timedelta(hours=9))
 
 
 def load_cfg():
-    return yaml.safe_load((here / "config.yaml").read_text())
+    return yaml.safe_load((here / "config.yaml").read_text(encoding="utf-8"))
 
 
 def log(*a):
@@ -109,18 +107,23 @@ def prepare_code(cfg):
     if (cd / "train.py").exists():
         return
     cd.mkdir(parents=True, exist_ok=True)
-    p1 = subprocess.Popen(["git", "-C", cfg["code"]["thread0_dir"], "archive", cfg["code"]["repo_commit"], "--",
+    with subprocess.Popen(["git", "-C", cfg["code"]["thread0_dir"], "archive", cfg["code"]["repo_commit"], "--",
                            "train.py", "utils.py", "models", "conf", "distributed_fn", "datasets", "metrics"],
-                          stdout=subprocess.PIPE)
-    subprocess.run(["tar", "-x", "-C", str(cd)], stdin=p1.stdout, check=True)
-    p1.wait()
+                          stdout=subprocess.PIPE) as p1:
+        assert p1.stdout is not None
+        subprocess.run(["tar", "-x", "-C", str(cd)], stdin=p1.stdout, check=True)
+        p1.stdout.close()
+        if p1.wait() != 0:
+            raise subprocess.CalledProcessError(p1.returncode, p1.args)
 
 
 def build_slim(cfg, run, e, raw, meta):
     """원본(368 MB)에서 predictor, decoder, action/proprio encoder 모듈과 optimizer 요약만 남긴다 (/tmp 가 tmpfs 3.8 GB)."""
     import torch
-    sys.path.insert(0, cfg["paths"]["code_dir"])
-    ck = torch.load(raw, map_location="cpu")
+    code_dir = str(cfg["paths"]["code_dir"])
+    if code_dir not in sys.path:
+        sys.path.insert(0, code_dir)
+    ck = torch.load(raw, map_location="cpu", weights_only=False)
     assert ck["epoch"] == e, (ck["epoch"], e)
     nonfinite = {}
 
@@ -178,13 +181,13 @@ def fetch(cfg):
         d.mkdir(parents=True, exist_ok=True)
         for fn in ("frames_sample.npz", "episodes.json"):
             if not (d / fn).exists():
-                retry(lambda: sh(["rclone", "copy", f"{root}/{cfg['drive']['cache_subdir'].format(run=run)}", str(d),
-                                  "--include", fn], 600))
+                retry(lambda fn=fn, run=run, d=d: sh(["rclone", "copy", f"{root}/{cfg['drive']['cache_subdir'].format(run=run)}", str(d),
+                                                      "--include", fn], 600))
         for fn in ("train_env.json", "run_info.txt", "DONE"):
             if not (d / fn).exists():
-                retry(lambda: sh(["rclone", "copy", f"{root}/train_runs/outputs/{run}", str(d), "--include", fn], 300))
+                retry(lambda fn=fn, run=run, d=d: sh(["rclone", "copy", f"{root}/train_runs/outputs/{run}", str(d), "--include", fn], 300))
         sub = f"{root}/{cfg['drive']['trashed_ckpt_subdir'].format(run=run)}"
-        r = retry(lambda: sh(["rclone", "lsf", sub, "--drive-trashed-only", "--format", "psti", "--separator", ";"], 300))
+        r = retry(lambda sub=sub: sh(["rclone", "lsf", sub, "--drive-trashed-only", "--format", "psti", "--separator", ";"], 300))
         listing = {}
         for line in r.stdout.strip().splitlines():
             p, s, t, i = line.split(";")
@@ -402,13 +405,13 @@ def analyze(cfg, smoke=False):
     for run in sorted({r for _, r, _ in ck_list}):
         p = ckd / run / "train_env.json"
         if p.exists():
-            te = json.loads(p.read_text())
+            te = json.loads(p.read_text(encoding="utf-8"))
             res["run_train_env"][run] = {k: te.get(k) for k in ("n_attempts", "n_resumes", "gpus_used", "finished_ok")}
             res["run_train_env"][run]["attempts"] = [{k: a.get(k) for k in ("start_time", "end_time", "action", "epoch_checkpoint_at_start", "gpu", "patched_train_py", "returncode")} for a in te.get("attempts", [])]
     slims = {}
     for grp, run, e in ck_list:
         key = f"{run}/model_{e}"
-        sl = torch.load(slim_path(cfg, run, e), map_location="cpu")
+        sl = torch.load(slim_path(cfg, run, e), map_location="cpu", weights_only=False)
         slims[key] = sl
         r = {"group": grp, "run": run, "epoch": e, "drive_meta": sl["meta"], "ckpt_keys": sl["ckpt_keys"],
              "nonfinite_in_checkpoint": sl["nonfinite_in_checkpoint"]}

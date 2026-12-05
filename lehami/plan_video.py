@@ -29,6 +29,7 @@ import numpy as np
 
 from . import experiment as exp
 from .benchmarks import make_benchmark
+from .qualitative_video import record_episode, require_video_dependencies, to_uint8 as _to_uint8
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CFG024 = REPO_ROOT / "experiments/024_lehami_pusht_rope/config.yaml"
@@ -57,6 +58,7 @@ class Capture:
                 "success": np.asarray(successes).astype(bool),
                 "action_len": None if action_len is None else np.asarray(action_len, dtype=float),
                 "frameskip": int(evaluator.frameskip),
+                "eval_seed": np.asarray(evaluator.seed).tolist(),
             }
             return out
 
@@ -68,19 +70,8 @@ class Capture:
         return False
 
 
-def _to_uint8(frame: np.ndarray) -> np.ndarray:
-    frame = np.asarray(frame)
-    if frame.ndim == 3 and frame.shape[0] in (1, 3) and frame.shape[-1] not in (1, 3):
-        frame = np.transpose(frame, (1, 2, 0))
-    if frame.dtype != np.uint8:
-        scale = 255.0 if frame.max() <= 1.0 + 1e-6 else 1.0
-        frame = np.clip(frame * scale, 0, 255).astype(np.uint8)
-    return frame
-
-
-def write_videos(cap: Dict[str, Any], out_dir: Path, tag: str, n_video: int, fps: int) -> list:
-    import imageio
-
+def write_videos(cap: Dict[str, Any], out_dir: Path, tag: str, n_video: int, fps: int,
+                 seed: int = None) -> list:
     files = []
     visual, goal, success = cap["visual"], cap["goal"], cap["success"]
     for i in range(min(n_video, visual.shape[0])):
@@ -88,22 +79,23 @@ def write_videos(cap: Dict[str, Any], out_dir: Path, tag: str, n_video: int, fps
         length = frames.shape[0]
         if cap["action_len"] is not None and np.isfinite(cap["action_len"][i]):
             length = min(length, int(cap["action_len"][i]) * cap["frameskip"] + 1)
-        g = _to_uint8(goal[i][-1] if goal[i].ndim == 4 else goal[i])
-        name = out_dir / f"{tag}_pair{i:02d}_{'success' if success[i] else 'fail'}.mp4"
-        with imageio.get_writer(name, fps=fps, macro_block_size=1) as writer:
-            for t in range(length):
-                f = _to_uint8(frames[t])
-                if f.shape[:2] != g.shape[:2]:
-                    import cv2
-
-                    f = cv2.resize(f, (g.shape[1], g.shape[0]))
-                sep = np.full((g.shape[0], 4, 3), 255, np.uint8)
-                writer.append_data(np.concatenate([f, sep, g], axis=1))
-        files.append(str(name))
+        g = goal[i][-1] if goal[i].ndim == 4 else goal[i]
+        name = f"{tag}_pair{i:02d}_{'success' if success[i] else 'fail'}.mp4"
+        eval_seed = cap.get("eval_seed")
+        if isinstance(eval_seed, list):
+            eval_seed = eval_seed[i]
+        record_episode(
+            out_dir, frames[:length], g, seed=seed, episode=i, success=bool(success[i]),
+            fps=fps, filename=name, subdirectory=None,
+            metadata={"tag": tag, "evaluator_seed": eval_seed,
+                      "success_source": "last PlanEvaluator.eval_actions call"},
+        )
+        files.append(str(out_dir / name))
     return files
 
 
 def run(mode: str, seed: int, n_video: int, fps: int, out_root: Path) -> Dict[str, Any]:
+    require_video_dependencies()
     import torch
 
     if mode in ("trained", "untrained"):
@@ -148,15 +140,15 @@ def run(mode: str, seed: int, n_video: int, fps: int, out_root: Path) -> Dict[st
         raise ValueError(mode)
 
     out_dir = out_root / tag
-    exp._fresh_dir(out_dir)
-    out_dir.mkdir(parents=True)
+    # Never delete a previous replay or its planning logs.
+    out_dir.mkdir(parents=True, exist_ok=False)
     from .benchmarks import use_thread0
 
     use_thread0(Path(cfg["thread0_dir"]))  # planning.evaluator is thread0's
     start = time.time()
     with Capture() as cap:
         result = bench.plan(model, out_dir / "plan", device, pairs)
-    videos = write_videos(cap.last, out_dir, tag, n_video, fps)
+    videos = write_videos(cap.last, out_dir, tag, n_video, fps, seed=model_seed if mode == "untrained" else seed)
     replay = [bool(x) for x in result["episodes"]["success"]]
     stored = [bool(x) for x in json.loads(Path(reference).read_text())["episodes"]["success"]]
     summary = dict(

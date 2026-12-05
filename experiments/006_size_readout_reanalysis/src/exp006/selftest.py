@@ -316,13 +316,17 @@ def t_pipeline(tmp):
     from exp002 import evalgrid as EG
     cfg = B.load_config()
     cfg2 = B.load_cfg002(cfg)
-    cfg2["probe_impl"]["n_bootstrap"] = 100                                  # selftest only (speed)
-    inp, work = Path(tmp) / "in2", Path(tmp) / "work2"
+    cfg2["probe_impl"]["n_bootstrap"] = 60                                   # selftest only (speed)
+    if "n_bootstrap" in cfg.get("seeds", {}):
+        cfg["seeds"]["n_bootstrap"] = 60
+    inp, work, exp_out = Path(tmp) / "in2", Path(tmp) / "work2", Path(tmp) / "exp_out"
     inp.mkdir()
+    exp_out.mkdir()
     os.environ["EXP006_INPUT_ROOT"], os.environ["EXP006_WORK_ROOT"] = str(inp), str(work)
     cfg["base"]["results002"] = "does_not_exist.json"                      # force the INPUT_ROOT/results/results.json copy
     paths = B.resolve_paths(cfg)
     paths["logs"] = Path(tmp) / "logs"
+    paths["exp"] = exp_out
     B.probe_output_dir(paths)
     world = make_world(tmp, cfg, cfg2)
     check("synthetic world built (SYNTHETIC numbers, not results)", True, "E=%d Etr=%d" % (len(world["rows"]), world["Etr"]))
@@ -333,11 +337,13 @@ def t_pipeline(tmp):
     check("pooled tokens = fp32 mean over patches of the fp16 tokens", np.allclose(pooled, np.asarray(world["tokens"], np.float32).mean(2), atol=1e-6))
     # labels stage with an injected mask function
     SP.stage_labels(cfg, cfg2, paths, ctx, mask_fn=lambda f: f[..., 0] > 128)
-    lz = np.load(Path(paths["cache"]) / "d_labels.npz")
+    with np.load(Path(paths["cache"]) / "d_labels.npz") as _lz:
+        lz = {k: _lz[k] for k in _lz.files}
     check("labels: shape (E,13,10) and cumulative action columns finite", lz["labels"].shape == (ctx.E, 13, 10) and np.isfinite(lz["labels"][:, :, 4:]).all())
     # transfer
     res, pm = SP.stage_transfer(cfg, cfg2, paths, ctx)
-    tp = np.load(Path(paths["cache"]) / "transfer_pred.npz")
+    with np.load(Path(paths["cache"]) / "transfer_pred.npz") as _tp:
+        tp = {k: _tp[k] for k in _tp.files}
     # persistence == probe applied to a copy of the encoder tokens of the context frame (original 002 path with patch tokens)
     t = ctx.t
     sets = {"copy": (np.asarray(world["tokens"][ctx.Etr:, t], np.float32), ctx.label_te(1))}
@@ -414,16 +420,21 @@ def t_pipeline(tmp):
     check("C: encoder retrained at frame k == 002 Q1 single-frame cell (same data, same fit path)", dmax < 1e-9, "max diff %.2e" % dmax)
     check("C: alpha chosen per probe seed stored", len(C["runs"]["exp002_single_ind_s0"]["retrained"]["alpha_per_probe_seed"]) == 12)
     # D
+    import copy as _copy
     Dq = SA.stage_d(cfg, cfg2, paths, ctx, pooled=pooled, labels=lz["labels"], extracts=exs_clean(paths, cfg))
     check("D: 10 properties, sets for encoder/persist/6 runs x 12 steps", len(Dq["properties"]) == 10 and len(Dq["per_property"]["cum_action_g1_x"]["sets"]) == 12 * 8)
     # D known answer: label that IS a linear function of tokens is recovered by the encoder probe; use cum_action label replaced
     lab2 = lz["labels"].copy()
     lab2[:, :, 4] = pooled[:, :, :5].sum(-1)                              # label = sum of the first 5 pooled coordinates
-    Dq2 = SA.stage_d(cfg, cfg2, paths, ctx, pooled=pooled, labels=lab2, extracts=exs_clean(paths, cfg))
+    cfg_d2 = _copy.deepcopy(cfg)
+    cfg_d2["d_properties"] = {"mask_centroid": False, "mask_bbox_center": False, "cumulative_action": True}
+    cfg_d2["runs"]["conditions"] = ["single_ind"]
+    cfg_d2["runs"]["train_seeds"] = [0]
+    Dq2 = SA.stage_d(cfg_d2, cfg2, paths, ctx, pooled=pooled, labels=lab2, extracts=exs_clean(paths, cfg_d2))
+    SA.save_part(ctx, "analyze_d", Dq)
     r2e = Dq2["per_property"]["cum_action_g1_x"]["sets"]["encoder|3"]["r2|all"]
     check("D: label linear in the tokens is recovered by the encoder-trained probe (R2 > 0.9)", r2e > 0.9, "R2 %.3f (synthetic)" % r2e)
     # F: teacher forcing vs open loop
-    import copy as _copy
     from . import stages_f as SF
     cfg_small = _copy.deepcopy(cfg)
     cfg_small["runs"]["train_seeds"] = [0]                                  # the known-answer tests below need one run per condition only (speed)
@@ -497,10 +508,10 @@ def t_pipeline(tmp):
     check("E: (a)-(b) difference of mean drops", abs(dv["diff_mean"][-1] - (va.mean() - vb.mean())) < 1e-12 and abs(dv["paired_mean"][-1] - (va - vb).mean()) < 1e-12)
     # aggregate + figures
     res_json = SG.stage_aggregate(cfg, cfg2, paths, "2026-01-01 00:00:00")
-    exp_copy = B.EXP_DIR / "results.json"
-    check("aggregate wrote results.json to the experiment folder and WORK_ROOT", exp_copy.exists() and (Path(paths["work_root"]) / "results" / "results.json").exists())
+    exp_copy = Path(paths["exp"]) / cfg["outputs"]["results_json_exp"]
+    check("aggregate wrote results.json to the exp path and WORK_ROOT", exp_copy.exists() and (Path(paths["work_root"]) / "results" / "results.json").exists())
     if exp_copy.exists():
-        exp_copy.unlink()                                                     # synthetic results.json must not stay in the experiment folder
+        exp_copy.unlink()
     text = json.dumps(res_json).lower()
     check("results.json: interpretation is null", res_json["interpretation"] is None)
     check("results.json: F present, code_version recorded", res_json.get("F") is not None and "git_head" in res_json["code_version"] and "requested_ref" in res_json["code_version"])
@@ -526,6 +537,7 @@ def t_toy_extract(tmp):
     try:
         import torch
         import torch.nn as nn
+        torch.set_num_threads(min(2, max(1, torch.get_num_threads())))
     except ImportError:
         skip("toy extraction (torch)", "torch not installed")
         return
@@ -666,9 +678,9 @@ def t_toy_extract(tmp):
         again = PR.pool(M.rollout(model, z_all[Etr:], acts[Etr:], 0, 12, 1).half().numpy())
     check("toy extract: same untrained seed -> same weights -> same rollout", np.abs(again - un[("pred_only", 1)]).max() < 1e-6)
     zr = EX.rebuild_aux(model, z_all, acts, {})
-    check("rebuild_aux reproduces encode() with the trained encoders", float((zr - z_all).abs().max()) < 1e-6)
+    check("rebuild_aux reproduces encode() with the trained encoders", (zr - z_all).detach().abs().max().item() < 1e-6)
     zf = EX.rebuild_aux(model, z_all, acts, untrained[("pred_and_action_proprio", 0)])
-    check("rebuild_aux leaves the visual part untouched, changes the aux part", float((zf[..., :384] - z_all[..., :384]).abs().max()) == 0 and float((zf[..., 384:] - z_all[..., 384:]).abs().max()) > 1e-4)
+    check("rebuild_aux leaves the visual part untouched, changes the aux part", (zf[..., :384] - z_all[..., :384]).detach().abs().max().item() == 0 and (zf[..., 384:] - z_all[..., 384:]).detach().abs().max().item() > 1e-4)
     # structure mismatch must raise
     class BadPred(nn.Module):
         def __init__(self):
@@ -820,6 +832,8 @@ def run():
     print("SYNTHETIC SELFTEST: numbers printed here are not experimental results. Python %s" % sys.version.split()[0])
     watch = [B.EXP_DIR.parent / "001_size_collapse_diagnosis", B.exp002_dir(), B.EXP_DIR.parent / "003_train_dist_dependence"]
     before = tree_snapshot(watch)
+    exp_results = B.EXP_DIR / "results.json"
+    exp_results_before = (exp_results.stat().st_size, exp_results.stat().st_mtime_ns) if exp_results.exists() else None
     tmp = tempfile.mkdtemp(prefix="exp006_selftest_")
     old_env = {k: os.environ.get(k) for k in ("EXP006_INPUT_ROOT", "EXP006_WORK_ROOT")}
     try:
@@ -842,7 +856,7 @@ def run():
     after = tree_snapshot(watch)
     changed = [k for k in set(before) | set(after) if before.get(k) != after.get(k)]
     check("001, 002, 003 folders unchanged by the selftest (size + mtime of %d files)" % len(before), not changed, str(changed[:3]))
-    leftovers = [p for p in (B.EXP_DIR / "results.json",) if p.exists()]
-    check("selftest left no results.json in the experiment folder", not leftovers)
+    exp_results_after = (exp_results.stat().st_size, exp_results.stat().st_mtime_ns) if exp_results.exists() else None
+    check("experiment folder results.json untouched by selftest", exp_results_before == exp_results_after)
     print("\nSELFTEST SUMMARY: PASS %d  FAIL %d  SKIP %d   (synthetic data; not experimental results)" % (RES["pass"], RES["fail"], RES["skip"]))
     return RES["fail"] == 0

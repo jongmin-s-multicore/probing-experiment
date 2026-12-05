@@ -22,10 +22,11 @@ ENV = dict(os.environ, DINO_WORK='/content/dinowm', DATASET_DIR='/content/dinowm
 
 def sh(cmd, env=None, cwd=None):
     print('$', cmd, flush=True)
-    p = subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    for l in p.stdout:
-        print(l, end='')
-    return p.wait()
+    with subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for l in p.stdout:
+            print(l, end='')
+        return p.wait()
 
 
 def sha256(path):
@@ -38,13 +39,15 @@ def sha256(path):
 
 def tlog(rec):
     rec['utc'] = time.strftime('%F %T', time.gmtime())
-    open(TIMING, 'a').write(json.dumps(rec) + '\n')
+    with open(TIMING, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(rec) + '\n')
     print('>>>', rec, flush=True)
 
 
 def cfg():
     import yaml
-    return yaml.safe_load(open(EXP + '/config.yaml'))
+    with open(EXP + '/config.yaml', encoding='utf-8') as f:
+        return yaml.safe_load(f)
 
 
 def need_main_flags():
@@ -68,17 +71,20 @@ def run(stage, *a, tries=3):
 if STEP == 'code':
     if not os.path.exists(OK):
         print('SETUP_OK missing'); sys.exit(2)
-    tarfile.open('/content/code023_main.tgz').extractall('/content/_new')
+    with tarfile.open('/content/code023_main.tgz') as tf:
+        tf.extractall('/content/_new')
     d = [x for x in os.listdir('/content/_new') if os.path.isdir('/content/_new/%s/experiments/023_phys_query' % x)][0]
     sh('cp -a /content/_new/%s/. %s/' % (d, R))
     need_main_flags()
-    json.dump({'git_commit': os.environ.get('GIT_COMMIT', ''), 'code023_main_sha256': sha256('/content/code023_main.tgz'), 'main_inputs_sha256': sha256('/content/main_inputs023.tar') if os.path.exists('/content/main_inputs023.tar') else None,
-               'utc': time.strftime('%F %T', time.gmtime())}, open(PROV, 'w'))
+    with open(PROV, 'w', encoding='utf-8') as f_prov:
+        json.dump({'git_commit': os.environ.get('GIT_COMMIT', ''), 'code023_main_sha256': sha256('/content/code023_main.tgz'), 'main_inputs_sha256': sha256('/content/main_inputs023.tar') if os.path.exists('/content/main_inputs023.tar') else None,
+                   'utc': time.strftime('%F %T', time.gmtime())}, f_prov)
     print('CODE OK')
 elif STEP == 'data':
     need_main_flags()
     t0 = time.time()
-    tarfile.open('/content/main_inputs023.tar').extractall('/content')
+    with tarfile.open('/content/main_inputs023.tar') as tf:
+        tf.extractall('/content')
     sh('du -sh /content/cloth_sim /content/dinowm/train_runs; df -h /content | tail -1')
     tlog({'stage': 'data_extract', 'seconds': round(time.time() - t0, 1)})
 elif STEP == 'launch':
@@ -102,14 +108,20 @@ elif STEP == 'chain':
         sh('nvidia-smi --query-gpu=memory.used --format=csv,noheader')
         rc = run(*st)
         if rc != 0:
-            open(FAILED, 'w').write('stage %s rc %s\n' % (st, rc))
+            with open(FAILED, 'w', encoding='utf-8') as f_fail:
+                f_fail.write('stage %s rc %s\n' % (st, rc))
             print('STOPPED at', st, flush=True)
             sys.exit(1)
     tlog({'stage': 'chain_total', 'seconds': round(time.time() - t00, 1)})
-    open(DONE, 'w').write('ok\n')
+    with open(DONE, 'w', encoding='utf-8') as f_done:
+        f_done.write('ok\n')
 elif STEP == 'status':
     for f in (DONE, FAILED):
-        print(f, os.path.exists(f), open(f).read().strip() if os.path.exists(f) else '')
+        txt = ''
+        if os.path.exists(f):
+            with open(f, encoding='utf-8') as fh:
+                txt = fh.read().strip()
+        print(f, os.path.exists(f), txt)
     sh('tail -n 6 %s; tail -n 4 %s; nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader; pgrep -f "STEP=chain|run.py" | head -3' % (TIMING, LOG))
 elif STEP == 'pack':
     sh('nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv')

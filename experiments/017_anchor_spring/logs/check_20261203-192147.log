@@ -1,0 +1,36 @@
+[2026-12-03 19:21:47] log file: /home/jaekyungkim/mylab/experiments/017_anchor_spring/logs/check_20261203-192147.log
+[2026-12-03 19:21:47] stage=check dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=None pilot_config_flag=True results_dir=/tmp/exp017_cli_2rn2n50k/res
+[2026-12-03 19:21:47] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python). Continuing.
+[2026-12-03 19:21:47] OK   consistency: base.condition == multi_60_ind_160 (user-confirmed (b)) 
+[2026-12-03 19:21:47] OK   consistency: base num_hist 1, num_pred 1, frameskip 5, batch 24, predictor_lr 5e-5, epochs 15 equal to 002 config 
+[2026-12-03 19:21:47] OK   consistency: train seeds [0,1,2] (user-confirmed) 
+[2026-12-03 19:21:47] OK   consistency: variants list == 7 main variants 
+[2026-12-03 19:21:47] OK   consistency: controls list 
+[2026-12-03 19:21:47] OK   consistency: anchor K=32, n_spring=6 
+[2026-12-03 19:21:47] OK   consistency: anchor.train_unroll == 1 (only 1-step teacher forcing implemented) 
+[2026-12-03 19:21:47] OK   consistency: loss grids {0.1,1,10} 
+[2026-12-03 19:21:47] OK   consistency: M1 weights cloth 2 / boundary 4 / background 1 (user-confirmed) 
+[2026-12-03 19:21:47] OK   consistency: spring_2d == hinge_all_plus_symmetric_initial 
+[2026-12-03 19:21:47] OK   consistency: stage0 path order == [P0], no generator 
+[2026-12-03 19:21:47] OK   consistency: eval t_ahead [1,4,8], primary split extrap 
+[2026-12-03 19:21:47] OK   consistency: thresholds keys present 
+[2026-12-03 19:21:47] OK   consistency: pilot flag is bool 
+[2026-12-03 19:21:47] OK   consistency: seed explicit (global, bootstrap, fresh probe, stage0 sample) 
+[2026-12-03 19:21:47] OK   consistency: split roles match 002 config 
+[2026-12-03 19:21:47] OK   consistency: variant spec uses only config variants 
+[2026-12-03 19:21:47] prereq data_root = /tmp/exp017_cli_2rn2n50k/nodata
+[2026-12-03 19:21:47] prereq cache002_q1_tokens_DONE = False
+[2026-12-03 19:21:47] prereq tracks_DONE = False
+[2026-12-03 19:21:47] prereq stage0_md = False
+[2026-12-03 19:21:47] prereq branch_source = True
+[2026-12-03 19:21:47] prereq torch = True
+[2026-12-03 19:21:47] prereq cv2 = False
+[2026-12-03 19:21:47] prereq decord = False
+[2026-12-03 19:21:47] prereq hydra = False
+[2026-12-03 19:21:47] prereq cuda = False
+[2026-12-03 19:21:47] assumption predictor_variable_token_length: {"verified": true, "accepts_variable_length": false, "evidence": "vit.py: forward uses self.pos_embedding[:, :n] with shape (1, num_frames*num_patches, dim); Attention builds bias = generate_mask_matrix(NUM_PATCHES, NUM_FRAMES).to('cuda') and slices bias[:, :, :T, :T] -> tokens beyond 196*num_hist b
+[2026-12-03 19:21:47] assumption decoder_in_checkpoints: {"verified": "code", "evidence": "train.py: _keys_to_save += ['decoder', 'decoder_optimizer'] if train_decoder (conf model.train_decoder True); save_ckpt stores those keys; 002 model_io.load_world_model reads payload['decoder']. No actual (b) checkpoint file is available on this machine, so the file
+[2026-12-03 19:21:47] assumption training_is_one_step: {"verified": true, "evidence": "VWorldModel.forward: z_src = z[:, :num_hist], z_tgt = z[:, num_pred:], one predict call; with num_hist 1, num_pred 1 each sample is a 2-frame slice. No multi-step unroll in training."}
+[2026-12-03 19:21:47] assumption slice_starts_every_raw_frame: {"verified": true, "evidence": "TrajSlicerDataset: start in range(T - num_frames*frameskip + 1) with T = number of actions (64): 55 slices per episode, frames (start, start+5), not multiples of 5."}
+[2026-12-03 19:21:47] assumption cloth_mask_function: {"verified": true, "location": "experiments/002_single_size_sweep/src/exp002/masks.py (cloth_mask: HSV orange|pink rule from config 002 mask; needs cv2)"}
+[2026-12-03 19:21:47] missing prerequisites: ['data_test_splits_present', 'cache002_q1_tokens_DONE', 'tracks_DONE']

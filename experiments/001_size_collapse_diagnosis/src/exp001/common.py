@@ -1,6 +1,7 @@
 """Config / path / json helpers. No torch import here so that CPU-only stages work without it."""
 from __future__ import annotations
 
+import collections
 import json
 import os
 import random
@@ -13,10 +14,25 @@ import yaml
 EXP_DIR = Path(__file__).resolve().parents[2]
 
 
+def _strict_yaml_loader():
+    class StrictLoader(yaml.SafeLoader):
+        pass
+
+    def construct_mapping(loader, node, deep=False):
+        keys = [loader.construct_object(k) for k, _ in node.value]
+        dup = [k for k, n in collections.Counter(keys).items() if n > 1]
+        if dup:
+            raise ValueError(f"duplicate YAML keys: {dup}")
+        return yaml.SafeLoader.construct_mapping(loader, node, deep)
+
+    StrictLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, construct_mapping)
+    return StrictLoader
+
+
 def load_config(path=None):
     path = Path(path) if path else EXP_DIR / "config.yaml"
-    with open(path) as f:
-        cfg = yaml.safe_load(f)
+    with open(path, encoding="utf-8") as f:
+        cfg = yaml.load(f, Loader=_strict_yaml_loader())
     cfg["_config_path"] = str(path)
     return resolve_dataset(cfg)
 
@@ -111,8 +127,8 @@ def write_json(obj, path):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    with open(tmp, "w") as f:
-        json.dump(_clean(obj), f, indent=2, default=_json_default, allow_nan=False)
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(_clean(obj), f, indent=2, default=_json_default, allow_nan=False, ensure_ascii=False)
     os.replace(tmp, path)
 
 
@@ -124,15 +140,19 @@ def _clean(o):
         return [_clean(v) for v in o]
     if isinstance(o, np.ndarray):
         return _clean(o.tolist())
+    if isinstance(o, (np.bool_,)):
+        return bool(o)
     if isinstance(o, (np.integer,)):
         return int(o)
     if isinstance(o, (np.floating, float)):
         return float(o) if np.isfinite(o) else None
+    if isinstance(o, Path):
+        return str(o)
     return o
 
 
 def read_json(path):
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 

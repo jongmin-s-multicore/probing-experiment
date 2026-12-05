@@ -1,0 +1,58 @@
+[
+ {
+  "label": "010:check",
+  "stage": "check",
+  "args": [
+   "--results-dir",
+   "/content/drive/MyDrive/exp010_work/results"
+  ],
+  "rc": 1,
+  "seconds": 1.9,
+  "log": "/content/mylab010/experiments/010_source_separation_ib/logs/check_20261110-115528.log",
+  "vram_base_mib": 0,
+  "vram_peak_sampled_mib": 0,
+  "finished_utc": "2026-11-10 11:55:28"
+ },
+ {
+  "label": "010:selftest",
+  "stage": "selftest",
+  "args": [
+   "--results-dir",
+   "/content/drive/MyDrive/exp010_work/results"
+  ],
+  "rc": 0,
+  "seconds": 82.5,
+  "log": "/content/mylab010/experiments/010_source_separation_ib/logs/selftest_20261110-115534.log",
+  "vram_base_mib": 0,
+  "vram_peak_sampled_mib": 3,
+  "finished_utc": "2026-11-10 11:56:55"
+ },
+ {
+  "label": "010:heads",
+  "stage": "heads",
+  "args": [
+   "--results-dir",
+   "/content/drive/MyDrive/exp010_work/results"
+  ],
+  "rc": 0,
+  "seconds": 11568.2,
+  "log": "/content/mylab010/experiments/010_source_separation_ib/logs/heads_20261110-120440.log",
+  "vram_base_mib": 0,
+  "vram_peak_sampled_mib": 2356,
+  "finished_utc": "2026-11-10 15:17:26"
+ },
+ {
+  "label": "010:report",
+  "stage": "report",
+  "args": [
+   "--results-dir",
+   "/content/drive/MyDrive/exp010_work/results"
+  ],
+  "rc": 0,
+  "seconds": 16.5,
+  "log": "/content/mylab010/experiments/010_source_separation_ib/logs/report_20261110-151728.log",
+  "vram_base_mib": 0,
+  "vram_peak_sampled_mib": 3,
+  "finished_utc": "2026-11-10 15:17:43"
+ }
+]

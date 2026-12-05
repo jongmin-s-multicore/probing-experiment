@@ -18,6 +18,16 @@ gets one extra token made from the proprioception of the current frame, ``Z_K`` 
 made from its differences between consecutive frames. The proprio token is always the last
 token of its stream, and a head reads the proprioception back from the predicted ``Z_V`` token.
 
+Two more options are off by default (and then no module, buffer or random number of this file changes):
+
+* ``action_injection="adaln_zero"``: the action is not appended to the context of the force block as tokens;
+  its embedding conditions the LayerNorms of the force block and gates its attention and MLP outputs
+  (:meth:`CrossAttentionBlock.enable_conditioning`). The gates start at zero, so the initial force is zero.
+* ``v_self_attention_layers > 0``: after the drift of every sub-step, ``Z_V`` goes through that many pre-norm
+  self-attention blocks (:class:`SelfAttentionBlock`).
+
+``num_k_tokens`` and ``num_v_tokens`` may differ.
+
 Shape symbols: B batch, T time, P patches, D_enc encoder width, D token width,
 N_K / N_V / N_U number of momentum / position / action tokens, A action dim, D_p proprio dim.
 """
@@ -32,6 +42,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 Tensor = torch.Tensor
+ACTION_INJECTIONS = ("tokens", "adaln_zero")
 
 
 def _mlp(in_dim: int, hidden_dim: int, out_dim: int, dropout: float = 0.0) -> nn.Sequential:
@@ -247,11 +258,61 @@ class CrossAttentionBlock(nn.Module):
         self.mlp = _mlp(dim, int(dim * mlp_ratio), dim, dropout)
         nn.init.normal_(self.mlp[-1].weight, std=out_init_std)
         nn.init.zeros_(self.mlp[-1].bias)
+        self.dim = dim
+        self.cond_dim = 0
 
-    def forward(self, query: Tensor, context: Tensor) -> Tensor:
-        ctx = self.norm_context(context)
-        attended, _ = self.attn(self.norm_query(query), ctx, ctx, need_weights=False)
-        return self.mlp(self.norm_mlp(attended))
+    def enable_conditioning(self, cond_dim: int) -> None:
+        """AdaLN-Zero: a conditioning vector ``c`` ``(B, cond_dim)`` modulates the three LayerNorms
+        (``(1 + dgamma(c)) * norm(x) + dbeta(c)``) and gates the attention output and the MLP output with
+        ``alpha(c)`` (per channel). The linear layer that produces all of them starts at zero, so the block's
+        output is zero until training moves the gates. Called after the other modules exist, so they keep their
+        initialisation."""
+        if cond_dim < 1:
+            raise ValueError("cond_dim must be >= 1")
+        self.cond_dim = cond_dim
+        self.cond_proj = nn.Sequential(nn.SiLU(), nn.Linear(cond_dim, 8 * self.dim))
+        nn.init.zeros_(self.cond_proj[-1].weight)
+        nn.init.zeros_(self.cond_proj[-1].bias)
+
+    def forward(self, query: Tensor, context: Tensor, cond: Optional[Tensor] = None) -> Tensor:
+        if self.cond_dim == 0:
+            if cond is not None:
+                raise ValueError("a conditioning vector was passed to a block built without conditioning")
+            ctx = self.norm_context(context)
+            attended, _ = self.attn(self.norm_query(query), ctx, ctx, need_weights=False)
+            return self.mlp(self.norm_mlp(attended))
+        if cond is None:
+            raise ValueError("this block is conditioned (AdaLN-Zero): pass cond of shape (B, cond_dim)")
+        g_q, b_q, g_c, b_c, g_m, b_m, a_attn, a_mlp = self.cond_proj(cond).unsqueeze(1).chunk(8, dim=-1)
+        ctx = (1.0 + g_c) * self.norm_context(context) + b_c
+        attended, _ = self.attn((1.0 + g_q) * self.norm_query(query) + b_q, ctx, ctx, need_weights=False)
+        attended = a_attn * attended
+        return a_mlp * self.mlp((1.0 + g_m) * self.norm_mlp(attended) + b_m)
+
+
+class SelfAttentionBlock(nn.Module):
+    """Pre-norm self-attention block with residual connections: ``x + attn(norm(x))``, then ``x + mlp(norm(x))``.
+
+    The output projection of the attention and the last linear layer of the MLP start near zero, so the block is
+    close to the identity at initialisation (as the leapfrog step it is inserted into)."""
+
+    def __init__(self, dim: int, num_heads: int = 4, mlp_ratio: float = 4.0, dropout: float = 0.0,
+                 out_init_std: float = 1e-3):
+        super().__init__()
+        self.norm_attn = nn.LayerNorm(dim)
+        self.attn = nn.MultiheadAttention(dim, num_heads, dropout=dropout, batch_first=True)
+        self.norm_mlp = nn.LayerNorm(dim)
+        self.mlp = _mlp(dim, int(dim * mlp_ratio), dim, dropout)
+        nn.init.normal_(self.attn.out_proj.weight, std=out_init_std)
+        nn.init.zeros_(self.attn.out_proj.bias)
+        nn.init.normal_(self.mlp[-1].weight, std=out_init_std)
+        nn.init.zeros_(self.mlp[-1].bias)
+
+    def forward(self, x: Tensor) -> Tensor:
+        y = self.norm_attn(x)
+        attended, _ = self.attn(y, y, y, need_weights=False)
+        x = x + attended
+        return x + self.mlp(self.norm_mlp(x))
 
 
 class LeapfrogCrossAttentionStep(nn.Module):
@@ -265,6 +326,10 @@ class LeapfrogCrossAttentionStep(nn.Module):
 
     Both kicks share ``force_block``. The action tokens ``U`` reach ``Z_V`` only through
     ``Z_K_mid``. ``gamma`` is applied once per sub-step.
+
+    With ``cond_dim > 0`` the force block is conditioned on a vector ``cond`` (AdaLN-Zero) instead of reading
+    action tokens; the velocity block is never conditioned. With ``v_self_attention_layers > 0`` the drift is
+    followed by ``Z_V_next = self_attn(Z_V_next)`` (before the second kick reads it).
     """
 
     def __init__(
@@ -277,10 +342,14 @@ class LeapfrogCrossAttentionStep(nn.Module):
         num_substeps: int = 1,
         damping: bool = False,
         gamma_init: float = 0.01,
+        cond_dim: int = 0,
+        v_self_attention_layers: int = 0,
     ):
         super().__init__()
         if num_substeps < 1:
             raise ValueError("num_substeps must be >= 1")
+        if v_self_attention_layers < 0:
+            raise ValueError("v_self_attention_layers must be >= 0")
         self.dt = dt
         self.num_substeps = num_substeps
         self.damping = damping
@@ -288,6 +357,14 @@ class LeapfrogCrossAttentionStep(nn.Module):
         self.velocity_block = CrossAttentionBlock(dim, num_heads, mlp_ratio, dropout)
         if damping:
             self.raw_gamma = nn.Parameter(torch.tensor(math.log(gamma_init / (1.0 - gamma_init))))
+        # Created last and only when used, so the default model keeps its modules and initialisation.
+        self.v_self_attention_layers = v_self_attention_layers
+        if cond_dim > 0:
+            self.force_block.enable_conditioning(cond_dim)
+        if v_self_attention_layers > 0:
+            self.v_self_attn = nn.ModuleList(
+                [SelfAttentionBlock(dim, num_heads, mlp_ratio, dropout) for _ in range(v_self_attention_layers)]
+            )
 
     @property
     def gamma(self):
@@ -297,14 +374,19 @@ class LeapfrogCrossAttentionStep(nn.Module):
     def _force_context(z_v: Tensor, u: Optional[Tensor]) -> Tensor:
         return z_v if u is None else torch.cat([z_v, u], dim=1)
 
-    def forward(self, z_k: Tensor, z_v: Tensor, u: Optional[Tensor] = None) -> Tuple[Tensor, Tensor]:
+    def forward(
+        self, z_k: Tensor, z_v: Tensor, u: Optional[Tensor] = None, cond: Optional[Tensor] = None
+    ) -> Tuple[Tensor, Tensor]:
         delta = self.dt / self.num_substeps
         gamma = self.gamma
         for _ in range(self.num_substeps):
-            z_k_mid = z_k - 0.5 * delta * self.force_block(z_k, self._force_context(z_v, u))
+            z_k_mid = z_k - 0.5 * delta * self.force_block(z_k, self._force_context(z_v, u), cond)
             z_v = z_v + delta * self.velocity_block(z_v, z_k_mid)
+            if self.v_self_attention_layers > 0:
+                for block in self.v_self_attn:
+                    z_v = block(z_v)
             z_k = (1.0 - gamma) * z_k_mid - 0.5 * delta * self.force_block(
-                z_k_mid, self._force_context(z_v, u)
+                z_k_mid, self._force_context(z_v, u), cond
             )
         return z_k, z_v
 
@@ -323,21 +405,37 @@ class SymplecticCrossAttentionPredictor(nn.Module):
         num_substeps: int = 1,
         damping: bool = False,
         num_action_tokens: int = 1,
+        action_injection: str = "tokens",
+        v_self_attention_layers: int = 0,
     ):
         super().__init__()
+        if action_injection not in ACTION_INJECTIONS:
+            raise ValueError(f"action_injection must be one of {ACTION_INJECTIONS}, got {action_injection!r}")
         self.dim = dim
         self.action_dim = action_dim
         self.num_action_tokens = num_action_tokens
+        self.action_injection = action_injection
         self.action_encoder = _mlp(action_dim, dim, dim * num_action_tokens)
-        self.step = LeapfrogCrossAttentionStep(
-            dim, num_heads, mlp_ratio, dropout, dt=dt, num_substeps=num_substeps, damping=damping
-        )
+        if action_injection == "tokens" and v_self_attention_layers == 0:
+            # The call of experiments 024-027, kept as it was.
+            self.step = LeapfrogCrossAttentionStep(
+                dim, num_heads, mlp_ratio, dropout, dt=dt, num_substeps=num_substeps, damping=damping
+            )
+        else:
+            self.step = LeapfrogCrossAttentionStep(
+                dim, num_heads, mlp_ratio, dropout, dt=dt, num_substeps=num_substeps, damping=damping,
+                cond_dim=dim * num_action_tokens if action_injection == "adaln_zero" else 0,
+                v_self_attention_layers=v_self_attention_layers,
+            )
 
     def encode_action(self, action: Tensor) -> Tensor:
         """``(B, A)`` -> action tokens ``U`` of shape ``(B, N_U, D)``."""
         return self.action_encoder(action).unflatten(-1, (self.num_action_tokens, self.dim))
 
     def forward(self, z_k: Tensor, z_v: Tensor, action: Tensor) -> Tuple[Tensor, Tensor]:
+        if self.action_injection == "adaln_zero":
+            # The action embedding (B, D * N_U) conditions the force block; no action tokens in its context.
+            return self.step(z_k, z_v, None, self.action_encoder(action))
         return self.step(z_k, z_v, self.encode_action(action))
 
     def rollout(self, z_k_init: Tensor, z_v_init: Tensor, actions: Tensor) -> Tuple[Tensor, Tensor]:
@@ -551,10 +649,16 @@ class LeHamiWorldModel(nn.Module):
         encoder: Optional[nn.Module] = None,
         freeze_encoder: bool = True,
         proprio_dim: int = 0,
+        action_injection: str = "tokens",
+        v_self_attention_layers: int = 0,
     ):
         super().__init__()
         if history < 1:
             raise ValueError("history must be >= 1")
+        if action_injection not in ACTION_INJECTIONS:
+            raise ValueError(f"action_injection must be one of {ACTION_INJECTIONS}, got {action_injection!r}")
+        if int(v_self_attention_layers) != v_self_attention_layers or v_self_attention_layers < 0:
+            raise ValueError("v_self_attention_layers must be an integer >= 0")
         if not 0.0 <= static_init_prob <= 1.0:
             raise ValueError("static_init_prob must be in [0, 1]")
         if proprio_dim < 0:
@@ -579,6 +683,8 @@ class LeHamiWorldModel(nn.Module):
             static_init_prob=static_init_prob,
             loss_kwargs=dict(loss_kwargs or {}),
             proprio_dim=proprio_dim,
+            action_injection=action_injection,
+            v_self_attention_layers=int(v_self_attention_layers),
         )
         self.history = history
         self.rollout_horizon = rollout_horizon
@@ -613,6 +719,8 @@ class LeHamiWorldModel(nn.Module):
             num_substeps=num_substeps,
             damping=damping,
             num_action_tokens=num_action_tokens,
+            action_injection=action_injection,
+            v_self_attention_layers=int(v_self_attention_layers),
         )
         self.loss_fn = LeHamiCrossLoss(dim, **(loss_kwargs or {}))
         if proprio_dim > 0:  # after every other module, see TokenExtractor

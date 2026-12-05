@@ -50,8 +50,8 @@ def save_eraser(E, path):
 
 
 def load_eraser(path):
-    z = np.load(path, allow_pickle=False)
-    d = {k: z[k] for k in z.files}
+    with np.load(path, allow_pickle=False) as z:
+        d = {k: z[k] for k in z.files}
     d["method"] = str(d["method"])
     d["corr_fit"] = float(d["corr_fit"])
     d["readout_std_fit"] = float(d["readout_std_fit"])

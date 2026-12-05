@@ -1,0 +1,2 @@
+boot-refit 1/24 D per seed [0.00432 0.01249 0.01122] mean 0.00934  (140s)
+boot-refit 2/24 D per seed [-0.00055  0.00427  0.00749] mean 0.00373  (367s)

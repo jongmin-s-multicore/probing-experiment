@@ -9,7 +9,7 @@ import time
 
 import numpy as np
 
-from .common import log, write_json, read_json
+from .common import log, write_json
 from . import cache as CA
 from . import evalgrid as EG
 from . import probes as PR

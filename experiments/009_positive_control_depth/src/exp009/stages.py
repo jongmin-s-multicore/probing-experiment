@@ -225,16 +225,7 @@ def read_part(path):
 
 
 def code_version(exp_dir):
-    """Code identity for results.json: git HEAD of the checkout containing exp_dir (None if not a git checkout), plus env EXP009_CODE_REPO_URL / EXP009_CODE_REF set by the Colab notebook."""
-    import subprocess
-    def git(*a):
-        try:
-            r = subprocess.run(["git", "-C", str(exp_dir)] + list(a), capture_output=True, text=True, timeout=20)
-            return r.stdout.strip() if r.returncode == 0 else None
-        except Exception:
-            return None
-    return {"git_head": git("rev-parse", "HEAD"), "git_status_dirty": (bool(git("status", "--porcelain", "--", ".")) if git("rev-parse", "HEAD") else None),
-            "repo_url": os.environ.get("EXP009_CODE_REPO_URL"), "requested_ref": os.environ.get("EXP009_CODE_REF")}
+    return B.C2.code_version(exp_dir, "EXP009")
 
 
 def aggregate(cfg, c4, cfg2, paths, m_ints, overridden, source, strengths, train_seeds, dry_run=False):

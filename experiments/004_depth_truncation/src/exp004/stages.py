@@ -2,10 +2,9 @@
 002 checkpoint; none of this was run on the authoring machine (no GPU, data or checkpoints) except through toy models in selftest."""
 from __future__ import annotations
 
+import csv
 import json
-import os
 import shutil
-import sys
 import time
 from pathlib import Path
 
@@ -268,7 +267,7 @@ def pred_stage(cfg, cfg2, paths, seeds_train, controls, suffix="", fresh=False, 
         if M.encoder_fingerprint(model.encoder) != C["meta"]["encoder_fingerprint"]:
             raise RuntimeError("encoder of %s differs from the Q1 cache encoder" % rdir)
         assert int(tcfg.num_hist) == int(H), "checkpoint num_hist %s != 002 config train.num_hist %s" % (tcfg.num_hist, H)
-        mean, std, norm = M.action_stats_for_run(cfg2, rdir, tcfg)
+        mean, std, _ = M.action_stats_for_run(cfg2, rdir, tcfg)
         L = M.n_blocks(model)
         log("pred seed %d: epoch %d, %d predictor blocks (read from the model), num_hist %d" % (ts, ep, L, H))
         for ctrl in controls:
@@ -382,8 +381,7 @@ def aggregate(cfg, cfg2, paths, dry_run=False):
     mrows = []
     for p in parts:
         if p.name.endswith("_mse.csv"):
-            import csv
-            with open(p) as f:
+            with open(p, encoding="utf-8") as f:
                 mrows += list(csv.DictReader(f))
     if mrows:
         DL.write_rows(mrows, out / "next_z_mse.csv", fields=MSE_FIELDS)
@@ -397,8 +395,8 @@ def aggregate(cfg, cfg2, paths, dry_run=False):
         figs = FG.make(rows, cfg, cfg2, out)
     except ImportError as e:
         figs = "skipped(no matplotlib: %s)" % e
-    from exp002.common import env_info
-    write_json({"experiment": cfg["name"], "pilot": pilot, "config_sha256": __import__("hashlib").sha256(Path(cfg["_config_path"]).read_bytes()).hexdigest(),
+    from exp002.common import env_info, sha256_file
+    write_json({"experiment": cfg["name"], "pilot": pilot, "config_sha256": sha256_file(cfg["_config_path"]),
                 "config002_sha256": cfg2.get("_config002_sha256"), "n_rows_depth_r2": len(rows), "files": ["depth_r2.csv", "summary.json", "next_z_mse.csv"], "figures": figs,
                 "summary": summ, "environment": env_info(), "interpretation": None}, paths["exp"] / "results.json")
     log("aggregate done: %d rows ; summary k_star=%s m_star=%s verdict_H_d=%s pilot=%s" % (len(rows), summ["k_star"], summ["m_star"], summ["verdict_H_d"]["status"], pilot))

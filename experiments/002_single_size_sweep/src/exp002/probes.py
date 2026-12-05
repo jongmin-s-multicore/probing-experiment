@@ -60,6 +60,19 @@ def _make_attentive(d_in, ac):
     return AttentiveProbe()
 
 
+def _as_writable_tensor(arr, device=None, dtype=None):
+    torch = _torch()
+    a = np.asarray(arr)
+    if not a.flags.writeable:
+        a = a.copy()
+    t = torch.as_tensor(a)
+    if dtype is not None:
+        t = t.to(dtype=dtype)
+    if device is not None:
+        t = t.to(device)
+    return t
+
+
 def _train_torch(model, Xtr, ytr, eptr, seed, tc, device, epochs, lr, wd, bs, val_fraction):
     """Generic training loop. Xtr: numpy (N,...) ; returns the model with the best-validation weights (validation = held-out TRAINING episodes)."""
     torch = _torch()
@@ -70,15 +83,15 @@ def _train_torch(model, Xtr, ytr, eptr, seed, tc, device, epochs, lr, wd, bs, va
     val_eps = set(ue[:nval].tolist())
     isval = np.array([e in val_eps for e in eptr])
     ym, ys = float(ytr.mean()), float(ytr.std() + 1e-8)
-    Xt = torch.as_tensor(np.asarray(Xtr)).to(device)
-    yt = torch.as_tensor(((ytr - ym) / ys).astype(np.float32)).to(device)
+    Xt = _as_writable_tensor(Xtr, device=device)
+    yt = _as_writable_tensor(((ytr - ym) / ys).astype(np.float32), device=device)
     tr_idx = np.where(~isval)[0]
     va_idx = np.where(isval)[0]
     model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
     g = torch.Generator().manual_seed(seed)
     best, best_state = np.inf, None
-    for ep in range(epochs):
+    for _ep in range(epochs):
         model.train()
         perm = torch.as_tensor(tr_idx)[torch.randperm(len(tr_idx), generator=g)]
         for i in range(0, len(perm), bs):
@@ -105,7 +118,7 @@ def _predict_torch(model, ym, ys, X, device, bs=512):
     out = []
     with torch.no_grad():
         for i in range(0, len(X), bs):
-            xb = torch.as_tensor(np.asarray(X[i:i + bs])).to(device).float()
+            xb = _as_writable_tensor(X[i:i + bs], device=device, dtype=torch.float32)
             out.append(model(xb).float().cpu().numpy())
     return np.concatenate(out) * ys + ym
 

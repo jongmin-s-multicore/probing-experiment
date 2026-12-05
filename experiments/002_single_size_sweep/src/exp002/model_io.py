@@ -21,7 +21,9 @@ def load_world_model(acwm_src, rdir, device, epoch=None):
     import torch
     import hydra
     from omegaconf import OmegaConf
-    sys.path.insert(0, str(acwm_src))
+    src_str = str(acwm_src)
+    if src_str not in sys.path:
+        sys.path.insert(0, src_str)
     cfg = OmegaConf.load(Path(rdir) / "hydra.yaml")
     ck = Path(rdir) / "checkpoints" / ("model_%s.pth" % epoch if epoch else "model_latest.pth")
     payload = torch.load(ck, map_location=device, weights_only=False)      # trusted: our own checkpoints (torch>=2.6 default weights_only=True fails)
@@ -143,7 +145,11 @@ def rollout(model, z_all, acts, t, horizon, H, n_act_frames=12):
 def frames_to_float(u8):
     """uint8 (..., H, W, 3) numpy/torch -> float tensor (..., 3, H, W) in [-1, 1] (the 001 convention: to_u8 inverts it)."""
     import torch
-    x = torch.as_tensor(np.asarray(u8)).float()
+    if isinstance(u8, torch.Tensor):
+        x = u8.float()
+    else:
+        a = np.asarray(u8)
+        x = torch.as_tensor(a if a.flags.writeable else a.copy()).float()
     x = x.permute(*range(x.ndim - 3), x.ndim - 1, x.ndim - 3, x.ndim - 2)
     return x / 127.5 - 1.0
 
@@ -155,7 +161,6 @@ def to_u8(x):
 
 def action_stats_for_run(cfg, rdir, tcfg):
     """Mean/std of the raw actions of the run's training manifest (as ManifestDataset computes them when normalize_action is true)."""
-    import torch
     from .common import read_json
     from .data import make_dataset_class
     man = read_json(Path(rdir) / "train_manifest.json")["episodes"]

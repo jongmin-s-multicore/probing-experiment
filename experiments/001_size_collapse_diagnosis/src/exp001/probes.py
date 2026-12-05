@@ -18,11 +18,157 @@ from __future__ import annotations
 import warnings
 
 import numpy as np
-from sklearn.linear_model import Ridge, RidgeClassifier
-from sklearn.neural_network import MLPClassifier, MLPRegressor
-from sklearn.model_selection import GroupKFold
 
-warnings.filterwarnings("ignore")
+
+def _group_kfold_splits(groups, n_splits=3):
+    """Deterministic greedy group K-fold matching sklearn.model_selection.GroupKFold."""
+    try:
+        from sklearn.model_selection import GroupKFold
+        return list(GroupKFold(n_splits=n_splits).split(np.zeros(len(groups)), None, groups))
+    except ImportError:
+        u, inv, counts = np.unique(groups, return_inverse=True, return_counts=True)
+        order = np.argsort(-counts, kind="mergesort")
+        fold_sizes = np.zeros(n_splits, dtype=np.int64)
+        group_fold = np.zeros(len(u), dtype=np.int64)
+        for g_idx in order:
+            f = int(np.argmin(fold_sizes))
+            group_fold[g_idx] = f
+            fold_sizes[f] += counts[g_idx]
+        sample_fold = group_fold[inv]
+        return [(np.where(sample_fold != f)[0], np.where(sample_fold == f)[0]) for f in range(n_splits)]
+
+
+def _fit_ridge_np(X, y, alpha):
+    """Closed-form Ridge regression (matches sklearn.linear_model.Ridge)."""
+    X64 = np.asarray(X, dtype=np.float64)
+    y64 = np.asarray(y, dtype=np.float64)
+    xm = X64.mean(0)
+    ym = y64.mean(0)
+    Xc = X64 - xm
+    yc = y64 - ym
+    d = Xc.shape[1]
+    w = np.linalg.solve(Xc.T @ Xc + float(alpha) * np.eye(d), Xc.T @ yc)
+    b = ym - xm @ w
+    return w, b
+
+
+class _NumpyRidge:
+    def __init__(self, alpha=1.0):
+        self.alpha = float(alpha)
+        self.coef_ = None
+        self.intercept_ = None
+
+    def fit(self, X, y):
+        self.coef_, self.intercept_ = _fit_ridge_np(X, y, self.alpha)
+        return self
+
+    def predict(self, X):
+        return np.asarray(X, dtype=np.float64) @ self.coef_ + self.intercept_
+
+
+class _NumpyRidgeClassifier:
+    def __init__(self, alpha=1.0):
+        self.alpha = float(alpha)
+        self.classes_ = None
+        self.coef_ = None
+        self.intercept_ = None
+
+    def fit(self, X, y):
+        y = np.asarray(y)
+        self.classes_ = np.unique(y)
+        Y = np.where(y[:, None] == self.classes_[None, :], 1.0, -1.0)
+        self.coef_, self.intercept_ = _fit_ridge_np(X, Y, self.alpha)
+        return self
+
+    def predict(self, X):
+        scores = np.asarray(X, dtype=np.float64) @ self.coef_ + self.intercept_
+        return self.classes_[np.argmax(scores, axis=1)]
+
+
+def _mlp_fallback(xtr, ytr, xte_list, hidden, max_iter, alpha, seed, is_clf=False):
+    """Pure-numpy 1-hidden-layer ReLU MLP trained with mini-batch Adam + early stopping (no torch or sklearn required)."""
+    rng = np.random.RandomState(int(seed))
+    X = np.asarray(xtr, dtype=np.float32)
+    n, d_in = X.shape
+    if is_clf:
+        classes = np.unique(ytr)
+        k_out = len(classes)
+        Y = np.eye(k_out, dtype=np.float32)[np.searchsorted(classes, ytr)]
+    else:
+        k_out = 1
+        Y = np.asarray(ytr, dtype=np.float32).reshape(n, 1)
+
+    scale1 = np.float32(np.sqrt(2.0 / max(d_in, 1)))
+    scale2 = np.float32(np.sqrt(2.0 / max(hidden, 1)))
+    W1 = rng.randn(d_in, hidden).astype(np.float32) * scale1
+    b1 = np.zeros(hidden, dtype=np.float32)
+    W2 = rng.randn(hidden, k_out).astype(np.float32) * scale2
+    b2 = np.zeros(k_out, dtype=np.float32)
+
+    params = [W1, b1, W2, b2]
+    m_st = [np.zeros_like(p) for p in params]
+    v_st = [np.zeros_like(p) for p in params]
+    lr, beta1, beta2, eps = np.float32(1e-2), np.float32(0.9), np.float32(0.999), np.float32(1e-8)
+    wd = np.float32(float(alpha) / max(n, 1))
+    bs = n if n <= 2048 else 512
+    step = 0
+    best_loss = np.inf
+    no_improve = 0
+
+    for _epoch in range(int(max_iter)):
+        perm = rng.permutation(n) if n > bs else None
+        ep_loss = 0.0
+        for start in range(0, n, bs):
+            idx_b = perm[start:start + bs] if perm is not None else slice(None)
+            Xb = X[idx_b]
+            Yb = Y[idx_b]
+            nb = float(Xb.shape[0])
+            step += 1
+            Z1 = Xb @ W1 + b1
+            H = np.maximum(Z1, np.float32(0.0))
+            O = H @ W2 + b2
+            if is_clf:
+                O_shift = O - O.max(axis=1, keepdims=True)
+                exp_O = np.exp(O_shift)
+                P = exp_O / exp_O.sum(axis=1, keepdims=True)
+                ep_loss += float(-np.sum(Yb * np.log(np.maximum(P, 1e-12))))
+                dO = (P - Yb) / np.float32(nb)
+            else:
+                diff = O - Yb
+                ep_loss += float(np.sum(diff * diff))
+                dO = np.float32(2.0 / nb) * diff
+            dW2 = H.T @ dO + wd * W2
+            db2 = dO.sum(axis=0)
+            dH = dO @ W2.T
+            dZ1 = dH * (Z1 > 0.0)
+            dW1 = Xb.T @ dZ1 + wd * W1
+            db1 = dZ1.sum(axis=0)
+            b1_corr = np.float32(1.0 - float(beta1) ** step)
+            b2_corr = np.float32(1.0 - float(beta2) ** step)
+            for idx, (p, g) in enumerate(zip(params, (dW1, db1, dW2, db2))):
+                m_st[idx] = beta1 * m_st[idx] + (np.float32(1.0) - beta1) * g
+                v_st[idx] = beta2 * v_st[idx] + (np.float32(1.0) - beta2) * (g * g)
+                m_hat = m_st[idx] / b1_corr
+                v_hat = v_st[idx] / b2_corr
+                p -= lr * m_hat / (np.sqrt(v_hat) + eps)
+        mean_loss = ep_loss / max(n, 1)
+        if best_loss - mean_loss > 1e-4:
+            best_loss = mean_loss
+            no_improve = 0
+        else:
+            no_improve += 1
+            if no_improve >= 10:
+                break
+
+    preds = []
+    for xt in xte_list:
+        Xt = np.asarray(xt, dtype=np.float32)
+        out = np.maximum(Xt @ W1 + b1, np.float32(0.0)) @ W2 + b2
+        if is_clf:
+            preds.append(classes[np.argmax(out, axis=1)])
+        else:
+            preds.append(out[:, 0].astype(np.float64))
+    return preds
 
 
 # ------------------------------------------------------------------------------ sample tables
@@ -79,18 +225,34 @@ def _standardize(xtr, xte_list):
 
 
 def pick_alpha(xtr, ytr, eptr, alphas, seed):
-    """Inner GroupKFold(3) over train episodes."""
-    gkf = GroupKFold(n_splits=3)
-    best, best_err = alphas[0], np.inf
-    splits = list(gkf.split(xtr, ytr, eptr))
-    for a in alphas:
-        err = 0.0
+    """Inner GroupKFold(3) over train episodes (single eigendecomposition per fold when sklearn is absent)."""
+    splits = _group_kfold_splits(eptr, n_splits=3)
+    try:
+        from sklearn.linear_model import Ridge as RidgeCls
+        best, best_err = alphas[0], np.inf
+        for a in alphas:
+            err = 0.0
+            for tr, va in splits:
+                m = RidgeCls(alpha=a).fit(xtr[tr], ytr[tr])
+                err += float(((m.predict(xtr[va]) - ytr[va]) ** 2).sum())
+            if err < best_err:
+                best, best_err = a, err
+        return best
+    except ImportError:
+        X64 = np.asarray(xtr, dtype=np.float64)
+        y64 = np.asarray(ytr, dtype=np.float64)
+        errs = np.zeros(len(alphas), dtype=np.float64)
         for tr, va in splits:
-            m = Ridge(alpha=a).fit(xtr[tr], ytr[tr])
-            err += float(((m.predict(xtr[va]) - ytr[va]) ** 2).sum())
-        if err < best_err:
-            best, best_err = a, err
-    return best
+            xm, ym = X64[tr].mean(0), y64[tr].mean()
+            Xc, yc = X64[tr] - xm, y64[tr] - ym
+            lam, V = np.linalg.eigh(Xc.T @ Xc)
+            lam = np.maximum(lam, 0.0)
+            rhs = V.T @ (Xc.T @ yc)
+            Xva_V = (X64[va] - xm) @ V
+            for i, a in enumerate(alphas):
+                pred = ym + Xva_V @ (rhs / (lam + float(a)))
+                errs[i] += float(((pred - y64[va]) ** 2).sum())
+        return alphas[int(np.argmin(errs))]
 
 
 class ProbeFactory:
@@ -108,25 +270,41 @@ class ProbeFactory:
             maj = np.bincount(tr.cls[cmask]).argmax() if cmask.any() else -1
             return [(np.full(len(t), tr.y.mean()), np.full(len(t), maj)) for t in te_list]
         if kind == "ridge":
+            try:
+                from sklearn.linear_model import Ridge as RidgeCls, RidgeClassifier as RidgeClfCls
+            except ImportError:
+                RidgeCls, RidgeClfCls = _NumpyRidge, _NumpyRidgeClassifier
             rc = self.pcfg["models"]["ridge"]
             if key not in self.alpha_cache:
                 self.alpha_cache[key] = pick_alpha(xtr, tr.y, tr.ep, rc["alphas"], seed)
             a = self.alpha_cache[key]
-            reg = Ridge(alpha=a).fit(xtr, tr.y)
-            clf = RidgeClassifier(alpha=a).fit(xtr[cmask], tr.cls[cmask]) if cmask.sum() > 0 and len(np.unique(tr.cls[cmask])) > 1 else None
+            reg = RidgeCls(alpha=a).fit(xtr, tr.y)
+            clf = RidgeClfCls(alpha=a).fit(xtr[cmask], tr.cls[cmask]) if cmask.sum() > 0 and len(np.unique(tr.cls[cmask])) > 1 else None
             for x in xte:
                 outs.append((reg.predict(x), clf.predict(x) if clf is not None else np.full(len(x), -1)))
             return outs
         if kind == "mlp":
             mc = self.pcfg["models"]["mlp"]
             ym, ys = tr.y.mean(), tr.y.std() + 1e-6
-            kw = dict(hidden_layer_sizes=(mc["hidden"],), max_iter=mc["max_iter"], alpha=mc["alpha"],
-                      early_stopping=mc["early_stopping"], random_state=seed)
-            reg = MLPRegressor(**kw).fit(xtr, (tr.y - ym) / ys)
-            clf = MLPClassifier(**kw).fit(xtr[cmask], tr.cls[cmask]) if cmask.sum() > 0 and len(np.unique(tr.cls[cmask])) > 1 else None
-            for x in xte:
-                outs.append((reg.predict(x) * ys + ym, clf.predict(x) if clf is not None else np.full(len(x), -1)))
-            return outs
+            has_clf = cmask.sum() > 0 and len(np.unique(tr.cls[cmask])) > 1
+            try:
+                from sklearn.neural_network import MLPClassifier, MLPRegressor
+                kw = dict(hidden_layer_sizes=(mc["hidden"],), max_iter=mc["max_iter"], alpha=mc["alpha"],
+                          early_stopping=mc["early_stopping"], random_state=seed)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    reg = MLPRegressor(**kw).fit(xtr, (tr.y - ym) / ys)
+                    clf = MLPClassifier(**kw).fit(xtr[cmask], tr.cls[cmask]) if has_clf else None
+                for x in xte:
+                    outs.append((reg.predict(x) * ys + ym, clf.predict(x) if clf is not None else np.full(len(x), -1)))
+                return outs
+            except ImportError:
+                reg_preds = _mlp_fallback(xtr, (tr.y - ym) / ys, xte, mc["hidden"], mc["max_iter"], mc["alpha"], seed, is_clf=False)
+                clf_preds = (
+                    _mlp_fallback(xtr[cmask], tr.cls[cmask], xte, mc["hidden"], mc["max_iter"], mc["alpha"], seed, is_clf=True)
+                    if has_clf else [np.full(len(x), -1) for x in xte]
+                )
+                return [(rp * ys + ym, cp) for rp, cp in zip(reg_preds, clf_preds)]
         raise ValueError(kind)
 
 
@@ -211,7 +389,7 @@ def summarize(s: Samples, yhat, chat, mask, group_ids, n_boot, seed):
 
 
 # ------------------------------------------------------------------------------ protocol driver
-def run_protocol(protocol, ptype_targets, samples, ep_ids, ep_grp, pcfg, kind, pool_key, seed, permute=False, min_k=1, train_gids=None):
+def run_protocol(protocol, ptype_targets, samples, ep_ids, ep_grp, pcfg, kind, pool_key, seed, permute=False, train_gids=None):
     """samples: {type: Samples}. ptype_targets: types to evaluate. Returns {type: (yhat, chat)} aligned with samples[type].
     permute: shuffle labels across episodes (episode-level label permutation) in the TRAINING data only."""
     factory = run_protocol.factory.setdefault(pool_key + kind, ProbeFactory(pcfg))
@@ -220,7 +398,6 @@ def run_protocol(protocol, ptype_targets, samples, ep_ids, ep_grp, pcfg, kind, p
         fold = logo_folds(ep_ids, ep_grp)
     else:
         fold = strat_folds(ep_ids, ep_grp, pcfg["n_folds"], seed)
-    n_f = len(set(fold.values()))
     preds = {t: (np.full(len(samples[t]), np.nan), np.full(len(samples[t]), -1)) for t in ptype_targets}
     eps_of_fold = {f: np.array([e for e, ff in fold.items() if ff == f]) for f in set(fold.values())}
     for f, test_eps in eps_of_fold.items():

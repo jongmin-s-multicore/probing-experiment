@@ -1,0 +1,842 @@
+{
+  "experiment": "014_predictor_passthrough",
+  "hypothesis": "014 (H-pass)",
+  "smoke": true,
+  "pilot": true,
+  "seed": 0,
+  "config_sha256": "670f43e5857639265aecf25407f10538835ce301ca5648d3edf6c588ef5572e9",
+  "code_version": {
+    "git_head": "01d9b8932dfa5d998b1f96716163706ea08defae",
+    "git_status_dirty": true
+  },
+  "environment": {
+    "python": "3.10.22",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "CONDA_DEFAULT_ENV": "base",
+    "python_executable": "/home/jaekyungkim/miniconda3/envs/lab05/bin/python",
+    "numpy": "2.2.6",
+    "yaml": "6.0.3"
+  },
+  "inputs_file": {
+    "path": "/home/jaekyungkim/mylab/experiments/010_source_separation_ib/results/tasks_ts2000.npz",
+    "sha256": "aa74899a56bdf337d09346b8011209b7a0bbc71ea8fdac4755002067cccd4e33",
+    "n": 900,
+    "n_episodes_rows": 590
+  },
+  "cache_files": {
+    "enc_k12_ours": "/home/jaekyungkim/mylab_cache/exp004/enc/tokens_k12.npy",
+    "enc_k12_random": "/home/jaekyungkim/mylab_cache/exp004/enc/rand_k12.npy",
+    "pred_out6_ours": "/home/jaekyungkim/mylab_cache/exp005/feat_pred_out6.npy",
+    "pred_out6_random": "/home/jaekyungkim/mylab_cache/exp005/feat_pred_out6_rand.npy"
+  },
+  "cache_shapes": {
+    "enc_k12_ours": [
+      1800,
+      8,
+      196,
+      384
+    ],
+    "enc_k12_random": [
+      1800,
+      8,
+      196,
+      384
+    ],
+    "pred_out6_ours": [
+      1800,
+      8,
+      196,
+      384
+    ],
+    "pred_out6_random": [
+      1800,
+      8,
+      196,
+      384
+    ]
+  },
+  "frames_cached": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    9,
+    10,
+    11
+  ],
+  "feature_dim_per_input": 75264,
+  "pooling": "none: full (P=196, d=384) token set flattened, as the 005 attentive heads received it (feat[row, fpos])",
+  "alignment_counts": {
+    "input_frame": 900,
+    "predicted_frame": 683,
+    "input_frame_matched_subset": 683
+  },
+  "settings": {
+    "ridge": {
+      "folds": 5,
+      "split_by": "episode",
+      "alpha_grid": [
+        0.1,
+        1,
+        10,
+        100,
+        1000
+      ]
+    },
+    "inner_folds": 3,
+    "bootstrap": {
+      "n": 20,
+      "ci": 0.9,
+      "unit": "episode"
+    },
+    "null_shuffle": {
+      "n": 3
+    },
+    "feature_scaling": "single global scalar per source so centered features have mean square 1 (alpha grid meaning); R2 = 1 - sum SSE / sum SST pooled over folds, SST around train-fold mean"
+  },
+  "pairs": {
+    "input_frame|enc_k12_ours|pred_out6_ours": {
+      "n_inputs": 900,
+      "n_episodes": 590,
+      "cka": {
+        "point": 0.9222902472388642,
+        "ci90": [
+          0.9172088692967135,
+          0.9296167010342251
+        ],
+        "null": {
+          "n": 3,
+          "mean": 0.01632772813375294,
+          "sd": 0.001662492255849489,
+          "q95": 0.017966333890376808,
+          "max": 0.01824420581241776,
+          "min": 0.015273491996832821
+        }
+      },
+      "r2": {
+        "point": 0.7186911792717532,
+        "ci90": [
+          0.7101875433966751,
+          0.7259553108449079
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5,
+        "null": {
+          "n": 3,
+          "mean": -0.5492941349018571,
+          "sd": 0.020620684209781307,
+          "q95": -0.5371182853128412,
+          "max": -0.5370502573705676,
+          "min": -0.5731016105416997
+        }
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.6570770634481775,
+        "ci90": [
+          0.6474689049409219,
+          0.663355865650813
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "input_frame|enc_k12_ours|pred_out6_random": {
+      "n_inputs": 900,
+      "n_episodes": 590,
+      "cka": {
+        "point": 0.9990214473505297,
+        "ci90": [
+          0.9989667440973938,
+          0.9991095522122726
+        ],
+        "null": {
+          "n": 3,
+          "mean": 0.020504142666087636,
+          "sd": 0.0017429564928283724,
+          "q95": 0.022197521840839635,
+          "max": 0.022440423471992148,
+          "min": 0.019060597365803737
+        }
+      },
+      "r2": {
+        "point": 0.8294830461217884,
+        "ci90": [
+          0.8251285336290611,
+          0.8328977734945483
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5,
+        "null": {
+          "n": 3,
+          "mean": -0.551359945437952,
+          "sd": 0.01323333307644248,
+          "q95": -0.5408225097276956,
+          "max": -0.5400047594577149,
+          "min": -0.5658928146986189
+        }
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.8528421743286817,
+        "ci90": [
+          0.8493803893228609,
+          0.8561545455245354
+        ],
+        "alpha_per_fold": [
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0
+        ]
+      }
+    },
+    "input_frame|enc_k12_random|pred_out6_ours": {
+      "n_inputs": 900,
+      "n_episodes": 590,
+      "cka": {
+        "point": 0.8580824493804894,
+        "ci90": [
+          0.8528935857537895,
+          0.8703054707694304
+        ],
+        "null": {
+          "n": 3,
+          "mean": 0.011979665946577666,
+          "sd": 0.0009325689266778649,
+          "q95": 0.012895950222510213,
+          "max": 0.013056438400615792,
+          "min": 0.011431002819557206
+        }
+      },
+      "r2": {
+        "point": 0.5412184792155261,
+        "ci90": [
+          0.5265612530355989,
+          0.5490787451046827
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5,
+        "null": {
+          "n": 3,
+          "mean": -0.5207244867686366,
+          "sd": 0.006189904420803413,
+          "q95": -0.5164888735499332,
+          "max": -0.516314498750442,
+          "min": -0.5278007148101138
+        }
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.631501757301557,
+        "ci90": [
+          0.6204654008307628,
+          0.6374124411181807
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "input_frame|enc_k12_random|pred_out6_random": {
+      "n_inputs": 900,
+      "n_episodes": 590,
+      "cka": {
+        "point": 0.8606755718040637,
+        "ci90": [
+          0.8518141124659279,
+          0.8710672635227679
+        ],
+        "null": {
+          "n": 3,
+          "mean": 0.01486874427055345,
+          "sd": 0.0012107684305912123,
+          "q95": 0.01601983145428708,
+          "max": 0.016171187582021698,
+          "min": 0.013777418924963147
+        }
+      },
+      "r2": {
+        "point": 0.4895367745782274,
+        "ci90": [
+          0.476787707240207,
+          0.4969865713293526
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5,
+        "null": {
+          "n": 3,
+          "mean": -0.5263794377075759,
+          "sd": 0.011644608838955491,
+          "q95": -0.5190566150732085,
+          "max": -0.5189030039089979,
+          "min": -0.5397961936626259
+        }
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.7456512188782838,
+        "ci90": [
+          0.7385305311849751,
+          0.7516826809893326
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "predicted_frame|enc_k12_ours|pred_out6_ours": {
+      "n_inputs": 683,
+      "n_episodes": 489,
+      "cka": {
+        "point": 0.9778267778009381,
+        "ci90": [
+          0.9772385957775683,
+          0.9793925869113108
+        ],
+        "null": {
+          "n": 3,
+          "mean": 0.02106012498669969,
+          "sd": 0.00151393186070769,
+          "q95": 0.022150380546214026,
+          "max": 0.022208488975484712,
+          "min": 0.019344481301836507
+        }
+      },
+      "r2": {
+        "point": 0.8296754845711807,
+        "ci90": [
+          0.8266571034067945,
+          0.83341221833073
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5,
+        "null": {
+          "n": 3,
+          "mean": -0.5130083235944901,
+          "sd": 0.001434075428157093,
+          "q95": -0.5117962652158189,
+          "max": -0.5116836045514335,
+          "min": -0.5145311550367493
+        }
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.620923872273862,
+        "ci90": [
+          0.6171457061250218,
+          0.6275862236888169
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "predicted_frame|enc_k12_ours|pred_out6_random": {
+      "n_inputs": 683,
+      "n_episodes": 489,
+      "cka": {
+        "point": 0.9011623705503953,
+        "ci90": [
+          0.8973469747921514,
+          0.9106958802292842
+        ],
+        "null": {
+          "n": 3,
+          "mean": 0.026201136220876886,
+          "sd": 0.001258816767968949,
+          "q95": 0.027213456918432532,
+          "max": 0.027294518007741714,
+          "min": 0.02482498354023906
+        }
+      },
+      "r2": {
+        "point": 0.49017129625076683,
+        "ci90": [
+          0.47778619596222904,
+          0.498998471628522
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5,
+        "null": {
+          "n": 3,
+          "mean": -0.5161860013670281,
+          "sd": 0.012253829597129888,
+          "q95": -0.5066437089889426,
+          "max": -0.5059556975400208,
+          "min": -0.5297664945318243
+        }
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.4813480495267173,
+        "ci90": [
+          0.47079147482799366,
+          0.4883011196023027
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "predicted_frame|enc_k12_random|pred_out6_ours": {
+      "n_inputs": 683,
+      "n_episodes": 489,
+      "cka": {
+        "point": 0.8790682870241913,
+        "ci90": [
+          0.8749606985485479,
+          0.89225388941133
+        ],
+        "null": {
+          "n": 3,
+          "mean": 0.01643125093694914,
+          "sd": 0.0014893069283172132,
+          "q95": 0.01779020360899581,
+          "max": 0.017947313605671224,
+          "min": 0.014970225566259121
+        }
+      },
+      "r2": {
+        "point": 0.6232407126146595,
+        "ci90": [
+          0.6158597858199585,
+          0.6306457343336387
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5,
+        "null": {
+          "n": 3,
+          "mean": -0.5143338115797488,
+          "sd": 0.032772802139990384,
+          "q95": -0.4842239318321753,
+          "max": -0.48067207699639525,
+          "min": -0.5461387323886551
+        }
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.6525325063039319,
+        "ci90": [
+          0.6461274876785275,
+          0.6597244107733352
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "predicted_frame|enc_k12_random|pred_out6_random": {
+      "n_inputs": 683,
+      "n_episodes": 489,
+      "cka": {
+        "point": 0.8044304300469901,
+        "ci90": [
+          0.7994984335635801,
+          0.821768946469811
+        ],
+        "null": {
+          "n": 3,
+          "mean": 0.020252643374765372,
+          "sd": 0.0016156845037610763,
+          "q95": 0.021692138055597627,
+          "max": 0.021847550511668975,
+          "min": 0.018616953661671657
+        }
+      },
+      "r2": {
+        "point": 0.3214837100920105,
+        "ci90": [
+          0.30477309881391945,
+          0.3347621572771744
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5,
+        "null": {
+          "n": 3,
+          "mean": -0.5210439400646337,
+          "sd": 0.018603932417851892,
+          "q95": -0.5049788571474764,
+          "max": -0.5033910572542992,
+          "min": -0.5404717067535307
+        }
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.5434283631849421,
+        "ci90": [
+          0.5319690264019341,
+          0.5552441184781912
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "input_frame_matched_subset|enc_k12_ours|pred_out6_ours": {
+      "n_inputs": 683,
+      "n_episodes": 489,
+      "cka": {
+        "point": 0.9197588633996275,
+        "ci90": [
+          0.9157143564025207,
+          0.926454051820518
+        ]
+      },
+      "r2": {
+        "point": 0.717860667873321,
+        "ci90": [
+          0.7071507166212844,
+          0.7260451601253519
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.6357559680105476,
+        "ci90": [
+          0.6260437343720404,
+          0.6439925245383263
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "input_frame_matched_subset|enc_k12_ours|pred_out6_random": {
+      "n_inputs": 683,
+      "n_episodes": 489,
+      "cka": {
+        "point": 0.9990418246246634,
+        "ci90": [
+          0.9989759957205716,
+          0.999132608466255
+        ]
+      },
+      "r2": {
+        "point": 0.8103599768666576,
+        "ci90": [
+          0.8067022791722145,
+          0.8146151961813141
+        ],
+        "alpha_per_fold": [
+          100.0,
+          1000.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 1
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.8332624612882125,
+        "ci90": [
+          0.8299513261138549,
+          0.8383280597962252
+        ],
+        "alpha_per_fold": [
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0
+        ]
+      }
+    },
+    "input_frame_matched_subset|enc_k12_random|pred_out6_ours": {
+      "n_inputs": 683,
+      "n_episodes": 489,
+      "cka": {
+        "point": 0.8599061697330173,
+        "ci90": [
+          0.8550595776851319,
+          0.8713145113551773
+        ]
+      },
+      "r2": {
+        "point": 0.5461578166637466,
+        "ci90": [
+          0.530709958478261,
+          0.5534053898323482
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.6276938052170931,
+        "ci90": [
+          0.6174453751209269,
+          0.6397258291321534
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    },
+    "input_frame_matched_subset|enc_k12_random|pred_out6_random": {
+      "n_inputs": 683,
+      "n_episodes": 489,
+      "cka": {
+        "point": 0.8566529038968371,
+        "ci90": [
+          0.8493989354675997,
+          0.8676619382792798
+        ]
+      },
+      "r2": {
+        "point": 0.4857489954022507,
+        "ci90": [
+          0.4781130469653128,
+          0.49759232236872486
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ],
+        "alpha_grid": [
+          0.1,
+          1.0,
+          10.0,
+          100.0,
+          1000.0
+        ],
+        "alpha_at_grid_edge_folds": 5
+      },
+      "r2_reverse_descriptive": {
+        "point": 0.7411631038665873,
+        "ci90": [
+          0.7345493355052339,
+          0.7487836543415343
+        ],
+        "alpha_per_fold": [
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0,
+          1000.0
+        ]
+      }
+    }
+  },
+  "verdict_H_pass": {
+    "input_frame": {
+      "verdict": "criterion_not_met",
+      "point_cka_ge": true,
+      "point_r2_ge": false,
+      "ci_lower_cka_ge": true,
+      "ci_lower_r2_ge": false,
+      "cka_minus_null_mean": 0.978517304684442,
+      "cka_gt_null_q95": true,
+      "invalid_rule": "observed CKA - null mean CKA < 0.10 or observed CKA <= null 95th percentile (experimenter default; raw null stats in results)",
+      "criterion": {
+        "cka_min": 0.9,
+        "r2_min": 0.9
+      }
+    },
+    "predicted_frame": {
+      "verdict": "criterion_not_met",
+      "point_cka_ge": true,
+      "point_r2_ge": false,
+      "ci_lower_cka_ge": false,
+      "ci_lower_r2_ge": false,
+      "cka_minus_null_mean": 0.8749612343295183,
+      "cka_gt_null_q95": true,
+      "invalid_rule": "observed CKA - null mean CKA < 0.10 or observed CKA <= null 95th percentile (experimenter default; raw null stats in results)",
+      "criterion": {
+        "cka_min": 0.9,
+        "r2_min": 0.9
+      }
+    }
+  },
+  "secondary_ours_minus_random": {
+    "input_frame|enc_k12_ours": {
+      "cka_ours_minus_random": -0.07673120011166545,
+      "r2_ours_minus_random": -0.11079186685003517
+    },
+    "input_frame|enc_k12_random": {
+      "cka_ours_minus_random": -0.0025931224235743455,
+      "r2_ours_minus_random": 0.05168170463729871
+    },
+    "predicted_frame|enc_k12_ours": {
+      "cka_ours_minus_random": 0.0766644072505428,
+      "r2_ours_minus_random": 0.33950418832041385
+    },
+    "predicted_frame|enc_k12_random": {
+      "cka_ours_minus_random": 0.07463785697720116,
+      "r2_ours_minus_random": 0.30175700252264903
+    }
+  },
+  "interpretation": null,
+  "elapsed_s": 106.08705306053162
+}

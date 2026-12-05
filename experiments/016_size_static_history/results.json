@@ -1,0 +1,488 @@
+{
+  "experiment": "016_size_static_history",
+  "pilot": false,
+  "pilot_reasons": [],
+  "pilot_config_flag": false,
+  "git_status_dirty": false,
+  "code_version": {
+    "git_head": "0807bff2747e4dee4e9b6eef87abaa60b7697232",
+    "git_status_dirty": false,
+    "git_status_paths_checked": [
+      "run.py",
+      "config.yaml",
+      "src",
+      "colab",
+      "README.md",
+      "CHANGES.md"
+    ],
+    "git_status_porcelain": []
+  },
+  "config_sha256": "81368de3028a68649676f299b4ed5e71bcbd93a668f4c966da7b4fc5425ce91e",
+  "lock_sha256": "2b0838ffd13999d467b0972706951c53e141e2a25b58671134a4dbf6fb555975",
+  "release_checklist": {
+    "pilot_is_false": true,
+    "git_status_dirty_is_false": true,
+    "note": "main run results should have both true (hypotheses.md 016 common rule)"
+  },
+  "stage0": {
+    "present": true,
+    "lock_matches_current_config": true,
+    "created": "2026-11-18 17:05:38"
+  },
+  "inputs": {
+    "s1_json": true,
+    "s2_json": true,
+    "s1_representation_status": {
+      "enc_dino": "ok",
+      "enc_rand": "ok",
+      "pred_b_s0": "ok",
+      "pred_rand_s0": "ok",
+      "pred_b_s1": "ok",
+      "pred_rand_s1": "ok",
+      "pred_b_s2": "ok",
+      "pred_rand_s2": "ok",
+      "pixel16": "ok",
+      "actions": "ok"
+    },
+    "s1_seeds_present": [
+      0,
+      1,
+      2
+    ],
+    "actions_available": true,
+    "pixel16_available": true
+  },
+  "success": {
+    "s1": {
+      "threshold": 0.03,
+      "ci": 0.95,
+      "ci_lower_gt": 0.0,
+      "all_seeds_gt": 0.0,
+      "bootstrap": {
+        "n": 2000,
+        "seed": 16100,
+        "unit": "episode_stratified_by_level"
+      },
+      "primary_protocol": "lolo",
+      "aux_protocol": "group_cv"
+    },
+    "s2": {
+      "threshold": 0.03,
+      "ci": 0.95,
+      "ci_lower_gt": 0.0,
+      "bootstrap": {
+        "n": 2000,
+        "seed": 16200,
+        "unit": "episode_paired_stratified_by_level"
+      },
+      "primary_protocol": "lolo"
+    }
+  },
+  "s1": {
+    "verdict": {
+      "threshold": 0.03,
+      "required_seeds": [
+        0,
+        1,
+        2
+      ],
+      "per_seed_D": {
+        "0": 0.006308783564222764,
+        "1": 0.008209654019275744,
+        "2": 0.009723654473925383
+      },
+      "D_S1": 0.00808069735247463,
+      "ci_lo": 0.00479181378796764,
+      "ci_hi": 0.011238139887738089,
+      "baselines_excess_r2": {
+        "enc_rand": 0.030575400367986682,
+        "pixel16": -0.7376974184928621,
+        "actions": 0.0013391254223181688,
+        "pred_rand": 0.08114339143681122,
+        "early_window_b": 0.0033956164135767585
+      },
+      "baselines_at_or_above_threshold": [
+        "enc_rand",
+        "pred_rand"
+      ],
+      "baselines_not_available": [],
+      "conditions": {
+        "D_S1_ge_threshold": false,
+        "ci_lo_gt_0": true,
+        "all_seeds_D_gt_0": true
+      },
+      "status": "criterion_not_met",
+      "detection_wording_allowed": false,
+      "reading": "criterion_not_met: 조건 ['D_S1_ge_threshold'] 미충족. '(b) predictor 학습이 면적 외 정지 단서를 random-init 이상으로 더하지 않는다' 가 반증 조건의 문장이다 (hypotheses.md 016).",
+      "exploratory_per_seed_available": {
+        "0": 0.006308783564222764,
+        "1": 0.008209654019275744,
+        "2": 0.009723654473925383
+      },
+      "judged": "primary protocol lolo (leave-one-level-out over the 9 test levels), late window frames [8, 9, 10, 11], D_S1 = mean over train seeds of [excess R2 (b)] - [excess R2 random-init predictor]"
+    },
+    "D": {
+      "lolo": {
+        "per_seed": {
+          "0": {
+            "excess_b": 0.08701726895052506,
+            "excess_rand": 0.08070848538630229,
+            "D": 0.006308783564222764,
+            "ci_lo": 0.0017357042449683048,
+            "ci_hi": 0.010302176004661968
+          },
+          "1": {
+            "excess_b": 0.08951507850722303,
+            "excess_rand": 0.08130542448794728,
+            "D": 0.008209654019275744,
+            "ci_lo": 0.0044643526434921905,
+            "ci_hi": 0.011968155279557604
+          },
+          "2": {
+            "excess_b": 0.09113991891010949,
+            "excess_rand": 0.0814162644361841,
+            "D": 0.009723654473925383,
+            "ci_lo": 0.006138064878437778,
+            "ci_hi": 0.013295847059276401
+          }
+        },
+        "D_mean_over_seeds": 0.00808069735247463,
+        "ci_lo": 0.00479181378796764,
+        "ci_hi": 0.011238139887738089,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bootstrap": "episodes redrawn within level (stratified), n=2000, no refit of readers",
+        "excess_b_mean": 0.08922408878928585,
+        "excess_rand_mean": 0.08114339143681122
+      },
+      "group_cv": {
+        "per_seed": {
+          "0": {
+            "excess_b": 0.08547290903218811,
+            "excess_rand": 0.07783954187069211,
+            "D": 0.007633367161495999,
+            "ci_lo": 0.0045588998113765475,
+            "ci_hi": 0.010787694671505855
+          },
+          "1": {
+            "excess_b": 0.08766242986434918,
+            "excess_rand": 0.07689231481399095,
+            "D": 0.010770115050358228,
+            "ci_lo": 0.00733290496606242,
+            "ci_hi": 0.014341002676092002
+          },
+          "2": {
+            "excess_b": 0.08922390806291869,
+            "excess_rand": 0.07797331319418141,
+            "D": 0.01125059486873728,
+            "ci_lo": 0.007783666786027527,
+            "ci_hi": 0.014754277215207603
+          }
+        },
+        "D_mean_over_seeds": 0.00988469236019717,
+        "ci_lo": 0.007063986746766664,
+        "ci_hi": 0.012882355226999492,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bootstrap": "episodes redrawn within level (stratified), n=2000, no refit of readers",
+        "excess_b_mean": 0.08745308231981867,
+        "excess_rand_mean": 0.0775683899596215
+      },
+      "train3": {
+        "per_seed": {
+          "0": {
+            "excess_b": 0.09301755228736186,
+            "excess_rand": 0.08645468288306975,
+            "D": 0.006562869404292113,
+            "ci_lo": 0.0027373979578917533,
+            "ci_hi": 0.010355715549183695
+          },
+          "1": {
+            "excess_b": 0.09753452630709676,
+            "excess_rand": 0.08526905262625067,
+            "D": 0.012265473680846087,
+            "ci_lo": 0.00855552327618807,
+            "ci_hi": 0.015610810824648031
+          },
+          "2": {
+            "excess_b": 0.09372687013522144,
+            "excess_rand": 0.08592750798139437,
+            "D": 0.007799362153827066,
+            "ci_lo": 0.004232045841225784,
+            "ci_hi": 0.011083370879950016
+          }
+        },
+        "D_mean_over_seeds": 0.008875901746321755,
+        "ci_lo": 0.005659251649457348,
+        "ci_hi": 0.011900168783052245,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "bootstrap": "episodes redrawn within level (stratified), n=2000, no refit of readers",
+        "excess_b_mean": 0.09475964957656002,
+        "excess_rand_mean": 0.08588374783023826
+      }
+    },
+    "baselines_excess_lolo_late": {
+      "enc_rand": 0.030575400367986682,
+      "pixel16": -0.7376974184928621,
+      "actions": 0.0013391254223181688,
+      "pred_rand": 0.08114339143681122,
+      "early_window_b": 0.0033956164135767585
+    },
+    "D_encoder_level_descriptive": {
+      "excess_dino": 0.08119144737648042,
+      "excess_rand_encoder": 0.030575400367986682,
+      "D_enc": 0.05061604700849373,
+      "ci_lo": 0.042444186933395335,
+      "ci_hi": 0.060156464246971325,
+      "protocol": "lolo",
+      "window": "late"
+    },
+    "perm_null": {
+      "n": 50,
+      "area_bins": 10,
+      "seed": 16400,
+      "protocol": "lolo",
+      "window": "late",
+      "by_representation": {
+        "enc_dino": {
+          "observed_excess": 0.08119144737648042,
+          "null_mean": 0.0001546702112066028,
+          "null_sd": 0.0013736945893140346,
+          "null_q95": 0.00252632797644797,
+          "null_max": 0.003226484681595266,
+          "p_ge_observed": 0.0196078431372549
+        },
+        "enc_rand": {
+          "observed_excess": 0.030575400367986682,
+          "null_mean": 0.00040687794099027175,
+          "null_sd": 0.002415754408672974,
+          "null_q95": 0.004633510364825009,
+          "null_max": 0.005539189683303045,
+          "p_ge_observed": 0.0196078431372549
+        },
+        "pred_b_s0": {
+          "observed_excess": 0.08701726895052506,
+          "null_mean": 0.0019005509096851547,
+          "null_sd": 0.002263732042168424,
+          "null_q95": 0.0056505010144239885,
+          "null_max": 0.00816812797187283,
+          "p_ge_observed": 0.0196078431372549
+        },
+        "pred_rand_s0": {
+          "observed_excess": 0.08070848538630229,
+          "null_mean": 0.00032294401650344545,
+          "null_sd": 0.0015023774232752985,
+          "null_q95": 0.002766505620360173,
+          "null_max": 0.0031973892561353748,
+          "p_ge_observed": 0.0196078431372549
+        },
+        "pred_b_s1": {
+          "observed_excess": 0.08951507850722303,
+          "null_mean": 0.0021369593905913543,
+          "null_sd": 0.0022150253751734438,
+          "null_q95": 0.006267982253830329,
+          "null_max": 0.008080671931703046,
+          "p_ge_observed": 0.0196078431372549
+        },
+        "pred_rand_s1": {
+          "observed_excess": 0.08130542448794728,
+          "null_mean": 0.0004611426003390986,
+          "null_sd": 0.0014883234267784582,
+          "null_q95": 0.0029622666695127333,
+          "null_max": 0.0035453926864158006,
+          "p_ge_observed": 0.0196078431372549
+        },
+        "pred_b_s2": {
+          "observed_excess": 0.09113991891010949,
+          "null_mean": 0.002070881523077133,
+          "null_sd": 0.0021122013053928774,
+          "null_q95": 0.006294922160400852,
+          "null_max": 0.0075160675680862885,
+          "p_ge_observed": 0.0196078431372549
+        },
+        "pred_rand_s2": {
+          "observed_excess": 0.0814162644361841,
+          "null_mean": 0.000269806858164178,
+          "null_sd": 0.0014831335338478348,
+          "null_q95": 0.002810886167995393,
+          "null_max": 0.003000644852223547,
+          "p_ge_observed": 0.0196078431372549
+        },
+        "D_mean_over_seeds": {
+          "observed": 0.00808069735247463,
+          "null_mean": 0.0016848327827823067,
+          "null_sd": 0.0016448474726339815,
+          "null_q95": 0.004386401554183271,
+          "p_ge_observed": 0.0196078431372549
+        }
+      },
+      "note": "labels s permuted among episodes inside the same quantile bin of the episode's window-mean log area; whole pipeline refit; same permutations for every representation"
+    }
+  },
+  "s2": {
+    "verdict": {
+      "threshold": 0.03,
+      "D_S2": -0.03224392581319613,
+      "ci_lo": -0.05709994403887802,
+      "ci_hi": -0.00987312345318469,
+      "baselines_D_analog": {
+        "enc_rand": -0.035853712363349666,
+        "repeat_dino": -0.09942294171908284
+      },
+      "baselines_at_or_above_threshold": [],
+      "baselines_not_available": [],
+      "conditions": {
+        "D_S2_ge_threshold": false,
+        "ci_lo_gt_0": false
+      },
+      "status": "criterion_not_met",
+      "detection_wording_allowed": false,
+      "reading": "criterion_not_met: 조건 ['D_S2_ge_threshold', 'ci_lo_gt_0'] 미충족. '이력 이득은 면적 이력으로 설명된다' 가 반증 조건의 문장이다 (hypotheses.md 016).",
+      "judged": "primary protocol lolo, window ends at frame 11, D_S2 = [R2(H=4) - R2(H=1)]_DINO - [same]_mask history"
+    },
+    "D": {
+      "lolo": {
+        "D_S2": {
+          "gain_numerator": 0.06406061915055616,
+          "gain_mask": 0.09630454496375229,
+          "D": -0.03224392581319613,
+          "ci_lo": -0.05709994403887802,
+          "ci_hi": -0.00987312345318469
+        },
+        "gains": {
+          "dino": 0.06406061915055616,
+          "rand": 0.060450832600402626,
+          "mask": 0.09630454496375229
+        },
+        "r2_by_H": {
+          "dino": {
+            "1": 0.8176410019652267,
+            "2": 0.8312353261400898,
+            "4": 0.8817016211157829
+          },
+          "rand": {
+            "1": 0.6601761003486336,
+            "2": 0.685524683246202,
+            "4": 0.7206269329490362
+          },
+          "mask": {
+            "1": 0.7569075124694169,
+            "2": 0.7877237100954493,
+            "4": 0.8532120574331692
+          }
+        }
+      },
+      "group_cv": {
+        "D_S2": {
+          "gain_numerator": 0.054631876488644204,
+          "gain_mask": 0.0639637600868298,
+          "D": -0.009331883598185597,
+          "ci_lo": -0.026240737391383627,
+          "ci_hi": 0.006618623762693932
+        },
+        "gains": {
+          "dino": 0.054631876488644204,
+          "rand": 0.053783833597796704,
+          "mask": 0.0639637600868298
+        },
+        "r2_by_H": {
+          "dino": {
+            "1": 0.8593540675329886,
+            "2": 0.8761571117406406,
+            "4": 0.9139859440216328
+          },
+          "rand": {
+            "1": 0.7322391775249467,
+            "2": 0.7566249304209772,
+            "4": 0.7860230111227434
+          },
+          "mask": {
+            "1": 0.8145071543798668,
+            "2": 0.8235273674333811,
+            "4": 0.8784709144666966
+          }
+        }
+      }
+    },
+    "baselines_D_analog_lolo": {
+      "enc_rand": {
+        "gain_numerator": 0.060450832600402626,
+        "gain_mask": 0.09630454496375229,
+        "D": -0.035853712363349666,
+        "ci_lo": -0.06733185727846516,
+        "ci_hi": -0.007319198073577844
+      },
+      "repeat_dino": {
+        "gain_numerator": -0.0031183967553305436,
+        "gain_mask": 0.09630454496375229,
+        "D": -0.09942294171908284,
+        "ci_lo": -0.12335786442979908,
+        "ci_hi": -0.07876592624332267
+      },
+      "note": "enc_rand: same quantity with the random-init encoder in place of DINO. repeat_dino: gain of the last frame repeated H times minus the H=1 value (no new information), minus the mask gain."
+    },
+    "frame0_positive_control_r2_lolo": {
+      "frame0_0": {
+        "dino": 0.9592341508157439,
+        "rand": 0.956790470462403,
+        "mask": 0.9996727517563332
+      },
+      "frame0_0_11": {
+        "dino": 0.9619027851635302,
+        "rand": 0.9130674354243457,
+        "mask": 0.9996673707910753
+      },
+      "frame0_0_8_9_10_11": {
+        "dino": 0.9608134815379245,
+        "rand": 0.8796168934869477,
+        "mask": 0.9996292408047928
+      }
+    },
+    "descriptive_controls_lolo": {
+      "shuffle_time_D_analog": {
+        "gain_numerator": 0.06070723352102381,
+        "gain_mask": 0.09630454496375229,
+        "D": -0.035597311442728485,
+        "ci_lo": -0.05987419674991186,
+        "ci_hi": -0.01361923861047681
+      },
+      "shuffle_time_mask_gain": 0.05223858565130346,
+      "repeat_mask_gain": -0.0022292076348097156,
+      "repeat_dino_gain": -0.0031183967553305436,
+      "shuffle_dino_gain": 0.06070723352102381
+    }
+  },
+  "environment": {
+    "python": "3.9.25",
+    "python_executable": "/home/jaekyungkim/miniconda3/envs/lab07/bin/python",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "CONDA_DEFAULT_ENV": "base",
+    "CONDA_PREFIX": "/home/jaekyungkim/miniconda3",
+    "packages": {
+      "torch": "2.0.1+cpu",
+      "torchvision": "0.15.2+cpu",
+      "numpy": "1.26.4",
+      "scipy": null,
+      "sklearn": null,
+      "yaml": "6.0.3",
+      "cv2": null,
+      "decord": null,
+      "hydra": null,
+      "omegaconf": null,
+      "einops": "0.8.2"
+    },
+    "torch_cuda": null,
+    "cuda_available": false
+  },
+  "interpretation": null
+}

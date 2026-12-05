@@ -176,10 +176,11 @@ def load_erasers(paths, ts, cfg, cfg2, dev):
     """(Eraser torch object, fit_mask, eval_mask, leace dict)."""
     fd = fit_dir(paths)
     leace = ER.load_eraser(fd / ("leace_s%d.npz" % ts))
-    z = np.load(fd / "level_means.npz")
+    with np.load(fd / "level_means.npz") as z:
+        D_arr, fit_mask, eval_mask = z["D"], z["fit_mask"], z["eval_mask"]
     R = LB.random_dirs(int(cfg["erasure"]["random_directions"]), K.M.D_VIS, int(cfg["erasure"]["random_dir_seed"]))
     S = LB.random_signs(int(cfg["erasure"]["random_directions"]), len(cfg2["data"]["levels"]), K.M.P_TOK, int(cfg["erasure"]["random_dir_seed"]))
-    return K.Eraser(leace, z["D"], R, S, dev), z["fit_mask"], z["eval_mask"], leace
+    return K.Eraser(leace, D_arr, R, S, dev), fit_mask, eval_mask, leace
 
 
 # ------------------------------------------------------------------------------------------------ preflight

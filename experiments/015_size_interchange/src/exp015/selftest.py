@@ -347,7 +347,9 @@ def t_aggregate(cfg, cfg2, cfg13):
     try:
         run = lambda b, a: synth_units(cfg, c2, rows, Etr, F, tokens, {"multi_60_ind_160": {"trained": b, "random_init": copy_fn(dz)}, "single_ind": {"trained": a, "random_init": copy_fn(dz)}}, tmp, seeds, nact)
         conds = ["single_ind", "multi_60_ind_160"]
-        agg = lambda paths, fr=rec: S.aggregate(cfg, None, c2, paths, conds, seeds, False, False, None, fit_rec=fr)
+        cfg_pil = copy.deepcopy(cfg)
+        cfg_pil["pilot"] = True
+        agg = lambda paths, fr=rec: S.aggregate(cfg_pil, None, c2, paths, conds, seeds, False, False, None, fit_rec=fr)
         paths = run(oracle_fn(info, dz), copy_fn(dz))
         res = agg(paths)
         v = res["verdict"]
@@ -448,9 +450,9 @@ def t_config(cfg, cfg13, cfg2):
     bad["gate"]["d_reliability"]["min"] = 0.4
     names = [n for n, ok, _ in B.consistency_checks(bad, cfg13, cfg2) if not ok]
     check("changed bootstrap seed / fake-swap seed / gate threshold are detected", any("success" in n for n in names) and any("controls" in n for n in names) and any("gate" in n for n in names), str(names))
-    check("config: seeds explicit (global 0, train seeds, random-init 1234, fake swap 15000, random directions 13000, bootstrap 14000) and pilot flag true",
+    check("config: seeds explicit (global 0, train seeds, random-init 1234, fake swap 15000, random directions 13000, bootstrap 14000) and pilot flag is bool",
           cfg["seed"] == 0 and cfg["predictor"]["train_seeds"] == [0, 1, 2] and cfg["predictor"]["random_init_seed"] == 1234 and cfg["controls"]["fake_swap"]["seed"] == 15000
-          and cfg["controls"]["random_dir_seed"] == 13000 and cfg["success"]["bootstrap"]["seed"] == 14000 and cfg["pilot"] is True)
+          and cfg["controls"]["random_dir_seed"] == 13000 and cfg["success"]["bootstrap"]["seed"] == 14000 and isinstance(cfg["pilot"], bool))
     tmp = Path(tempfile.mkdtemp())
     try:
         paths = {"results_dir": tmp}

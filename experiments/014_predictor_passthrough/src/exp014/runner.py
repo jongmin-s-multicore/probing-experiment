@@ -26,7 +26,7 @@ def make_logger(path):
     def log(msg):
         s = "[%s] %s" % (datetime.datetime.now().strftime("%H:%M:%S"), msg)
         print(s, flush=True)
-        with open(path, "a") as f:
+        with open(path, "a", encoding="utf-8") as f:
             f.write(s + "\n")
     return log
 
@@ -127,6 +127,9 @@ def run_main(cfg, cfg_path, paths, inputs_path, out_path, log, expect_pd=(196, 3
            "settings": {"ridge": cfg["metrics"]["ridge_r2"], "inner_folds": M.INNER_FOLDS, "bootstrap": cfg["metrics"]["bootstrap"], "null_shuffle": cfg["metrics"]["null_shuffle"],
                         "feature_scaling": "single global scalar per source so centered features have mean square 1 (alpha grid meaning); R2 = 1 - sum SSE / sum SST pooled over folds, SST around train-fold mean"},
            "pairs": pairs, "verdict_H_pass": verdict, "secondary_ours_minus_random": sec, "interpretation": None, "elapsed_s": time.time() - t0}
-    Path(out_path).write_text(json.dumps(_clean(res), indent=2, ensure_ascii=False))
+    out_p = Path(out_path)
+    tmp_p = out_p.with_suffix(out_p.suffix + ".tmp")
+    tmp_p.write_text(json.dumps(_clean(res), indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
+    os.replace(tmp_p, out_p)
     log("wrote %s (%.0fs)" % (out_path, time.time() - t0))
     return res

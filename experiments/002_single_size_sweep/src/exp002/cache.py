@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import log, read_json, write_json, run_dir, require
+from .common import log, read_json, write_json, run_dir
 from . import model_io as M
 from .masks import frames_mask_features
 

@@ -1,0 +1,540 @@
+
+[colab] A new version of Colab CLI is available: 0.8.0 (current: 0.7.5)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+$ pip install -q uv && uv venv --python 3.9 /content/venv017
+/tmp/ipykernel_1512/1901449887.py:19: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.
+  tarfile.open('/content/code017.tgz').extractall('/content'); tarfile.open('/content/data017.tgz').extractall('/content')
+warning: The `--system` flag has no effect, `uv venv` always ignores virtual environments when finding a Python interpreter; did you mean `--no-managed-python`?
+Downloading cpython-3.9.25-linux-x86_64-gnu (download) (27.0MiB)
+ Downloaded cpython-3.9.25-linux-x86_64-gnu (download)
+Using CPython 3.9.25
+Creating virtual environment at: venv017
+Activate with: source venv017/bin/activate
+$ uv pip install --python /content/venv017/bin/python --index-strategy unsafe-best-match -r /content/req.txt
+Using Python 3.9.25 environment at: venv017
+Resolved 53 packages in 5.34s
+   Building antlr4-python3-runtime==4.9.3
+Downloading sympy (6.0MiB)
+Downloading opencv-python (58.1MiB)
+Downloading pygments (1.2MiB)
+Downloading hf-xet (4.1MiB)
+Downloading setuptools (1.0MiB)
+Downloading numpy (17.4MiB)
+Downloading pywavelets (4.3MiB)
+Downloading decord (13.0MiB)
+Downloading scikit-image (13.3MiB)
+Downloading pillow (4.3MiB)
+Downloading cmake (28.8MiB)
+Downloading networkx (1.6MiB)
+Downloading scipy (36.8MiB)
+Downloading torchvision (5.8MiB)
+Downloading triton (60.4MiB)
+Downloading torch (1.7GiB)
+ Downloaded networkx
+      Built antlr4-python3-runtime==4.9.3
+ Downloaded pygments
+ Downloaded setuptools
+ Downloaded hf-xet
+ Downloaded torchvision
+ Downloaded pywavelets
+ Downloaded pillow
+ Downloaded sympy
+ Downloaded decord
+ Downloaded scikit-image
+ Downloaded numpy
+ Downloaded scipy
+ Downloaded cmake
+ Downloaded opencv-python
+ Downloaded triton
+ Downloaded torch
+Prepared 53 packages in 21.42s
+Installed 53 packages in 176ms
+ + accelerate==0.26.1
+ + annotated-doc==0.0.5
+ + antlr4-python3-runtime==4.9.3
+ + anyio==4.12.1
+ + certifi==2026.10.23
+ + charset-normalizer==3.5.2
+ + click==8.1.8
+ + cmake==4.4.5
+ + decord==0.6.0
+ + einops==0.4.1
+ + exceptiongroup==1.3.1
+ + filelock==3.19.1
+ + fsspec==2025.10.0
+ + h11==0.16.0
+ + hf-xet==1.8.0
+ + httpcore==1.0.9
+ + httpx==0.28.1
+ + huggingface-hub==1.8.0
+ + hydra-core==1.2.0
+ + idna==3.20
+ + imageio==2.37.2
+ + jinja2==3.1.6
+ + lit==23.1.6
+ + markdown-it-py==3.0.0
+ + markupsafe==3.0.4
+ + mdurl==0.1.2
+ + mpmath==1.3.0
+ + networkx==3.2.1
+ + numpy==1.26.4
+ + omegaconf==2.3.0
+ + opencv-python==4.6.0.66
+ + packaging==26.3
+ + pillow==10.3.0
+ + psutil==5.9.8
+ + pygments==2.21.0
+ + pywavelets==1.6.0
+ + pyyaml==6.0.3
+ + requests==2.32.5
+ + rich==15.0.0
+ + safetensors==0.7.0
+ + scikit-image==0.19.3
+ + scipy==1.13.1
+ + setuptools==80.10.2
+ + shellingham==1.5.4
+ + sympy==1.14.0
+ + tifffile==2024.8.30
+ + torch==2.0.1+cu117
+ + torchvision==0.15.2+cu117
+ + tqdm==4.70.1
+ + triton==2.0.0
+ + typer==0.23.2
+ + typing-extensions==4.16.0
+ + urllib3==2.6.3
+$ git clone --no-checkout https://github.com/jongmin-s-multicore/thread0.git /content/dinowm/acwm_phys_src && git -C /content/dinowm/acwm_phys_src checkout --detach 5a640bed66002eca7bdb31d10b2bde59ad944551
+Cloning into '/content/dinowm/acwm_phys_src'...
+HEAD is now at 5a640be README: adding OoD episodes to training (rollout of the InD-only and InD+OoD models, with Real)
+$ /content/venv017/bin/python /content/prep_cache.py
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+$ nvidia-smi --query-gpu=name,memory.total --format=csv
+name, memory.total [MiB]
+NVIDIA L4, 23034 MiB
+$ /content/venv017/bin/python run.py tracks --max-episodes 4
+[2026-11-18 14:45:38] log file: /content/mylab017/experiments/017_anchor_spring/logs/tracks_20261118-144538.log
+[2026-11-18 14:45:38] stage=tracks dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:45:38] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+Downloading: "https://github.com/facebookresearch/co-tracker/zipball/82e02e8029753ad4ef13cf06be7f4fc5facdda4d" to /content/cache017/torch_home/hub/82e02e8029753ad4ef13cf06be7f4fc5facdda4d.zip
+Downloading: "https://huggingface.co/facebook/cotracker3/resolve/main/scaled_offline.pth" to /content/cache017/torch_home/hub/checkpoints/scaled_offline.pth
+
+  0%|          | 0.00/97.2M [00:00<?, ?B/s]
+  0%|          | 8.00k/97.2M [00:00<2:07:40, 13.3kB/s]
+ 19%|#8        | 18.0M/97.2M [00:00<00:02, 35.5MB/s]  
+ 38%|###7      | 36.5M/97.2M [00:00<00:00, 69.1MB/s]
+ 58%|#####7    | 56.3M/97.2M [00:00<00:00, 101MB/s] 
+ 79%|#######8  | 76.7M/97.2M [00:01<00:00, 129MB/s]
+ 99%|#########8| 95.9M/97.2M [00:01<00:00, 148MB/s]
+100%|##########| 97.2M/97.2M [00:01<00:00, 90.6MB/s]
+[2026-11-18 14:45:51] tracks 4/4 (1.5s/episode, elapsed 6s)
+$ /content/venv017/bin/python run.py manifest
+[2026-11-18 14:45:53] log file: /content/mylab017/experiments/017_anchor_spring/logs/manifest_20261118-144553.log
+[2026-11-18 14:45:53] stage=manifest dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:45:53] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+/content/venv017/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-11-18 14:45:55] manifest: 900 episodes {'a060': 300, 'ind': 300, 'a160': 300} -> /content/cache017/manifest_train_b.json
+$ /content/venv017/bin/python run.py stage1 --variant M0 --max-episodes 3 --max-steps 5
+[2026-11-18 14:45:57] log file: /content/mylab017/experiments/017_anchor_spring/logs/stage1_20261118-144557.log
+[2026-11-18 14:45:57] stage=stage1 dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:45:57] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+/content/venv017/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[0, 2], [1]]
+Downloading: "https://github.com/facebookresearch/dinov2/zipball/85a24602099d397264d5b30461ad7f3bfd726ca1" to /root/.cache/torch/hub/85a24602099d397264d5b30461ad7f3bfd726ca1.zip
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+Downloading: "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth" to /root/.cache/torch/hub/checkpoints/dinov2_vits14_pretrain.pth
+
+  0%|          | 0.00/84.2M [00:00<?, ?B/s]
+ 42%|####1     | 35.0M/84.2M [00:00<00:00, 367MB/s]
+ 86%|########5 | 72.4M/84.2M [00:00<00:00, 382MB/s]
+100%|##########| 84.2M/84.2M [00:00<00:00, 381MB/s]
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-18 14:46:10] stage1 M0: {"variant": "M0", "device": "cuda", "gpu": "NVIDIA L4", "n_steps": 5, "n_episodes": 3, "sec_per_step_all": [2.5286645889282227, 0.8476059436798096, 0.8446266651153564, 0.8425455093383789, 0.4973177909851074], "sec_per_step_median_excl_first": 0.8435860872268677, "peak_vram_mb": 5491.447265625, "last_losses": {"z_loss": 2.622296094894409, "decoder_loss": 0.5313889384269714, "remask_empty": 0.0}, "anchor_module_params": 0, "predictor_params": 19964232, "steps_per_epoch_expected": 1857, "total_steps_expected": 27855, "ckpt_roundtrip": {"ok": true, "max_abs_diff": 0.0, "file_mb": 351.581449508667, "has_decoder_key": true}, "est_hours_per_run_if_median_holds": 6.5272473499178885}
+$ /content/venv017/bin/python run.py stage1 --variant M1 --max-episodes 3 --max-steps 5
+[2026-11-18 14:46:12] log file: /content/mylab017/experiments/017_anchor_spring/logs/stage1_20261118-144612.log
+[2026-11-18 14:46:12] stage=stage1 dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:46:12] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+/content/venv017/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[0, 2], [1]]
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-18 14:46:23] stage1 M1: {"variant": "M1", "device": "cuda", "gpu": "NVIDIA L4", "n_steps": 5, "n_episodes": 3, "sec_per_step_all": [2.6851649284362793, 0.8688499927520752, 0.8650064468383789, 0.8644969463348389, 0.512425422668457], "sec_per_step_median_excl_first": 0.8647516965866089, "peak_vram_mb": 5491.44775390625, "last_losses": {"z_loss": 2.6184496879577637, "decoder_loss": 0.531387984752655, "remask_empty": 0.0}, "anchor_module_params": 0, "predictor_params": 19964232, "steps_per_epoch_expected": 1857, "total_steps_expected": 27855, "ckpt_roundtrip": {"ok": true, "max_abs_diff": 0.0, "file_mb": 351.581449508667, "has_decoder_key": true}, "est_hours_per_run_if_median_holds": 6.691016252338886}
+$ /content/venv017/bin/python run.py stage1 --variant M2 --max-episodes 3 --max-steps 5
+[2026-11-18 14:46:26] log file: /content/mylab017/experiments/017_anchor_spring/logs/stage1_20261118-144626.log
+[2026-11-18 14:46:26] stage=stage1 dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:46:26] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+/content/venv017/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[0, 2], [1]]
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/mylab017/experiments/017_anchor_spring/src/exp017/data.py:100: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  return obs, act, state, {k: torch.as_tensor(v) for k, v in anc.items()}
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/mylab017/experiments/017_anchor_spring/src/exp017/data.py:100: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  return obs, act, state, {k: torch.as_tensor(v) for k, v in anc.items()}
+/content/mylab017/experiments/017_anchor_spring/src/exp017/data.py:100: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  return obs, act, state, {k: torch.as_tensor(v) for k, v in anc.items()}
+/content/mylab017/experiments/017_anchor_spring/src/exp017/data.py:100: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  return obs, act, state, {k: torch.as_tensor(v) for k, v in anc.items()}
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-18 14:46:36] stage1 M2: {"variant": "M2", "device": "cuda", "gpu": "NVIDIA L4", "n_steps": 5, "n_episodes": 3, "sec_per_step_all": [2.525179386138916, 0.8698689937591553, 0.8691027164459229, 0.8627769947052002, 0.518204927444458], "sec_per_step_median_excl_first": 0.8659398555755615, "peak_vram_mb": 5967.046875, "last_losses": {"z_loss": 2.618130922317505, "coord_loss": 0.085745669901371, "decoder_loss": 0.5313892960548401, "remask_empty": 0.0}, "anchor_module_params": 211134, "predictor_params": 19964232, "steps_per_epoch_expected": 1857, "total_steps_expected": 27855, "ckpt_roundtrip": {"ok": true, "max_abs_diff": 0.0, "file_mb": 354.0091190338135, "has_decoder_key": true}, "est_hours_per_run_if_median_holds": 6.700209632515907}
+$ /content/venv017/bin/python run.py stage1 --variant M3 --max-episodes 3 --max-steps 5
+[2026-11-18 14:46:39] log file: /content/mylab017/experiments/017_anchor_spring/logs/stage1_20261118-144639.log
+[2026-11-18 14:46:39] stage=stage1 dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:46:39] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+/content/venv017/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[0, 2], [1]]
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/mylab017/experiments/017_anchor_spring/src/exp017/data.py:100: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  return obs, act, state, {k: torch.as_tensor(v) for k, v in anc.items()}
+/content/mylab017/experiments/017_anchor_spring/src/exp017/data.py:100: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  return obs, act, state, {k: torch.as_tensor(v) for k, v in anc.items()}
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/mylab017/experiments/017_anchor_spring/src/exp017/data.py:100: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  return obs, act, state, {k: torch.as_tensor(v) for k, v in anc.items()}
+/content/mylab017/experiments/017_anchor_spring/src/exp017/data.py:100: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at ../torch/csrc/utils/tensor_numpy.cpp:206.)
+  return obs, act, state, {k: torch.as_tensor(v) for k, v in anc.items()}
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-18 14:46:49] stage1 M3: {"variant": "M3", "device": "cuda", "gpu": "NVIDIA L4", "n_steps": 5, "n_episodes": 3, "sec_per_step_all": [2.53836989402771, 0.8684122562408447, 0.8644797801971436, 0.8623178005218506, 0.5195391178131104], "sec_per_step_median_excl_first": 0.8633987903594971, "peak_vram_mb": 5967.17724609375, "last_losses": {"z_loss": 2.6181249618530273, "coord_loss": 0.08574964106082916, "spring_loss": 0.012737619690597057, "decoder_loss": 0.5313948392868042, "remask_empty": 0.0}, "anchor_module_params": 211134, "predictor_params": 19964232, "steps_per_epoch_expected": 1857, "total_steps_expected": 27855, "ckpt_roundtrip": {"ok": true, "max_abs_diff": 0.0, "file_mb": 354.0091190338135, "has_decoder_key": true}, "est_hours_per_run_if_median_holds": 6.680548140406609}
+$ /content/venv017/bin/python run.py stage1 --variant M2-rand --max-episodes 3 --max-steps 5
+[2026-11-18 14:46:52] log file: /content/mylab017/experiments/017_anchor_spring/logs/stage1_20261118-144652.log
+[2026-11-18 14:46:52] stage=stage1 dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:46:52] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+/content/venv017/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[0, 2], [1]]
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-18 14:47:03] stage1 M2-rand: {"variant": "M2-rand", "device": "cuda", "gpu": "NVIDIA L4", "n_steps": 5, "n_episodes": 3, "sec_per_step_all": [2.518404722213745, 0.8705224990844727, 0.8676948547363281, 0.8643386363983154, 0.5169892311096191], "sec_per_step_median_excl_first": 0.8660167455673218, "peak_vram_mb": 5954.59375, "last_losses": {"z_loss": 2.61795711517334, "decoder_loss": 0.531394362449646, "remask_empty": 0.0}, "anchor_module_params": 211134, "predictor_params": 19964232, "steps_per_epoch_expected": 1857, "total_steps_expected": 27855, "ckpt_roundtrip": {"ok": true, "max_abs_diff": 0.0, "file_mb": 353.6006736755371, "has_decoder_key": true}, "est_hours_per_run_if_median_holds": 6.700804568827152}
+$ /content/venv017/bin/python run.py stage1 --variant M2-nosup --max-episodes 3 --max-steps 5
+[2026-11-18 14:47:05] log file: /content/mylab017/experiments/017_anchor_spring/logs/stage1_20261118-144705.log
+[2026-11-18 14:47:05] stage=stage1 dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:47:05] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+/content/venv017/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[0, 2], [1]]
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-18 14:47:16] stage1 M2-nosup: {"variant": "M2-nosup", "device": "cuda", "gpu": "NVIDIA L4", "n_steps": 5, "n_episodes": 3, "sec_per_step_all": [2.519620418548584, 0.8722324371337891, 0.8754818439483643, 0.8633637428283691, 0.5172507762908936], "sec_per_step_median_excl_first": 0.8677980899810791, "peak_vram_mb": 5954.59375, "last_losses": {"z_loss": 2.6178131103515625, "decoder_loss": 0.5313916206359863, "remask_empty": 0.0}, "anchor_module_params": 211134, "predictor_params": 19964232, "steps_per_epoch_expected": 1857, "total_steps_expected": 27855, "ckpt_roundtrip": {"ok": true, "max_abs_diff": 0.0, "file_mb": 353.6006736755371, "has_decoder_key": true}, "est_hours_per_run_if_median_holds": 6.714587721228599}
+$ /content/venv017/bin/python run.py stage1 --variant M3-remask --max-episodes 3 --max-steps 5
+[2026-11-18 14:47:18] log file: /content/mylab017/experiments/017_anchor_spring/logs/stage1_20261118-144718.log
+[2026-11-18 14:47:18] stage=stage1 dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:47:18] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+/content/venv017/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[[0, 2], [1]]
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+/content/venv017/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_85a24602099d397264d5b30461ad7f3bfd726ca1
+using 3d prop position use_3d_pos=False
+using 3d prop position use_3d_pos=False
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: ProprioceptiveEmbedding(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-18 14:47:29] stage1 M3-remask: {"variant": "M3-remask", "device": "cuda", "gpu": "NVIDIA L4", "n_steps": 5, "n_episodes": 3, "sec_per_step_all": [2.7308614253997803, 0.9373629093170166, 0.9338068962097168, 0.9311642646789551, 0.5609879493713379], "sec_per_step_median_excl_first": 0.9324855804443359, "peak_vram_mb": 5967.2353515625, "last_losses": {"z_loss": 2.618029832839966, "spring_loss": 0.007684898562729359, "decoder_loss": 0.5313962697982788, "remask_empty": 0.0}, "anchor_module_params": 211134, "predictor_params": 19964232, "steps_per_epoch_expected": 1857, "total_steps_expected": 27855, "ckpt_roundtrip": {"ok": true, "max_abs_diff": 0.0, "file_mb": 354.0091800689697, "has_decoder_key": true}, "est_hours_per_run_if_median_holds": 7.215107178688049}
+$ tar -czf /content/out017.tgz -C /content/mylab017/experiments/017_anchor_spring results logs -C /content/cache017 tracks_smoke
+0

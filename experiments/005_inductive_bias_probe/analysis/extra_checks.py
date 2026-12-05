@@ -1,12 +1,22 @@
-"""Extra stats checks for 005: label accuracy of each model, per-model H-f gap, task-bootstrap CI for H-f gap and for ours-vs-random D-IB. Run with lab05 python."""
+"""Extra stats checks for 005: label accuracy of each model, per-model H-f gap, task-bootstrap CI for H-f gap and for ours-vs-random D-IB."""
+from pathlib import Path
 import numpy as np
-R = "/home/jaekyungkim/mylab/experiments/005_inductive_bias_probe/"
-T = np.load(R + "results/tasks.npz", allow_pickle=True)
-lvl, q = T["lvl"], T["q"]; n = len(lvl); L = T["labels_a"]  # (100,9)
+
+EXP_DIR = Path(__file__).resolve().parents[1]
+with np.load(EXP_DIR / "results" / "tasks.npz", allow_pickle=True) as _tz:
+    T = {k: _tz[k] for k in _tz.files}
+lvl, q = T["lvl"], T["q"]
+n = len(lvl)
+L = T["labels_a"]  # (100,9)
 I, J = np.triu_indices(n, 1)
-sl = lvl[I] == lvl[J]; sq = q[I] == q[J]
+sl = lvl[I] == lvl[J]
+sq = q[I] == q[J]
 mE, mN = (~sl & sq), (~sl & ~sq)
-def P(l, m, s): return (np.load(R + f"results/predictions/{l}__{m}__seed{s}.npz")["A"] > .5).astype(np.int8)
+
+
+def P(l, m, s):
+    with np.load(EXP_DIR / "results" / "predictions" / f"{l}__{m}__seed{s}.npz") as z:
+        return (z["A"] > 0.5).astype(np.int8)
 models = {"ours": ("pred_out6", "ours"), "random": ("pred_out6", "random"), "area": ("base", "area"), "oracle_mlp": ("base", "oracle_mlp"), "oracle_linear": ("base", "oracle_linear")}
 Y = {k: np.stack([P(*v, s) for s in range(5)]) for k, v in models.items()}   # (5,100,n)
 truth = L[:, lvl]  # (100,n) true binary label per input

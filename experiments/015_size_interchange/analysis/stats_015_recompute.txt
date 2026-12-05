@@ -1,0 +1,57 @@
+== gate / geometry per directed pair
+pair cos20 sd min | copy_through_real | fakeNM_ct mean sd | |shift|/|d| frob | unscaled/real
+a060>ind 0.954 0.01 0.925 | -2.64 | -0.04 0.936 | 6.44 0.169
+a060>a160 0.98 0.005 0.969 | -2.221 | 0.056 0.766 | 7.86 0.082
+ind>a060 0.954 0.01 0.925 | -2.64 | 0.032 1.065 | 6.44 0.207
+ind>a160 0.964 0.011 0.938 | -2.173 | -0.234 0.95 | 6.33 0.168
+a160>a060 0.98 0.005 0.969 | -2.221 | -0.165 0.946 | 7.86 0.108
+a160>ind 0.964 0.011 0.938 | -2.173 | -0.01 0.733 | 6.33 0.181
+
+== recompute gated mean diff_normmatched (mean over 6 pair diffs) vs stored
+single_ind 0 trained recomp diff=1.4395 stored=1.4395 | moved=1.3659 fakeNM=-0.0736 rand=-0.0095
+single_ind 0 random_init recomp diff=1.5115 stored=1.5115 | moved=1.5302 fakeNM=0.0187 rand=-0.0211
+single_ind 1 trained recomp diff=1.4646 stored=1.4646 | moved=1.4234 fakeNM=-0.0412 rand=0.0001
+single_ind 1 random_init recomp diff=1.5196 stored=1.5196 | moved=1.5377 fakeNM=0.0181 rand=-0.0210
+single_ind 2 trained recomp diff=1.4842 stored=1.4842 | moved=1.4285 fakeNM=-0.0558 rand=-0.0067
+single_ind 2 random_init recomp diff=1.5143 stored=1.5143 | moved=1.5328 fakeNM=0.0185 rand=-0.0213
+multi_60_ind_160 0 trained recomp diff=1.4514 stored=1.4514 | moved=1.4027 fakeNM=-0.0487 rand=0.0091
+multi_60_ind_160 0 random_init recomp diff=1.5115 stored=1.5115 | moved=1.5302 fakeNM=0.0187 rand=-0.0211
+multi_60_ind_160 1 trained recomp diff=1.4964 stored=1.4964 | moved=1.4680 fakeNM=-0.0284 rand=0.0108
+multi_60_ind_160 1 random_init recomp diff=1.5197 stored=1.5197 | moved=1.5378 fakeNM=0.0181 rand=-0.0210
+multi_60_ind_160 2 trained recomp diff=1.4773 stored=1.4773 | moved=1.4318 fakeNM=-0.0456 rand=0.0066
+multi_60_ind_160 2 random_init recomp diff=1.5144 stored=1.5144 | moved=1.5329 fakeNM=0.0185 rand=-0.0213
+
+seed-mean (b)=1.4750 (a)=1.4628 diff b-a=0.0123; seed sd b=0.0226 a=0.0224
+b CIs [(1.417506057875586, 1.4872183114159476), (1.4638574163684421, 1.5307128005845676), (1.4437041060227591, 1.5128614424221283)]
+
+== moved vs -copy_through_real (pure "ignore the shift" prediction), per pair
+pair  -ct  | b-trained s0,s1,s2 | a-trained | b-randinit s0 | ratio moved/-ct (b mean over seeds)
+a060>ind 2.640 | [1.5   1.63  1.526] | [1.368 1.531 1.632] | [1.714 1.731 1.736] [1.714 1.731 1.736] | 0.588
+a060>a160 2.221 | [1.073 1.17  1.112] | [1.006 1.047 1.202] | [1.409 1.418 1.409] [1.409 1.417 1.409] | 0.504
+ind>a060 2.640 | [1.773 1.772 1.821] | [1.76  1.815 1.792] | [1.763 1.776 1.777] [1.763 1.776 1.777] | 0.677
+ind>a160 2.173 | [1.356 1.458 1.436] | [1.409 1.406 1.479] | [1.408 1.408 1.398] [1.408 1.408 1.398] | 0.652
+a160>a060 2.221 | [1.334 1.358 1.338] | [1.321 1.38  1.203] | [1.458 1.462 1.456] [1.458 1.462 1.456] | 0.605
+a160>ind 2.173 | [1.379 1.419 1.358] | [1.332 1.361 1.262] | [1.43  1.431 1.421] [1.43  1.431 1.421] | 0.638
+corr(-ct, b moved) across 6 pairs = 0.7833; corr with a = 0.7631; corr with rand-init = 0.9908
+implied "gain" g=1-moved/(-ct) (fraction of shift copied through along d): b [0.412 0.496 0.323 0.348 0.395 0.362] a [0.428 0.511 0.322 0.341 0.414 0.393] rand [0.346 0.364 0.329 0.354 0.343 0.343]
+
+== (b)-(a) trained diff_normmatched per pair per seed, and trained - random_init
+a060>ind b-a per seed [ 0.0756  0.0343 -0.0908]
+a060>a160 b-a per seed [ 0.0229  0.0559 -0.0955]
+ind>a060 b-a per seed [ 0.0211 -0.027   0.0095]
+ind>a160 b-a per seed [-0.0478  0.0416 -0.0135]
+a160>a060 b-a per seed [-0.0316  0.0082  0.0711]
+a160>ind b-a per seed [0.0315 0.0777 0.0779]
+trained-minus-random-init gated diff, per cond/seed:
+single_ind [-0.072, -0.055, -0.0301]
+multi_60_ind_160 [-0.0601, -0.0233, -0.0371]
+
+== comparator spread (b seed0): per pair fake_normmatched repeat sd vs moved CI
+a060>ind moved 1.500 [1.423,1.580] fakeNM mean -0.093 sd_rep 0.661 range[-1.29,1.11] rand -0.014 resp 69.6 shift_frob 72.8
+a060>a160 moved 1.073 [0.997,1.151] fakeNM mean -0.211 sd_rep 0.534 range[-1.48,0.89] rand -0.059 resp 133.1 shift_frob 150.6
+ind>a060 moved 1.773 [1.711,1.833] fakeNM mean -0.042 sd_rep 0.653 range[-1.35,1.09] rand 0.030 resp 68.2 shift_frob 72.8
+ind>a160 moved 1.356 [1.292,1.419] fakeNM mean 0.074 sd_rep 0.590 range[-1.05,1.11] rand -0.017 resp 91.5 shift_frob 89.6
+a160>a060 moved 1.334 [1.268,1.400] fakeNM mean 0.021 sd_rep 0.570 range[-1.30,1.41] rand 0.085 resp 131.5 shift_frob 150.6
+a160>ind moved 1.379 [1.327,1.433] fakeNM mean -0.041 sd_rep 0.467 range[-1.05,1.14] rand 0.029 resp 87.2 shift_frob 89.6
+
+== moved relative to the S->T / T->S symmetry

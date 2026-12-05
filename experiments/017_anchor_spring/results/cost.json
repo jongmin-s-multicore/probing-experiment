@@ -1,0 +1,66 @@
+{
+ "steps": {
+  "n_train_eps_b": 900,
+  "train_eps_after_split": 810,
+  "slices_per_episode": 55,
+  "steps_per_epoch_expected": 1857,
+  "total_steps_15_epochs": 27855,
+  "config_costs_expected_steps_per_epoch": 1857
+ },
+ "anchor_module_params": 211134,
+ "anchor_module_params_breakdown": {
+  "embed": 157824,
+  "head": 52906,
+  "type_emb": 404
+ },
+ "predictor_params_analytic": 19964232,
+ "anchor_module_params_rel_to_predictor": 0.010575613427052941,
+ "predictor_params_note": "analytic count of the branch ViTPredictor (dim 404, depth 6, heads 16 x 64, mlp 2048); the branch class itself cannot be built on CPU (hard-coded .to('cuda')), Stage 1 prints the real count",
+ "flops": {
+  "K": 32,
+  "predictor_flops_per_sample_196": 8728215552,
+  "flops_per_sample_with_anchors": 10346037248,
+  "added_flops_per_sample": 1617821696,
+  "added_rel": 0.18535537835443228,
+  "note": "analytic forward FLOPs of transformer + anchor module (LayerNorm, softmax, activation ignored), not measured; encoder DINO cost (unchanged) not included"
+ },
+ "measured_gpu_estimates": {
+  "basis": "Colab L4 smoke 2026-11-18: 5 steps x 3 episodes per variant, median step excluding the first; tracks 4 videos. Smoke-only numbers; steady-state data-loading speed with 900 episodes may differ (step time probably data-loading bound, unverified).",
+  "sec_per_step_median": {
+   "M0": 0.8435860872268677,
+   "M1": 0.8647516965866089,
+   "M2": 0.8659398555755615,
+   "M3": 0.8633987903594971,
+   "M2-rand": 0.8660167455673218,
+   "M2-nosup": 0.8677980899810791,
+   "M3-remask": 0.9324855804443359
+  },
+  "peak_vram_mb": {
+   "M0": 5491.447265625,
+   "M1": 5491.44775390625,
+   "M2": 5967.046875,
+   "M3": 5967.17724609375,
+   "M2-rand": 5954.59375,
+   "M2-nosup": 5954.59375,
+   "M3-remask": 5967.2353515625
+  },
+  "tracks_sec_per_video": 1.5386215448379517,
+  "C_tracks_1800_hours": 0.7693107724189758,
+  "D_pilot_11_runs_x_3714_steps_hours": 9.757257061799368,
+  "E_main_21_runs_x_27855_steps_hours_excl_evaluate_and_validation": 141.68856253176926,
+  "E_hours_per_run": {
+   "M0": 6.5272473499178885,
+   "M1": 6.691016252338886,
+   "M2": 6.700209632515907,
+   "M3": 6.680548140406609,
+   "M2-rand": 6.700804568827152,
+   "M2-nosup": 6.714587721228599,
+   "M3-remask": 7.215107178688049
+  },
+  "evaluate_hours": null,
+  "evaluate_note": "rollout/evaluate not measured",
+  "compute_units_used_by_smoke_session": 0.19,
+  "balance_before": 18.42,
+  "balance_after": 18.23
+ }
+}

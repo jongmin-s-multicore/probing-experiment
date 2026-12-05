@@ -5,8 +5,13 @@ Adapted from experiments/001 overnight_status.py (uses parse_intermixed_args: op
   overnight_status.py set     --file F ITEM STAGE STATE [--retries N] [--error TEXT] [--note TEXT]
   overnight_status.py summary --file F
 Errors are NOT swallowed: any exception is printed to stderr and exits 1 (the caller logs stderr)."""
-import argparse, fcntl, json, os, sys
+import argparse
+import fcntl
+import json
+import os
+import sys
 from datetime import datetime
+from pathlib import Path
 
 STAGES = ["train", "cache", "q1", "q2", "q3", "aggregate"]
 
@@ -18,25 +23,34 @@ def now():
 class Locked:
     def __init__(self, path, write=True):
         self.path, self.write = path, write
+        self.lf = None
 
     def __enter__(self):
-        self.lf = open(self.path + ".lock", "w")
-        fcntl.flock(self.lf, fcntl.LOCK_EX)
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self.lf = open(self.path + ".lock", "w", encoding="utf-8")
         try:
-            with open(self.path) as f:
-                self.d = json.load(f)
-        except FileNotFoundError:
-            self.d = {"items": {}, "meta": {}}
-        return self.d
+            fcntl.flock(self.lf, fcntl.LOCK_EX)
+            try:
+                with open(self.path, encoding="utf-8") as f:
+                    self.d = json.load(f)
+            except FileNotFoundError:
+                self.d = {"items": {}, "meta": {}}
+            return self.d
+        except Exception:
+            self.lf.close()
+            raise
 
     def __exit__(self, *a):
-        if a[0] is None and self.write:
-            self.d["updated"] = now()
-            tmp = self.path + ".tmp"
-            with open(tmp, "w") as f:
-                json.dump(self.d, f, indent=2, ensure_ascii=False)
-            os.replace(tmp, self.path)
-        self.lf.close()
+        try:
+            if a[0] is None and self.write:
+                self.d["updated"] = now()
+                tmp = self.path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(self.d, f, indent=2, ensure_ascii=False)
+                os.replace(tmp, self.path)
+        finally:
+            if self.lf is not None:
+                self.lf.close()
 
 
 def new_stage():

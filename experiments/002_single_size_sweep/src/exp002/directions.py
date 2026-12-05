@@ -36,21 +36,32 @@ def ridge_fit(X, y, groups, alphas, k, seed):
     Xs = (X - mu) / sd
     ym = y.mean()
     yc = y - ym
-    d = X.shape[1]
+    n, d = Xs.shape
     folds = group_folds(groups, min(k, len(np.unique(groups))), seed) if k > 1 and len(np.unique(groups)) > 1 else None
-    best_a, best_e = alphas[0], np.inf
+    best_a = alphas[0]
     if folds is not None and len(alphas) > 1:
-        err = np.zeros(len(alphas))
+        al_arr = np.asarray(alphas, dtype=np.float64)
+        err = np.zeros(len(alphas), dtype=np.float64)
         for f in np.unique(folds):
             tr, va = folds != f, folds == f
-            Xt, yt = Xs[tr], yc[tr] - yc[tr].mean()
-            lam, V = np.linalg.eigh(Xt.T @ Xt)
-            bv = V.T @ (Xt.T @ yt)
-            for i, a in enumerate(alphas):
-                w = V @ (bv / (np.maximum(lam, 0) + a))
-                err[i] += float(((Xs[va] @ w + yc[tr].mean() - yc[va]) ** 2).sum())
+            yt_mean = yc[tr].mean()
+            Xt, yt = Xs[tr], yc[tr] - yt_mean
+            if Xt.shape[0] < d:
+                U, s_val, Vt = np.linalg.svd(Xt, full_matrices=False)
+                ut_y = U.T @ yt
+                # shape: (r, n_alphas)
+                coef = (s_val * ut_y)[:, None] / (s_val[:, None] ** 2 + al_arr[None, :])
+                preds = (Xs[va] @ Vt.T) @ coef + yt_mean
+            else:
+                lam, V = np.linalg.eigh(Xt.T @ Xt)
+                bv = V.T @ (Xt.T @ yt)
+                preds = (Xs[va] @ V) @ (bv[:, None] / (np.maximum(lam, 0.0)[:, None] + al_arr[None, :])) + yt_mean
+            err += ((preds - yc[va, None]) ** 2).sum(axis=0)
         best_a = alphas[int(np.argmin(err))]
-    w = np.linalg.solve(Xs.T @ Xs + best_a * np.eye(d), Xs.T @ yc)
+    if n < d:
+        w = Xs.T @ np.linalg.solve(Xs @ Xs.T + float(best_a) * np.eye(n), yc)
+    else:
+        w = np.linalg.solve(Xs.T @ Xs + float(best_a) * np.eye(d), Xs.T @ yc)
     w_raw = w / sd[0]
     nrm = np.linalg.norm(w_raw)
     return {"mu": mu, "sd": sd, "w": w, "b": ym, "alpha": float(best_a), "w_raw": w_raw, "u": w_raw / nrm if nrm > 0 else w_raw}

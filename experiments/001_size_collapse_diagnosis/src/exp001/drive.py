@@ -157,12 +157,14 @@ def split_complete(cfg, dest, split, meta_counter=meta_len):
 # ----------------------------------------------------------------------------- rclone calls
 def _run_streaming(cmd, tail=60):
     """Run, echo output lines, return (returncode, last lines). Output is only echoed, never stored in a file."""
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     last = deque(maxlen=tail)
-    for line in p.stdout:
-        sys.stdout.write(line)
-        last.append(line.rstrip("\n"))
-    return p.wait(), list(last)
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for line in p.stdout:
+            sys.stdout.write(line)
+            last.append(line.rstrip("\n"))
+        rc = p.wait()
+    return rc, list(last)
 
 
 def dry_run_split(d, split, dest):

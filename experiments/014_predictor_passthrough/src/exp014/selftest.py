@@ -123,7 +123,9 @@ def t_integration(cfg):
         check("integration: input_frame R2 ~ 1 for a linear copy of the input frame", pi["r2"]["point"] > 0.95, "R2 %.3f CKA %.3f" % (pi["r2"]["point"], pi["cka"]["point"]))
         check("integration: predicted_frame (wrong frame) R2 ~ 0", pp["r2"]["point"] < 0.1 and ps["r2"]["point"] > 0.95, "pred-frame R2 %.3f, matched-subset input-frame R2 %.3f" % (pp["r2"]["point"], ps["r2"]["point"]))
         check("integration: random-encoder source R2 ~ 0", res["pairs"]["input_frame|enc_k12_random|pred_out6_random"]["r2"]["point"] < 0.1)
-        check("integration: json written with code/config/env fields", all(k in json.load(open(td / "res.json")) for k in ("config_sha256", "code_version", "environment", "seed", "verdict_H_pass")))
+        with open(td / "res.json", encoding="utf-8") as f:
+            res_disk = json.load(f)
+        check("integration: json written with code/config/env fields", all(k in res_disk for k in ("config_sha256", "code_version", "environment", "seed", "verdict_H_pass")))
         # missing-file guard
         os.remove(td / "feat_pred_out6.npy")
         check("guard: missing cache file detected before any computation", not all(p.exists() for p in D.cache_paths(env).values()))
@@ -135,7 +137,8 @@ def t_integration(cfg):
 
 
 def main():
-    cfg = yaml.safe_load(open(D.EXP_DIR / "config.yaml"))
+    with open(D.EXP_DIR / "config.yaml", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
     for f in (t_dual_vs_primal, t_cka, t_folds):
         f()
     t_synth(cfg)

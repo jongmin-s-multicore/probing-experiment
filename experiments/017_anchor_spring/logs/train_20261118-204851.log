@@ -1,0 +1,4 @@
+[2026-11-18 20:48:51] log file: /home/jaekyungkim/mylab/experiments/017_anchor_spring/logs/train_20261118-204851.log
+[2026-11-18 20:48:51] stage=train dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/tmp/exp017_cli_p67vmvq2/res
+[2026-11-18 20:48:51] PREFLIGHT ERROR (no attempt consumed): 2 problems. First: data: metadata.pt missing for test levels ['a026', 'a040', 'a060', 'a080', 'ind', 'a125', 'a160', 'a200', 'a248'] under /tmp/exp017_cli_p67vmvq2/nodata (set EXP017_DATA); GPU stage train needs CUDA (run it in the Colab notebook; --allow-cpu is for smoke only)
+PREFLIGHT ERROR (no attempt consumed): 2 problems. First: data: metadata.pt missing for test levels ['a026', 'a040', 'a060', 'a080', 'ind', 'a125', 'a160', 'a200', 'a248'] under /tmp/exp017_cli_p67vmvq2/nodata (set EXP017_DATA); GPU stage train needs CUDA (run it in the Colab notebook; --allow-cpu is for smoke only)

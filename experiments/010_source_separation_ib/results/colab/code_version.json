@@ -1,0 +1,7 @@
+{
+ "repo_url": "https://github.com/jongmin-s-multicore/probing-experiment.git",
+ "requested_ref": "master",
+ "git_head": "d6b03665b8b52659bd845e5c98e676ffc2c6fe98",
+ "head_subject": "experiments/006: Colab main run results; experiments/010: Colab notebook (cache regen, approval gates), preflight, code_version, config confirmed (delta 0.05, task seeds)",
+ "head_date": "2026-11-10T20:51:45+09:00"
+}

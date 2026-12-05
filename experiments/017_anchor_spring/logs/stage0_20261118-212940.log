@@ -1,0 +1,15 @@
+[2026-11-18 21:29:40] log file: /home/jaekyungkim/mylab/experiments/017_anchor_spring/logs/stage0_20261118-212940.log
+[2026-11-18 21:29:40] stage=stage0 dry_run=False python=/home/jaekyungkim/mylab_cache/exp017/venv_stage0/bin/python conda_env=base pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/017_anchor_spring/results
+[2026-11-18 21:29:41] stage0 P0 plan: 9 levels x 1 episode(s), size 256, K 32, cycle on first 9, synthetic 2
+Using cache found in /home/jaekyungkim/mylab_cache/exp017/torch_home/hub/facebookresearch_co-tracker_82e02e8029753ad4ef13cf06be7f4fc5facdda4d
+/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-11-18 21:29:42] cached ep_a026_episode_00000.npz
+[2026-11-18 21:29:42] cached ep_a040_episode_00000.npz
+[2026-11-18 21:29:42] cached ep_a060_episode_00000.npz
+[2026-11-18 21:29:42] cached ep_a080_episode_00000.npz
+[2026-11-18 21:29:42] cached ep_ind_episode_00000.npz
+[2026-11-18 21:29:42] cached ep_a125_episode_00000.npz
+[2026-11-18 21:29:42] cached ep_a160_episode_00000.npz
+[2026-11-18 21:29:42] cached ep_a200_episode_00000.npz
+[2026-11-18 21:29:42] cached ep_a248_episode_00000.npz

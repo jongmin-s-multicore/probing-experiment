@@ -1,0 +1,19 @@
+name: "019_feature_cf"
+hypothesis: "후보 O (H019-0, H019-a, H019-b, H019-c), 미확정"
+pilot: true
+seed: 0
+env_seeds: [0, 1, 2]        # 제안값, 확인 필요
+env: wall                   # 제안값, 확인 필요 (null 이면 실행 금지)
+n_anchors: 128              # 제안값 (명세 하한)
+n_disturbances: 32          # 제안값 (명세 하한)
+n_alt_actions: 4            # 제안값 (명세 M >= 3)
+disturbance_scale: 0.5      # 행동 변위 sd 대비, 제안값
+disturbance_scales_sensitivity: [0.25, 0.5, 1.0]
+rho_feat_threshold: 0.8     # 제안값, 근거 없음
+gamma_grid: [0.0, 0.5, 1.0] # 주 판정 1.0
+channels: visual            # proprio 는 참고용만
+approved:
+  hypothesis: false
+  download_dinov2: false
+  download_ckpt: false
+  gpu: false

@@ -124,7 +124,8 @@ def stage_analyze(cfg, cfg2, paths, args):
 def stage_figures(cfg, cfg2, paths, args):
     from . import figures as F
     target = Path(paths["exp"]) / ("results_smoke.json" if args.smoke else "results.json")
-    res = json.load(open(target))
+    with open(target, encoding="utf-8") as fh:
+        res = json.load(fh)
     od = B.out_dir(paths, args.smoke)
     frames = {run: od / "extract" / run / "spatial.npz" for run in (res.get("spatial_maps") or {})}
     out = Path(paths["exp"]) / "analysis" / ("smoke" if args.smoke else "main")

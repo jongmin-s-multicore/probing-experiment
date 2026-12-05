@@ -1,0 +1,38 @@
+[2026-11-19 00:07:40] log file: /home/jaekyungkim/mylab/experiments/018_size_oracle_cond/logs/selftest_20261119-000740.log
+[2026-11-19 00:07:40] stage=selftest dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=lab07 pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/results
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: Pro(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: Pro(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-19 00:07:40] ok   config consistency
+[2026-11-19 00:07:40] ok   (a) condition table: monotone, ind = 0, log nominal area
+[2026-11-19 00:07:40] ok   (a) duplicate level conditions are rejected
+[2026-11-19 00:07:40] ok   mixed condition: seeded derangement of the 9 levels, reproducible
+/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-19 00:07:40] ok   build_z == real VWorldModel.encode (concat_dim 1, branch class)
+[2026-11-19 00:07:40] ok   (b) set_cond_slot changes only the proprio channels (real branch model)
+[2026-11-19 00:07:40] ok   (b) open_loop: reset re-sets condition each step, feedback does not; actions replaced; perfect predictor gives E_k = 0
+[2026-11-19 00:07:40] ok   (c) E12: copy predictor = 1, invariant to non-visual channels, rejects 404-dim input
+[2026-11-19 00:07:41] ok   evaluate_modes: shapes, mixed/feedback respond for a proprio-reading toy predictor, batch-size invariance
+[2026-11-19 00:07:41] ok   random-init predictor: rule 1234 + seed reproducible, differs from trained
+[2026-11-19 00:07:41] ok   (e) proprio diagnostics: weight norm, 36 pairwise embedding distances > 0
+[2026-11-19 00:07:41] ok   verdict: criteria, per-seed range rule, mixed rule, falsification split, null sd_N / fewer than 5 seeds -> not_evaluable, interpretation None
+[2026-11-19 00:07:41] ok   manifest (300/level, level order a060/ind/a160, smoke 16/level), condition files, per-episode c
+[2026-11-19 00:07:41] ok   CondDataset: N proprio 0 (== 002), O proprio c by level, base proprio must be zero (F14)
+[2026-11-19 00:07:41] ok   train command == 002 command except the dataset target and the condition file
+[2026-11-19 00:07:41] ok   smoke timing parser (tqdm bars, train.log timestamps)
+[2026-11-19 00:07:41] ok   (d) epoch log check finds z_visual_loss
+[2026-11-19 00:07:41] ok   002 resume patch applies (or is already applied) to the branch train.py
+/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-11-19 00:07:41] ok   action statistics from a run's train_manifest (mean, unbiased std + 1e-6, directory remapped)
+[2026-11-19 00:07:41] selftest: passed=19 failed=0 skipped=0

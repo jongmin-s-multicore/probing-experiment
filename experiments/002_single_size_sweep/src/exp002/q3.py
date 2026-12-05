@@ -331,13 +331,16 @@ def run(cfg, paths, cond, seed, dry_run=False):
     w = rm["w"] / rm["sd"][0]
     readout = {"w": _to_t(w, dev), "b": float(rm["b"] - (rm["mu"][0] * w).sum())}
     hooks = M.StreamHooks(model).install()
-    adapter = ModelAdapter(model, hooks, H, dev)
-    out = {"run": name, "epoch": ep, "n_blocks": L, "layer_rule": rule, "layers": {}, "frames": frames, "num_hist": H,
-           "n_train_samples": len(ytr), "n_eval_samples": len(yev),
-           "readout": "ridge on encoder tokens (pooled 384) of training episodes, primary target; absolute change of its output",
-           "note": "numbers only; independent random directions per training seed"}
-    for tag, j in layers.items():
-        out["layers"][tag] = run_layer(cfg, adapter, j, tag, Ztr, ytr, eptr, Zev, yev, epev, readout, int(seed), 0, j, log_prefix=name + " ")
-    out["behavior_contrast_exploratory"] = behavior_contrast(cfg, adapter, Zev, rows_ev, readout, qi["behavior_pairs"], int(seed))
+    try:
+        adapter = ModelAdapter(model, hooks, H, dev)
+        out = {"run": name, "epoch": ep, "n_blocks": L, "layer_rule": rule, "layers": {}, "frames": frames, "num_hist": H,
+               "n_train_samples": len(ytr), "n_eval_samples": len(yev),
+               "readout": "ridge on encoder tokens (pooled 384) of training episodes, primary target; absolute change of its output",
+               "note": "numbers only; independent random directions per training seed"}
+        for tag, j in layers.items():
+            out["layers"][tag] = run_layer(cfg, adapter, j, tag, Ztr, ytr, eptr, Zev, yev, epev, readout, int(seed), 0, j, log_prefix=name + " ")
+        out["behavior_contrast_exploratory"] = behavior_contrast(cfg, adapter, Zev, rows_ev, readout, qi["behavior_pairs"], int(seed))
+    finally:
+        hooks.remove()
     write_json(out, paths["results_dir"] / name / "q3.json")
     return out

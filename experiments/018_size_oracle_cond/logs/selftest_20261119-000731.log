@@ -1,0 +1,63 @@
+[2026-11-19 00:07:31] log file: /home/jaekyungkim/mylab/experiments/018_size_oracle_cond/logs/selftest_20261119-000731.log
+[2026-11-19 00:07:31] stage=selftest dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=lab07 pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/results
+num_action_repeat: 1
+num_proprio_repeat: 1
+proprio encoder: Pro(
+  (patch_embed): Conv1d(1, 10, kernel_size=(1,), stride=(1,))
+)
+action encoder: Pro(
+  (patch_embed): Conv1d(30, 10, kernel_size=(1,), stride=(1,))
+)
+proprio_dim: 10, after repeat: 10
+action_dim: 10, after repeat: 10
+emb_dim: 404
+Model emb_dim:  404
+[2026-11-19 00:07:31] ok   config consistency
+[2026-11-19 00:07:31] ok   (a) condition table: monotone, ind = 0, log nominal area
+[2026-11-19 00:07:31] ok   (a) duplicate level conditions are rejected
+[2026-11-19 00:07:31] ok   mixed condition: seeded derangement of the 9 levels, reproducible
+/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torchvision/transforms/functional.py:1603: UserWarning: The default value of the antialias parameter of all the resizing transforms (Resize(), RandomResizedCrop(), etc.) will change from None to True in v0.17, in order to be consistent across the PIL and Tensor backends. To suppress this warning, directly pass antialias=True (recommended, future default), antialias=None (current default, which means False for Tensors and True for PIL), or antialias=False (only works on Tensors - PIL will still use antialiasing). This also applies if you are using the inference transforms from the models weights: update the call to weights.transforms(antialias=True).
+  warnings.warn(
+[2026-11-19 00:07:32] FAIL build_z == real VWorldModel.encode (concat_dim 1, branch class): RuntimeError('Input and output sizes should be greater than 0, but got input (H: 4, W: 4) output (H: 0, W: 0)')
+Traceback (most recent call last):
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 24, in check
+    r = fn()
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 149, in <lambda>
+    check("build_z == real VWorldModel.encode (concat_dim 1, branch class)", lambda: t_build_z() if real else "skip")
+  File "/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/src/exp018/selftest.py", line 145, in t_build_z
+    z = m.encode(obs, acts)
+  File "/home/jaekyungkim/acwm_phys_src/models/visual_world_model.py", line 97, in encode
+    z_dct = self.encode_obs(obs)
+  File "/home/jaekyungkim/acwm_phys_src/models/visual_world_model.py", line 129, in encode_obs
+    visual = self.encoder_transform(visual)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torchvision/transforms/transforms.py", line 95, in __call__
+    img = t(img)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1501, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torchvision/transforms/transforms.py", line 361, in forward
+    return F.resize(img, self.size, self.interpolation, self.max_size, self.antialias)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torchvision/transforms/functional.py", line 492, in resize
+    return F_t.resize(img, size=output_size, interpolation=interpolation.value, antialias=antialias)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torchvision/transforms/_functional_tensor.py", line 467, in resize
+    img = interpolate(img, size=size, mode=interpolation, align_corners=align_corners, antialias=antialias)
+  File "/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/nn/functional.py", line 3959, in interpolate
+    return torch._C._nn.upsample_bilinear2d(input, output_size, align_corners, scale_factors)
+RuntimeError: Input and output sizes should be greater than 0, but got input (H: 4, W: 4) output (H: 0, W: 0)
+[2026-11-19 00:07:32] ok   (b) set_cond_slot changes only the proprio channels (real branch model)
+[2026-11-19 00:07:32] ok   (b) open_loop: reset re-sets condition each step, feedback does not; actions replaced; perfect predictor gives E_k = 0
+[2026-11-19 00:07:32] ok   (c) E12: copy predictor = 1, invariant to non-visual channels, rejects 404-dim input
+[2026-11-19 00:07:32] ok   evaluate_modes: shapes, mixed/feedback respond for a proprio-reading toy predictor, batch-size invariance
+[2026-11-19 00:07:32] ok   random-init predictor: rule 1234 + seed reproducible, differs from trained
+[2026-11-19 00:07:32] ok   (e) proprio diagnostics: weight norm, 36 pairwise embedding distances > 0
+[2026-11-19 00:07:32] ok   verdict: criteria, per-seed range rule, mixed rule, falsification split, null sd_N / fewer than 5 seeds -> not_evaluable, interpretation None
+[2026-11-19 00:07:32] ok   manifest (300/level, level order a060/ind/a160, smoke 16/level), condition files, per-episode c
+[2026-11-19 00:07:32] ok   CondDataset: N proprio 0 (== 002), O proprio c by level, base proprio must be zero (F14)
+[2026-11-19 00:07:32] ok   train command == 002 command except the dataset target and the condition file
+[2026-11-19 00:07:32] ok   smoke timing parser (tqdm bars, train.log timestamps)
+[2026-11-19 00:07:32] ok   (d) epoch log check finds z_visual_loss
+[2026-11-19 00:07:32] ok   002 resume patch applies (or is already applied) to the branch train.py
+/home/jaekyungkim/miniconda3/envs/lab07/lib/python3.9/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+[2026-11-19 00:07:32] ok   action statistics from a run's train_manifest (mean, unbiased std + 1e-6, directory remapped)
+[2026-11-19 00:07:32] selftest: passed=18 failed=1 skipped=0
+[2026-11-19 00:07:32]   FAILED build_z == real VWorldModel.encode (concat_dim 1, branch class): RuntimeError('Input and output sizes should be greater than 0, but got input (H: 4, W: 4) output (H: 0, W: 0)')

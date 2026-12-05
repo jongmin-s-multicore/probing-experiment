@@ -28,15 +28,17 @@ ENV = dict(os.environ, DINO_WORK='/content/dinowm', EXP002_CACHE='/content/cache
 
 def sh(cmd, env=None, cwd=None):
     print('$', cmd, flush=True)
-    p = subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    for l in p.stdout:
-        print(l, end='')
-    return p.wait()
+    with subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for l in p.stdout:
+            print(l, end='')
+        return p.wait()
 
 
 def tlog(rec):
     rec['utc'] = time.strftime('%F %T', time.gmtime())
-    open(TIMING, 'a').write(json.dumps(rec) + '\n')
+    with open(TIMING, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(rec) + '\n')
     print('>>>', rec, flush=True)
 
 
@@ -47,7 +49,8 @@ def die(msg, code=2):
 
 def load_cfg():
     import yaml
-    return yaml.safe_load(open(EXP + '/config.yaml'))
+    with open(EXP + '/config.yaml', encoding='utf-8') as f:
+        return yaml.safe_load(f)
 
 
 def run(stage, *a):
@@ -62,7 +65,8 @@ if STEP == 'code':
         die('/content/code020_main.tgz not uploaded')
     if not os.path.isdir(R):
         die('smoke setup has not been done (%s missing)' % R)
-    tarfile.open('/content/code020_main.tgz').extractall('/content')
+    with tarfile.open('/content/code020_main.tgz') as tf:
+        tf.extractall('/content')
     from exp020 import driver as D
     bad = D.flag_problems(load_cfg())
     if bad:
@@ -94,7 +98,11 @@ if STEP == 'data':
     print('to copy: %d files, %.2f GB; free %.2f GB' % (len(todo), need / 1e9, free / 1e9), flush=True)
     if not D.disk_ok(free, need + 1.0e9):          # +1 GB for outputs
         die('not enough free disk in /content: need %.2f GB x1.15, free %.2f GB' % ((need + 1e9) / 1e9, free / 1e9))
-    man = json.load(open('/content/drive_copy_manifest_main.json')) if os.path.exists('/content/drive_copy_manifest_main.json') else {}
+    if os.path.exists('/content/drive_copy_manifest_main.json'):
+        with open('/content/drive_copy_manifest_main.json', encoding='utf-8') as f_man:
+            man = json.load(f_man)
+    else:
+        man = {}
     for s, d, sz in todo:
         assert not os.path.abspath(d).startswith('/content/drive'), d
         os.makedirs(os.path.dirname(d), exist_ok=True)
@@ -107,7 +115,8 @@ if STEP == 'data':
         os.replace(tmp, d)                           # a half-copied file never has the final name
         dt = time.time() - t0
         man[d] = {'bytes': sz, 'sha256': D.sha256(d), 'copy_seconds': round(dt, 2), 'MB_per_s': round(sz / 1e6 / max(dt, 1e-9), 2)}
-        json.dump(man, open('/content/drive_copy_manifest_main.json', 'w'), indent=1)
+        with open('/content/drive_copy_manifest_main.json', 'w', encoding='utf-8') as f_man:
+            json.dump(man, f_man, indent=1)
         tlog({'stage': 'copy_from_drive', 'file': d, 'bytes': sz, 'seconds': round(dt, 2)})
     for s, d, f in files:                            # final size check of everything
         if D.needs_copy(s + '/' + f, d + '/' + f):

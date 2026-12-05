@@ -597,3 +597,10 @@
 - 실행하지 않은 것: 실제 PushT / cloth 데이터, GPU 와 AMP, pod, thread0 의 실제 로더 / `Preprocessor` / planner (proprio 경로, `plan.pairs_file`), 024 / 026 의 실제 기준 결과 읽기, 실제 Drive 업로드, Python 3.9 + torch 2.3 (문법 파싱만 검사), 스모크와 본 실행. results.json 없음.
 - 해석: 없음 (결과 없음). 가설 후보 W 확정, GPU 실행은 사람 승인 대기.
 - 커밋: experimenter 는 커밋하지 않았다. 메인 세션이 사용자 승인 뒤 경로를 지정해 커밋했다 (위 "커밋 상태"). index 에 staged 되어 있던 다른 작업은 건드리지 않았다. push 는 하지 않았다.
+
+## 2026-12-05 / 028-041 (DINO-WM 베이스라인, 1차 / 2차 업그레이드) / 실험 14개 설계, 실행 없음 (메인 세션)
+- 변경점: 사용자 계획서 (2026-12-05) 를 실험 폴더 14개로 나눴다 (`experiments/028_b1_dinowm_pusht` - `041_d2_dmc_ballcup_data`; 폴더마다 `config.yaml`, `README.md`, `.gitignore`). 공통 명세 `notes/specs/exp028_041_program_spec.md`, 가설 후보 X 를 `notes/hypotheses.md` 에 미확정으로 등록. 모든 config 는 `approved: false`. 사용자 선택 (질문 폼): 트랙 접두어 폴더명으로 028 부터 (계획서의 Exp 026 / 027 이 기존 026 / 027 폴더와 겹침), DMControl 수집은 태스크별 2개, 31a / 31b 분리, 설계 뒤 experimenter 구현까지.
+- 코드로 확인한 것 (master 9d6f23b): Z_V 단일 프레임 / Z_K 차분 분리, 4 step rollout loss, 감쇠 게이트 옵션, N_K / N_V 개별 설정은 024 코드에 이미 있다. AdaLN-Zero, EMA, Z_V self-attention, CEM 탐색 러너, 효율 / 장기 rollout 측정, DMControl 전체는 없다. `thread0` 의 MPC 는 반복마다 성공을 판정하므로 action chunk 를 줄이면 판정 횟수가 늘어난다 (명세 4.2 에서 판정 시점을 고정).
+- 결과: 없음. 계획서에 적힌 값 (024 평균 0.56, seed 별 0.68 / 0.40, vision-only DINO-WM 약 0.74) 은 로컬에 `results.json` 이 없어 확인하지 못했고 어떤 기준에도 쓰지 않았다.
+- 해석: 없음. 가설 후보 X 확정, 문턱, GPU 실행은 사람 승인 대기. 구현은 experimenter 가 3단계로 진행 (1단계: 모델과 Push-T LeHami 실험, 2단계: 028 DINO-WM, 3단계: DMControl).
+- 커밋: 하지 않았다.

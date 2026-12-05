@@ -202,7 +202,7 @@ def _train_one(cfg, paths, dist, seed, args, smoke=False, suffix=""):
             log("train %s: RESUMING from checkpoint epoch %s with the patched train.py (training.epochs = total target %d)" % (name, rec["epoch_checkpoint_at_start"], rec["target_total_epochs"]))
     rd.mkdir(parents=True, exist_ok=True)
     write_json(read_json(man), rd / "train_manifest.json")
-    with open(rd / "run_info.txt", "a") as f:
+    with open(rd / "run_info.txt", "a", encoding="utf-8") as f:
         f.write("START exp003 commit=%s dist=%s seed=%s args=%s\n" % (cfg["code"]["commit"], dist, seed, " ".join(cmd)))
     idx = R.record_attempt(rd, rec) if rec else None
     log("train %s: started. After the first epoch check the time per epoch and GPU memory (nvidia-smi); not measured on this GPU before." % name)

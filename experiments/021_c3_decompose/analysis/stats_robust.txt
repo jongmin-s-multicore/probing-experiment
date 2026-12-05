@@ -1,0 +1,64 @@
+== data checks
+('single_ind', 0) nonfinite arrays: []
+('single_ind', 1) nonfinite arrays: []
+('single_ind', 2) nonfinite arrays: []
+('multi_60_ind_160', 0) nonfinite arrays: []
+('multi_60_ind_160', 1) nonfinite arrays: []
+('multi_60_ind_160', 2) nonfinite arrays: []
+('single_ind', 0) same cal__ep/err_ep/err_row/mask_B/mask_C/own_row as ref: True True True True True True | base rk identical: True  rp_all9: True  rd: True  err_norm same: True
+('single_ind', 1) same cal__ep/err_ep/err_row/mask_B/mask_C/own_row as ref: True True True True True True | base rk identical: True  rp_all9: True  rd: False  err_norm same: False
+('single_ind', 2) same cal__ep/err_ep/err_row/mask_B/mask_C/own_row as ref: True True True True True True | base rk identical: True  rp_all9: True  rd: False  err_norm same: False
+('multi_60_ind_160', 0) same cal__ep/err_ep/err_row/mask_B/mask_C/own_row as ref: True True True True True True | base rk identical: True  rp_all9: True  rd: False  err_norm same: False
+('multi_60_ind_160', 1) same cal__ep/err_ep/err_row/mask_B/mask_C/own_row as ref: True True True True True True | base rk identical: True  rp_all9: True  rd: False  err_norm same: False
+('multi_60_ind_160', 2) same cal__ep/err_ep/err_row/mask_B/mask_C/own_row as ref: True True True True True True | base rk identical: True  rp_all9: True  rd: False  err_norm same: False
+item structure: unique eps per (lv,k): {('a026', 1): 24, ('a026', 4): 24, ('a026', 8): 24, ('a026', 12): 24, ('a248', 1): 24, ('a248', 4): 24, ('a248', 8): 24, ('a248', 12): 24}
+same episodes across k (a026): True
+distinct donors (err_ep) per a026,k: {1: 14, 4: 17, 8: 14, 12: 15}
+== B_only |rel| max 0.0017325017325017233 min 0.0  C_only rel sorted [-0.0382 -0.0367  0.1727  0.2514  0.3491  0.3626  0.3763  0.3929  0.4155
+  0.5215  1.3517  1.518 ]
+tol 0.001 ('unresolved', 3, 12)
+tol 0.002 ('test_side', 0, 12)
+tol 0.005 ('test_side', 0, 12)
+tol 0.01 ('test_side', 0, 12)
+tol 0.02 ('test_side', 0, 12)
+tol 0.03 ('test_side', 0, 12)
+tol 0.0367 ('test_side', 0, 12)
+tol 0.04 ('unresolved', 0, 10)
+tol 0.05 ('unresolved', 0, 10)
+tol 0.075 ('unresolved', 0, 10)
+tol 0.1 ('unresolved', 0, 10)
+tol 0.15 ('unresolved', 0, 10)
+tol 0.1727 ('unresolved', 0, 10)
+tol 0.18 ('unresolved', 0, 9)
+tol 0.2 ('unresolved', 0, 9)
+tol 0.3 ('unresolved', 0, 8)
+C cells with CI lo>0.1: 7  CI lo>0: 10  CI includes 0: 2
+B cells with CI inside (-0.1,0.1): 12  max|CI end| 0.004549258746991005
+== per-item concentration (C_only delta, a026, single_ind)
+rd 8 0 rel 0.349 top1 0.35 top3 0.56 n_pos 20 n>10% 17 LOO[0.233,0.381] median item rel 0.191
+rd 8 1 rel -0.038 top1 nan top3 nan n_pos 10 n>10% 8 LOO[-0.059,-0.017] median item rel -0.013
+rd 8 2 rel 0.173 top1 0.30 top3 0.65 n_pos 14 n>10% 12 LOO[0.124,0.208] median item rel 0.111
+rd 12 0 rel 1.518 top1 0.14 top3 0.40 n_pos 19 n>10% 17 LOO[1.315,1.720] median item rel 0.805
+rd 12 1 rel 0.521 top1 0.32 top3 0.87 n_pos 16 n>10% 12 LOO[0.366,0.611] median item rel 0.110
+rd 12 2 rel 0.416 top1 0.17 top3 0.46 n_pos 19 n>10% 15 LOO[0.353,0.467] median item rel 0.237
+rk 8 0 rel 0.376 top1 0.33 top3 0.58 n_pos 19 n>10% 15 LOO[0.257,0.411] median item rel 0.181
+rk 8 1 rel -0.037 top1 nan top3 nan n_pos 10 n>10% 4 LOO[-0.063,-0.017] median item rel -0.106
+rk 8 2 rel 0.251 top1 0.24 top3 0.54 n_pos 19 n>10% 12 LOO[0.196,0.277] median item rel 0.104
+rk 12 0 rel 1.352 top1 0.13 top3 0.38 n_pos 21 n>10% 17 LOO[1.196,1.496] median item rel 0.666
+rk 12 1 rel 0.393 top1 0.32 top3 0.94 n_pos 13 n>10% 9 LOO[0.272,0.478] median item rel 0.045
+rk 12 2 rel 0.363 top1 0.18 top3 0.52 n_pos 17 n>10% 14 LOO[0.299,0.426] median item rel 0.275
+a026 k 8 base rk area per item: mean 526 min 46 max 1137; rd base mean 542
+a026 k 12 base rk area per item: mean 495 min 27 max 1108; rd base mean 481
+== item-level delta correlation (C_only a026 k12)
+s 0 corr RD,RK deltas 0.9711076525864076
+s 1 corr RD,RK deltas 0.9592300675687203
+s 2 corr RD,RK deltas 0.8239318586901379
+corr across seeds (RK k12 item deltas): 0.7139144733962547 0.7162801188189459 0.7632398762223213
+s 0 corr k8,k12 RK deltas -0.002926237356708745
+s 1 corr k8,k12 RK deltas 0.29541390797539063
+s 2 corr k8,k12 RK deltas -0.19211483816062552
+== seed spread of C_only rel (single_ind a026): mean, sd, CV
+rd 8 [ 0.3491 -0.0382  0.1727] mean 0.161 sd 0.194
+rd 12 [1.518  0.5215 0.4155] mean 0.818 sd 0.608
+rk 8 [ 0.3763 -0.0367  0.2514] mean 0.197 sd 0.212
+rk 12 [1.3517 0.3929 0.3626] mean 0.702 sd 0.563

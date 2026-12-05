@@ -19,10 +19,11 @@ PROV = '/content/provenance.json'
 
 def sh(cmd, env=None, cwd=None):
     print('$', cmd, flush=True)
-    p = subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    for l in p.stdout:
-        print(l, end='')
-    return p.wait()
+    with subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for l in p.stdout:
+            print(l, end='')
+        return p.wait()
 
 
 def sha256(path):
@@ -34,7 +35,10 @@ def sha256(path):
 
 
 def prov():
-    return json.load(open(PROV)) if os.path.exists(PROV) else {}
+    if not os.path.exists(PROV):
+        return {}
+    with open(PROV, encoding='utf-8') as f:
+        return json.load(f)
 
 
 def env_for_run():
@@ -46,7 +50,8 @@ def env_for_run():
 
 def tlog(rec):
     rec['utc'] = time.strftime('%F %T', time.gmtime())
-    open(TIMING, 'a').write(json.dumps(rec) + '\n')
+    with open(TIMING, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(rec) + '\n')
     print('>>>', rec, flush=True)
 
 
@@ -59,7 +64,8 @@ def run(stage, *a):
 
 def fail(msg):
     print('SETUP FAILED:', msg, flush=True)
-    open(BAD, 'w').write(msg + '\n')
+    with open(BAD, 'w', encoding='utf-8') as f:
+        f.write(msg + '\n')
     if os.path.exists(OK):
         os.remove(OK)
     sys.exit(2)
@@ -86,13 +92,15 @@ if STEP == 'setup':
     if not os.path.exists('/content/code021.tgz'):
         fail('/content/code021.tgz not uploaded')
     if not os.path.isdir(R):
-        tarfile.open('/content/code021.tgz').extractall('/content')
+        with tarfile.open('/content/code021.tgz') as tf:
+            tf.extractall('/content')
         src_root = [d for d in os.listdir('/content') if os.path.isdir('/content/%s/experiments/021_c3_decompose' % d)]
         if not src_root:
             fail('code tarball layout unexpected')
         if src_root[0] != 'mylab':
             os.rename('/content/' + src_root[0], R)
-    json.dump({'git_commit': gc, 'code021_sha256': sha256('/content/code021.tgz'), 'utc': time.strftime('%F %T', time.gmtime())}, open(PROV, 'w'))
+    with open(PROV, 'w', encoding='utf-8') as f_prov:
+        json.dump({'git_commit': gc, 'code021_sha256': sha256('/content/code021.tgz'), 'utc': time.strftime('%F %T', time.gmtime())}, f_prov)
     print('provenance:', prov(), flush=True)
     if not os.path.exists(PY):
         sh('pip install -q uv && uv venv --python 3.9 %s' % VENV)
@@ -119,12 +127,14 @@ if STEP == 'setup':
                 fail('size mismatch after copy: %s' % s)
             manifest['%s/%s' % (r, f)] = {'bytes': sz, 'sha256': sha256(d), 'copy_seconds': round(dt, 2)}
             tlog({'stage': 'copy_from_drive', 'file': '%s/%s' % (r, f), 'bytes': sz, 'seconds': round(dt, 2)})
-    json.dump(manifest, open('/content/drive_copy_manifest_smoke021.json', 'w'), indent=1)
+    with open('/content/drive_copy_manifest_smoke021.json', 'w', encoding='utf-8') as f_man:
+        json.dump(manifest, f_man, indent=1)
     sh('%s -c "import torch,hydra,cv2;print(torch.__version__,torch.cuda.is_available(),cv2.__version__)"' % PY)
     bad = [st for st in ('check', 'selftest') if run(st) != 0]
     if bad:
         fail('stage(s) failed in setup: %s (see logs in %s/logs)' % (bad, EXP))
-    open(OK, 'w').write('ok\n')
+    with open(OK, 'w', encoding='utf-8') as f_ok:
+        f_ok.write('ok\n')
     print('SETUP OK', flush=True)
 elif STEP == 'smoke':
     if not os.path.exists(OK):
@@ -144,7 +154,8 @@ elif STEP == 'pack':
     files += [f for f in ('results_smoke.json',) if os.path.exists(EXP + '/' + f)]
     man = {f: {'bytes': os.path.getsize(EXP + '/' + f), 'sha256': sha256(EXP + '/' + f)} for f in sorted(files)}
     man['_provenance'] = prov()
-    json.dump(man, open('/content/pack_manifest_smoke021.json', 'w'), indent=1)
+    with open('/content/pack_manifest_smoke021.json', 'w', encoding='utf-8') as f_pk:
+        json.dump(man, f_pk, indent=1)
     sh('tar -czf /content/out021_smoke.tgz -C %s results logs results_smoke.json -C /content timing_smoke021.jsonl provenance.json drive_copy_manifest_smoke021.json pack_manifest_smoke021.json -C /content/cache021 smoke/prep_meta.json' % EXP)
     print('PACK_SHA256', sha256('/content/out021_smoke.tgz'), flush=True)
     sh('ls -l /content/out021_smoke.tgz')

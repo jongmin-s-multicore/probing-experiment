@@ -92,7 +92,13 @@ class Bootstrap:
 
         pt = f(ones)[0]
         bt = f(None)
-        return {"point": float(np.nanmean(pt)), "per_probe_seed": pt, "boot": np.nanmean(bt, axis=1)}
+        pt_mean = float(np.nanmean(pt)) if np.isfinite(pt).any() else float("nan")
+        fin = np.isfinite(bt)
+        cnt = fin.sum(axis=1)
+        s = np.where(fin, bt, 0.0).sum(axis=1)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            bt_mean = np.where(cnt > 0, s / cnt, np.nan)
+        return {"point": pt_mean, "per_probe_seed": pt, "boot": bt_mean}
 
 
 def ci95(boot):

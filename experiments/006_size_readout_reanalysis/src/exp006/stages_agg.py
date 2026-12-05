@@ -58,7 +58,8 @@ def stage_aggregate(cfg, cfg2, paths, started_at, dry_run=False):
     if dry_run:
         return res
     B.probe_output_dir(paths)
-    B.write_json(paths, res, B.EXP_DIR / cfg["outputs"]["results_json_exp"])
+    exp_dir = Path(paths.get("exp", B.EXP_DIR))
+    B.write_json(paths, res, exp_dir / cfg["outputs"]["results_json_exp"])
     B.write_json(paths, res, Path(paths["work_root"]) / cfg["outputs"]["results_json_work"])
-    log("results.json written to the experiment folder and to %s" % (Path(paths["work_root"]) / cfg["outputs"]["results_json_work"]))
+    log("results.json written to %s and to %s" % (exp_dir / cfg["outputs"]["results_json_exp"], Path(paths["work_root"]) / cfg["outputs"]["results_json_work"]))
     return res

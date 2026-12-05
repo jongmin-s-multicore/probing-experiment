@@ -1,0 +1,34 @@
+boot-refit 1/2 D per seed [0.00432 0.01249 0.01122] mean 0.00934  (20s)
+boot-refit 2/2 D per seed [-0.00055  0.00427  0.00749] mean 0.00373  (44s)
+train-bootstrap refit D_S1: mean 0.00654 sd 0.00396 min 0.00373 max 0.00934; percentile CI [0.00387 0.0092 ]; frac>=0.03 0.000; each-seed >0 in every rep: False; seed-sd within rep (mean) 0.00422
+
+== pixel16 diagnostics (lolo late)
+baseline pipeline excess -0.7377
+a026 reader-only R2 contrib: SSE_sz-alone 166.5 vs var-sum 647.1 ; excess contrib pooled -0.0013
+a040 reader-only R2 contrib: SSE_sz-alone 36.1 vs var-sum 282.1 ; excess contrib pooled 0.0039
+a060 reader-only R2 contrib: SSE_sz-alone 15.2 vs var-sum 75.2 ; excess contrib pooled 0.0040
+a080 reader-only R2 contrib: SSE_sz-alone 19.3 vs var-sum 8.2 ; excess contrib pooled 0.0036
+ind reader-only R2 contrib: SSE_sz-alone 27.0 vs var-sum 2.5 ; excess contrib pooled 0.0039
+a125 reader-only R2 contrib: SSE_sz-alone 54.7 vs var-sum 36.3 ; excess contrib pooled 0.0020
+a160 reader-only R2 contrib: SSE_sz-alone 76.3 vs var-sum 120.6 ; excess contrib pooled -0.0013
+a200 reader-only R2 contrib: SSE_sz-alone 263.3 vs var-sum 238.5 ; excess contrib pooled -0.0068
+a248 reader-only R2 contrib: SSE_sz-alone 9988.0 vs var-sum 389.5 ; excess contrib pooled -0.7457
+ z (reader slope output, held-out) level a026 mean -0.737 sd 0.199   true s -1.351
+ z (reader slope output, held-out) level ind mean -0.018 sd 0.259   true s 0.000
+ z (reader slope output, held-out) level a200 mean 0.736 sd 0.810   true s 0.693
+ z (reader slope output, held-out) level a248 mean 0.879 sd 4.997   true s 0.908
+pixel16 forced alpha 1000.0 excess -0.7377
+pixel16 forced alpha 10000.0 excess -0.3077
+pixel16 forced alpha 100000.0 excess -0.0334
+pixel16 stage2 ridge 0.001 excess -0.7377
+pixel16 stage2 ridge 1.0 excess -0.7363
+pixel16 stage2 ridge 100.0 excess -0.7442
+pixel16 stage2 ridge 1000.0 excess -0.5191
+pred_b_s0 forced alpha 1e5 excess 0.0059 ; stage2 ridge 100: 0.0861
+
+== S2 capacity variants (lolo): R2 for H=1,4 ; D=gain_dino-gain_mask
+r=    8 dino H1 0.7110[8] H4 0.7974[8] | mask H1 0.7158[8] H4 0.7376[8] | gain dino 0.0864 mask 0.0218 D 0.0646
+r=   16 dino H1 0.7794[16] H4 0.8586[16] | mask H1 0.7569[16] H4 0.8332[16] | gain dino 0.0792 mask 0.0763 D 0.0029
+r=   20 dino H1 0.7933[20] H4 0.8599[20] | mask H1 0.7569[20] H4 0.8429[20] | gain dino 0.0666 mask 0.0860 D -0.0195
+r=   64 dino H1 0.8176[64] H4 0.8817[64] | mask H1 0.7569[20] H4 0.8532[64] | gain dino 0.0641 mask 0.0963 D -0.0322
+r=10000 dino H1 0.8382[384] H4 0.9052[1536] | mask H1 0.7569[20] H4 0.8532[80] | gain dino 0.0670 mask 0.0963 D -0.0293

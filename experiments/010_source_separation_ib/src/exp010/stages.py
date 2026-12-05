@@ -140,12 +140,14 @@ def load_preds(paths, plan, ts, head_seeds):
         for name in ("oracle_linear", "oracle_mlp", "area"):
             f = pred_file(paths, ts, "base", name, hs)
             if f.exists():
-                P[("base", name, hs)] = dict(np.load(f))
+                with np.load(f) as z:
+                    P[("base", name, hs)] = {k: z[k] for k in z.files}
         for l in plan["layers"]:
             for _, m in MODELS:
                 f = pred_file(paths, ts, l["name"], m, hs)
                 if f.exists():
-                    P[(l["name"], m, hs)] = dict(np.load(f))
+                    with np.load(f) as z:
+                        P[(l["name"], m, hs)] = {k: z[k] for k in z.files}
     return P
 
 
@@ -187,8 +189,8 @@ def report_stage(cfg, c2, paths, head_seeds, dry_run=False):
         if not f.exists():
             missing.append(str(f))
             continue
-        z = np.load(f)
-        tasks_by_ts[ts] = {k: z[k] for k in z.files}
+        with np.load(f) as z:
+            tasks_by_ts[ts] = {k: z[k] for k in z.files}
         preds_by_ts[ts] = load_preds(paths, plan, ts, head_seeds)
     if not tasks_by_ts:
         raise FileNotFoundError("no results/tasks_ts*.npz - run `python run.py heads` first")
@@ -199,11 +201,11 @@ def report_stage(cfg, c2, paths, head_seeds, dry_run=False):
         for r in rows:
             w.writerow({k: ("" if (isinstance(r.get(k), float) and not np.isfinite(r.get(k))) else r.get(k)) for k in IB_FIELDS})
     A = analyze(cfg, plan, rows)
-    from exp002.common import env_info
+    from exp002.common import env_info, sha256_file
     res = {"experiment": cfg["name"], "pilot": bool(cfg["pilot"]), "task_seeds_used": sorted(tasks_by_ts), "task_seeds_missing_files": missing, "head_seeds": list(head_seeds),
            "eval_n_inputs": cfg["eval"]["n_inputs"], "tost_delta": cfg["tost"]["delta"], "tost_alpha": cfg["tost"]["alpha"], "tost_unit": cfg["tost"]["unit"],
-           "normalization": cfg["_c5"]["normalization"], "analysis": A, "config_sha256": hashlib.sha256(Path(cfg["_config_path"]).read_bytes()).hexdigest(),
-           "config005_sha256": hashlib.sha256((B.EXP_DIR / cfg["base"]["config005"]).resolve().read_bytes()).hexdigest(), "environment": env_info(), "code_version": code_version(paths["exp"]), "interpretation": None}
+           "normalization": cfg["_c5"]["normalization"], "analysis": A, "config_sha256": sha256_file(cfg["_config_path"]),
+           "config005_sha256": sha256_file((B.EXP_DIR / cfg["base"]["config005"]).resolve()), "environment": env_info(), "code_version": code_version(paths["exp"]), "interpretation": None}
     write_json(res, paths["exp"] / "results.json")
     log("report done: %d ib rows" % len(rows))
     return res

@@ -1,0 +1,101 @@
+{
+  "source_sets": {
+    "all9_f0": 450,
+    "all9_f1": 450,
+    "ind_train": 300
+  },
+  "rp": {
+    "all9": [
+      {
+        "tau": 0.040000000000000036,
+        "n_fg_patches": 33345,
+        "n_bg_patches": 1029863,
+        "youden_j": 0.9355448504960928,
+        "n_patches": 1146600
+      },
+      {
+        "tau": 0.04999999999999982,
+        "n_fg_patches": 32871,
+        "n_bg_patches": 1030340,
+        "youden_j": 0.9369732744189303,
+        "n_patches": 1146600
+      }
+    ],
+    "ind": [
+      {
+        "tau": 0.10999999999999988,
+        "n_fg_patches": 17514,
+        "n_bg_patches": 693003,
+        "youden_j": 0.9438825693732251,
+        "n_patches": 764400
+      }
+    ]
+  },
+  "rk": {
+    "fold0": {
+      "bank_patches": 100000,
+      "mean_cov": 0.05402703210711479,
+      "frac_cov_ge_half": 0.05193
+    },
+    "fold1": {
+      "bank_patches": 100000,
+      "mean_cov": 0.0537969134747982,
+      "frac_cov_ge_half": 0.05194
+    }
+  },
+  "cache_facts": {
+    "n_rows": 1800,
+    "n_test": 900,
+    "n_train": 900,
+    "levels_test": [
+      "a026",
+      "a040",
+      "a060",
+      "a080",
+      "a125",
+      "a160",
+      "a200",
+      "a248",
+      "ind"
+    ],
+    "levels_train": [
+      "a060",
+      "a160",
+      "ind"
+    ]
+  },
+  "seconds_cov": 23.796973705291748,
+  "seconds_fit": 38.91725492477417,
+  "cov_vs_mask_feat_max_abs_diff_px": 0.0,
+  "smoke": false,
+  "config_sha256": "594d69b6040cee7c645c9d665243dad01f8ec2ea515213a0943348846b4710b4",
+  "cov_sha256": "6170681312eacff5d462f882239f768c165994c2e532810531b1810585f297a2",
+  "readout_params_sha256": "ac112929391d9a4a0bc8c8fbc5808a4a38c34e21f22c7b20579c89df412eb4eb",
+  "comparison_with_020_prep": {
+    "note": "recorded only; the reproduction check on the C3 values is what gates the verdict",
+    "cov_sha256_020": "6170681312eacff5d462f882239f768c165994c2e532810531b1810585f297a2",
+    "cov_equal": true,
+    "tau_all9_021": [
+      0.040000000000000036,
+      0.04999999999999982
+    ],
+    "tau_all9_020": [
+      0.040000000000000036,
+      0.04999999999999982
+    ],
+    "tau_ind_021": [
+      0.10999999999999988
+    ],
+    "tau_ind_020": [
+      0.10999999999999988
+    ],
+    "rk_bank_mean_cov_021": {
+      "fold0": 0.05402703210711479,
+      "fold1": 0.0537969134747982
+    },
+    "rk_bank_mean_cov_020": {
+      "fold0": 0.05402703210711479,
+      "fold1": 0.0537969134747982
+    }
+  }
+}

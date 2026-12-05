@@ -46,7 +46,8 @@ def run(cfg, paths, run_name):
     cache = paths["cache"] / run_name
     rdir = run_dir(paths, run_name)
     res_dir = paths["results_dir"] / run_name
-    dirz = np.load(res_dir / "size_direction.npz")
+    with np.load(res_dir / "size_direction.npz") as dirz:
+        u_np = np.array(dirz["u"])
     model, tcfg, ep_loaded = load_world_model(paths["acwm_src"], rdir, dev)
     epi = read_json(cache / "episodes.json")
     keep = [e for e in epi["episodes"] if not e["in_train"]]
@@ -62,15 +63,16 @@ def run(cfg, paths, run_name):
     import hydra
     tf = hydra.utils.instantiate(tcfg.env.dataset.transform)
     ds = build_eval_dataset(keep, rdir / "train_manifest.json", tf, tcfg.normalize_action, list(tcfg.env.dataset.action_dims))
-    u = torch.tensor(dirz["u"], dtype=torch.float32, device=dev)
+    u = torch.tensor(u_np, dtype=torch.float32, device=dev)
     g = torch.Generator(device="cpu").manual_seed(icfg["seed"])
     rnd = torch.randn(icfg["n_random_directions"], u.numel(), generator=g)
     rnd = (rnd / rnd.norm(dim=1, keepdim=True)).to(dev)
     # group-mean pooled projection per frame from GT encodings (mean pooling is exact for the projection)
-    gt_pool = np.load(cache / "pooled_mean.npz")["gt"]
+    with np.load(cache / "pooled_mean.npz") as pm_z:
+        gt_pool = pm_z["gt"]
     idx_keep = {(e["split"], e["name"]): i for i, e in enumerate(epi["episodes"])}
     rows = np.array([idx_keep[(e["split"], e["name"])] for e in keep])
-    proj_gt = gt_pool[rows] @ dirz["u"]                      # (E,13)
+    proj_gt = gt_pool[rows] @ u_np                           # (E,13)
     gnames = np.array([e["group"] for e in keep])
     gmean = {gg: torch.tensor(proj_gt[gnames == gg].mean(0), device=dev, dtype=torch.float32) for gg in groups}
     mcfg = cfg["mask"]
@@ -82,7 +84,6 @@ def run(cfg, paths, run_name):
         modes += [(f"set_{a}_to_{b}", a, b) for a, b in icfg["swap_pairs"] if a in groups and b in groups and a != b]
     modes = [m for i, m in enumerate(modes) if m not in modes[:i]]
     out = {"run_name": run_name, "epoch_loaded": ep_loaded, "modes": [m[0] for m in modes], "groups": groups, "episodes": [], "per_mode": {}}
-    n_r = rnd.shape[0]
     dec_frames = [0, 5, 11]
     for mode, src, tgt in modes:
         out["per_mode"][mode] = []
@@ -97,14 +98,14 @@ def run(cfg, paths, run_name):
             z_all = model.encode({"visual": vis, "proprio": torch.zeros(B, K, 1, device=dev)}, acts)    # (B,K,196,404)
             D = model.encoder.emb_dim
             base_in = z_all[:, : K - 1]                                                                  # (B,12,196,404)
-            flat = lambda x: x.reshape(B * (K - 1), 1, *x.shape[2:])
 
-            def tf_predict(zin):
-                zz = base_in.clone()
-                zz[..., :D] = zin
-                return model.predict(flat(zz))[..., :D].reshape(B, K - 1, -1, D)
+            def predict_tf(base_slice, z_vis):
+                zz = base_slice.clone()
+                zz[..., :D] = z_vis
+                n_b = zz.shape[0]
+                return model.predict(zz.reshape(n_b * (K - 1), 1, *zz.shape[2:]))[..., :D].reshape(n_b, K - 1, -1, D)
 
-            p0 = tf_predict(base_in[..., :D])
+            p0 = predict_tf(base_in, base_in[..., :D])
             area0 = _decode_area(model, p0[:, dec_frames], mcfg)                                         # (B,3)
             for mode, src, tgt in modes:
                 for bi, i in enumerate(idx):
@@ -116,8 +117,7 @@ def run(cfg, paths, run_name):
                     else:
                         zm, shift = _apply(zin, u, "set", gmean[tgt][: K - 1][None])
                     # teacher-forced
-                    zb = base_in[bi : bi + 1].clone(); zb[..., :D] = zm
-                    pm = model.predict(zb.reshape(K - 1, 1, *zb.shape[2:]))[..., :D].reshape(1, K - 1, -1, D)
+                    pm = predict_tf(base_in[bi : bi + 1], zm)
                     rec = {"episode": keep[i]["name"], "group": keep[i]["group"],
                            "in_proj_orig": _proj(zin, u)[0].cpu().tolist(), "in_proj_mod": _proj(zm, u)[0].cpu().tolist(),
                            "tf_out_proj_orig": _proj(p0[bi : bi + 1], u)[0].cpu().tolist(), "tf_out_proj_mod": _proj(pm, u)[0].cpu().tolist(),
@@ -131,8 +131,7 @@ def run(cfg, paths, run_name):
                             zr = zin - (zin * r).sum(-1, keepdim=True) * r
                         else:
                             zr = zin + (shift[..., None, None] * r)
-                        zbr = base_in[bi : bi + 1].clone(); zbr[..., :D] = zr
-                        pr = model.predict(zbr.reshape(K - 1, 1, *zbr.shape[2:]))[..., :D].reshape(1, K - 1, -1, D)
+                        pr = predict_tf(base_in[bi : bi + 1], zr)
                         p_orig_r = _proj(p0[bi : bi + 1], r)[0]
                         rec["random"]["in_shift"].append((_proj(zr, r) - _proj(zin, r))[0].cpu().tolist())
                         rec["random"]["out_shift_along_r"].append((_proj(pr, r)[0] - p_orig_r).cpu().tolist())

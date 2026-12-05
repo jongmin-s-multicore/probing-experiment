@@ -8,7 +8,6 @@ Model code is imported from the read-only acwm-phys checkout (config code.commit
 """
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
@@ -24,7 +23,9 @@ F = 5
 
 
 def add_branch_to_path(acwm_src):
-    sys.path.insert(0, str(acwm_src))
+    s = str(acwm_src)
+    if s not in sys.path:
+        sys.path.insert(0, s)
 
 
 def load_world_model(acwm_src, rdir, device, epoch=None):

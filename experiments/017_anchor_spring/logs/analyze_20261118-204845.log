@@ -1,0 +1,4 @@
+[2026-11-18 20:48:45] log file: /home/jaekyungkim/mylab/experiments/017_anchor_spring/logs/analyze_20261118-204845.log
+[2026-11-18 20:48:45] stage=analyze dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=base pilot_config_flag=True results_dir=/tmp/exp017_cli_p67vmvq2/res
+[2026-11-18 20:48:45] PREFLIGHT ERROR (no attempt consumed): 2 problems. First: 002 Q1 cache /tmp/exp017_cli_p67vmvq2/nocache/q1_tokens/DONE missing (tokens_dino, mask_feat, frames_u8, actions_raw; built by 002); no rollouts in /tmp/exp017_cli_p67vmvq2/nocache017/rollouts (run evaluate)
+PREFLIGHT ERROR (no attempt consumed): 2 problems. First: 002 Q1 cache /tmp/exp017_cli_p67vmvq2/nocache/q1_tokens/DONE missing (tokens_dino, mask_feat, frames_u8, actions_raw; built by 002); no rollouts in /tmp/exp017_cli_p67vmvq2/nocache017/rollouts (run evaluate)

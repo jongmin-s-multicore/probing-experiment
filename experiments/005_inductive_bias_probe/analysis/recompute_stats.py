@@ -1,14 +1,22 @@
-"""Independent recomputation for 005 (stats review). Run: conda lab07 python -I analysis/recompute_stats.py
-Reads results/tasks.npz, results/predictions/*.npz, results/ib_scores.csv ... ; writes analysis/*.csv, analysis/summary.json"""
-import numpy as np, json, csv, itertools, os, sys
-R = "/home/jaekyungkim/mylab/experiments/005_inductive_bias_probe/"
-A = R + "analysis/"
-T = np.load(R + "results/tasks.npz", allow_pickle=True)
+"""Independent recomputation for 005 (stats review).
+Reads results/tasks.npz, results/predictions/*.npz, results/ib_scores.csv ... ; writes analysis/*.csv"""
+from pathlib import Path
+import numpy as np
+
+EXP_DIR = Path(__file__).resolve().parents[1]
+R = str(EXP_DIR) + "/"
+A = str(EXP_DIR / "analysis") + "/"
+with np.load(EXP_DIR / "results" / "tasks.npz", allow_pickle=True) as _tz:
+    T = {k: _tz[k] for k in _tz.files}
 lvl, q, role = T["lvl"], T["q"], T["role"]
 is_ind, is_ood, is_ex = T["is_ind"], T["is_ood"], T["is_extrap"]
 n = len(lvl)
 SEEDS = range(5)
-def P(l, m, s): return np.load(R + f"results/predictions/{l}__{m}__seed{s}.npz")
+
+
+def P(l, m, s):
+    with np.load(EXP_DIR / "results" / "predictions" / f"{l}__{m}__seed{s}.npz") as z:
+        return {k: z[k] for k in z.files}
 # pair masks (upper triangle, independent implementation)
 iu = np.triu_indices(n, 1)
 I, J = iu

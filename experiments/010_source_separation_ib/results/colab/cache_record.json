@@ -1,0 +1,83 @@
+{
+ "created_utc": "2026-11-10 12:04:08",
+ "code_version": {
+  "repo_url": "https://github.com/jongmin-s-multicore/probing-experiment.git",
+  "requested_ref": "master",
+  "git_head": "d6b03665b8b52659bd845e5c98e676ffc2c6fe98",
+  "head_subject": "experiments/006: Colab main run results; experiments/010: Colab notebook (cache regen, approval gates), preflight, code_version, config confirmed (delta 0.05, task seeds)",
+  "head_date": "2026-11-10T20:51:45+09:00"
+ },
+ "files": {
+  "tokens_k12.npy": {
+   "bytes": 2167603328,
+   "sha256": "cf4fd4676de477fe337472fd4cd1e98489b88a02a0139f1023d9f4385d75538f",
+   "shape": [
+    1800,
+    8,
+    196,
+    384
+   ],
+   "dtype": "float16"
+  },
+  "rand_k12.npy": {
+   "bytes": 2167603328,
+   "sha256": "d52c9410754eb98f39094e43de57fb0dcc7ccba153df2057a4814a66f348f3b4",
+   "shape": [
+    1800,
+    8,
+    196,
+    384
+   ],
+   "dtype": "float16"
+  },
+  "feat_pred_out6.npy": {
+   "bytes": 2167603328,
+   "sha256": "3558ec8cce4027c2c264f6e2ad782822b3ed29bd785837004e2ee34b98f8b6b8",
+   "shape": [
+    1800,
+    8,
+    196,
+    384
+   ],
+   "dtype": "float16"
+  },
+  "feat_pred_out6_rand.npy": {
+   "bytes": 2167603328,
+   "sha256": "0671904f92f24b8c58ffa4c79275cff2efe19227872e52bcf52f6e768fe6e334",
+   "shape": [
+    1800,
+    8,
+    196,
+    384
+   ],
+   "dtype": "float16"
+  }
+ },
+ "plan_lines_equal_to_original_logs": true,
+ "config_values": {
+  "004": {
+   "encoder.k_grid": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12
+   ],
+   "encoder.random_init_control": true,
+   "encoder.source_train_seed": 0,
+   "encoder.batch_episodes": 8,
+   "paths.cache_env": "EXP004_CACHE"
+  },
+  "005": {
+   "feat.train_seed": 0,
+   "feat.random_init_seed": 1234,
+   "feat.batch_episodes": 8,
+   "paths.cache_env": "EXP005_CACHE",
+   "paths.cache004_env": "EXP004_CACHE",
+   "exp4.cache_suffix": "",
+   "base.condition": "multi_60_ind_160"
+  }
+ }
+}

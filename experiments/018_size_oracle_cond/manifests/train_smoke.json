@@ -1,0 +1,299 @@
+{
+  "name": "exp018_a060+ind+a160_16per",
+  "n_episodes": 48,
+  "group_counts": {
+    "a060": 16,
+    "ind": 16,
+    "a160": 16
+  },
+  "episodes": [
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00000.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00001.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00002.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00003.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00004.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00005.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00006.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00007.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00008.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00009.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00010.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00011.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00012.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00013.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00014.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a060_train",
+      "split": "a060_train",
+      "name": "episode_00015.mp4",
+      "group": "a060"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00000.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00001.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00002.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00003.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00004.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00005.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00006.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00007.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00008.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00009.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00010.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00011.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00012.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00013.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00014.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/ind_train",
+      "split": "ind_train",
+      "name": "episode_00015.mp4",
+      "group": "ind"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00000.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00001.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00002.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00003.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00004.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00005.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00006.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00007.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00008.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00009.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00010.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00011.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00012.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00013.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00014.mp4",
+      "group": "a160"
+    },
+    {
+      "dir": "/home/jaekyungkim/cloth_sim/a160_train",
+      "split": "a160_train",
+      "name": "episode_00015.mp4",
+      "group": "a160"
+    }
+  ]
+}

@@ -24,7 +24,8 @@ def main():
         from exp014 import selftest
         return selftest.main()
     cfg_path = here / "config.yaml"
-    cfg = yaml.safe_load(open(cfg_path))
+    with open(cfg_path, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
     inputs = Path(os.environ.get("EXP014_INPUTS", str(D.DEFAULT_INPUTS)))
     try:
         paths = D.cache_paths(os.environ)

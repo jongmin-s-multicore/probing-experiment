@@ -149,17 +149,17 @@ def run(cfg, cfg2):
         m = make_toy()
         for arm in ("Q", "Q-obj"):
             q = toy_query(cfg, 5)
-            assert float(q.out.weight.abs().sum()) == 0.0 and float(q.out.bias.abs().sum()) == 0.0
+            assert q.out.weight.detach().abs().sum().item() == 0.0 and q.out.bias.detach().abs().sum().item() == 0.0
             torch.manual_seed(3)
             vis = torch.randn(3, 2, P_TOY, 384)
             acts = torch.randn(3, 2, 30)
             keep = torch.tensor([[True, False, True, False]] * 3) if arm == "Q-obj" else None
             add = q(torch.randn(3, P_TOY, 384), keep)
-            assert float(add.abs().max()) == 0.0
+            assert add.detach().abs().max().item() == 0.0
             z_q = EC.build_z(m, vis, acts, add)
             z_b = EC.build_z(m, vis, acts, None)
             assert torch.equal(z_q, z_b)
-            assert float((m.predict(z_q[:, :1]) - m.predict(z_b[:, :1])).abs().max()) < 1e-6
+            assert (m.predict(z_q[:, :1]) - m.predict(z_b[:, :1])).detach().abs().max().item() < 1e-6
         # evaluation: Ek with a zero-init query == N-ft Ek (no addition)
         E = 5
         tok = torch.randn(E, 13, P_TOY, 384).numpy()
@@ -189,7 +189,7 @@ def run(cfg, cfg2):
         opt = FT.make_optimizer(m, q, t)
         assert [g["lr"] for g in opt.param_groups] == [5e-5, 5e-4, 5e-4, 1e-4] and opt.param_groups[3]["weight_decay"] == 0.01
         opt.step()
-        assert float(q.out.weight.abs().sum()) > 0
+        assert q.out.weight.detach().abs().sum().item() > 0
     check("(a) step-0 gradient reaches the zero-init output layer only; optimizer groups lr 5e-5 / 5e-4 x2 / 1e-4, query wd 0.01", t_a_grad)
 
     # ---------------------------------------------------------------- (b) cache path == live path
@@ -232,7 +232,7 @@ def run(cfg, cfg2):
         assert torch.allclose(EC.build_z(real, tok, acts, None), real.encode(obs, acts), atol=1e-6)
         _, _, _, _, lc = real(obs, acts)
         zl, zv, _ = FT.forward_loss(real, None, {"vis": tok.detach().numpy(), "acts": acts.numpy()}, torch.device("cpu"), False)
-        assert abs(float(zl) - float(lc["z_loss"])) < 1e-6 and abs(float(zv) - float(lc["z_visual_loss"])) < 1e-6
+        assert abs(zl.detach().item() - lc["z_loss"].detach().item()) < 1e-6 and abs(zv.detach().item() - lc["z_visual_loss"].detach().item()) < 1e-6
     check("(b) real branch VWorldModel: build_z == encode, fine-tune loss == forward z_loss / z_visual_loss", t_b_branch)
 
     def t_b_loss():
@@ -244,7 +244,7 @@ def run(cfg, cfg2):
         tok = m.encode_obs(obs)["visual"].detach()
         zl, zv, zp = FT.forward_loss(m, None, {"vis": tok.numpy(), "acts": acts.numpy()}, torch.device("cpu"), False)
         rl, rv = m.ref_losses(obs, acts)
-        assert abs(float(zl) - float(rl)) < 1e-6 and abs(float(zv) - float(rv)) < 1e-6 and float(zp) >= 0
+        assert abs(zl.detach().item() - rl.detach().item()) < 1e-6 and abs(zv.detach().item() - rv.detach().item()) < 1e-6 and zp.detach().item() >= 0
     check("fine-tune N-ft loss == branch-formula z_loss / z_visual_loss (toy stand-in)", t_b_loss)
 
     # ---------------------------------------------------------------- (c) mask restriction
@@ -261,10 +261,10 @@ def run(cfg, cfg2):
         tok2[0, 2:] = torch.randn(2, 384) * 50
         tok2[1, [0, 2]] = torch.randn(2, 384) * 50
         z2 = q.z_phys(tok2, keep)
-        assert float((z1 - z2).abs().max()) < 1e-6, "tokens outside the mask changed z_phys"
+        assert (z1 - z2).detach().abs().max().item() < 1e-6, "tokens outside the mask changed z_phys"
         z3 = q.z_phys(tok2, None)
-        assert float((z1[:2] - z3[:2]).abs().max()) > 1e-3, "without the mask the same change must matter (Q arm sees all patches)"
-        assert float((q(tok, keep) - q.out(z1)).abs().max()) < 1e-6
+        assert (z1[:2] - z3[:2]).detach().abs().max().item() > 1e-3, "without the mask the same change must matter (Q arm sees all patches)"
+        assert (q(tok, keep) - q.out(z1)).detach().abs().max().item() < 1e-6
     check("(c) mask restriction: Q-obj z_phys unchanged when masked-out patch tokens change; Q (no mask) responds", t_c_mask)
 
     def t_c_cov():

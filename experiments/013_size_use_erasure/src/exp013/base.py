@@ -104,15 +104,4 @@ def require_consistent(cfg, c9, cfg2):
 
 
 def code_version(exp_dir):
-    """git HEAD of the checkout containing exp_dir (None if not a git checkout) + env EXP013_CODE_REPO_URL / EXP013_CODE_REF set by the Colab notebook."""
-    import subprocess
-
-    def git(*a):
-        try:
-            r = subprocess.run(["git", "-C", str(exp_dir)] + list(a), capture_output=True, text=True, timeout=20)
-            return r.stdout.strip() if r.returncode == 0 else None
-        except Exception:
-            return None
-    head = git("rev-parse", "HEAD")
-    return {"git_head": head, "git_status_dirty": (bool(git("status", "--porcelain", "--", ".")) if head else None),
-            "repo_url": os.environ.get("EXP013_CODE_REPO_URL"), "requested_ref": os.environ.get("EXP013_CODE_REF")}
+    return C2.code_version(exp_dir, "EXP013")

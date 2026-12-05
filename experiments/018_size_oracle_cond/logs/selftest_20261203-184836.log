@@ -1,0 +1,23 @@
+[2026-12-03 18:48:36] log file: /home/jaekyungkim/mylab/experiments/018_size_oracle_cond/logs/selftest_20261203-184836.log
+[2026-12-03 18:48:36] stage=selftest dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=None pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/018_size_oracle_cond/results
+[2026-12-03 18:48:36] real VWorldModel not importable (ModuleNotFoundError("No module named 'torchvision'"))
+[2026-12-03 18:48:36] ok   config consistency
+[2026-12-03 18:48:36] ok   (a) condition table: monotone, ind = 0, log nominal area
+[2026-12-03 18:48:36] ok   (a) duplicate level conditions are rejected
+[2026-12-03 18:48:36] ok   mixed condition: seeded derangement of the 9 levels, reproducible
+[2026-12-03 18:48:36] SKIP build_z == real VWorldModel.encode (concat_dim 1, branch class)
+[2026-12-03 18:48:36] SKIP (b) set_cond_slot changes only the proprio channels (real branch model)
+[2026-12-03 18:48:36] SKIP (b) open_loop: reset re-sets condition each step, feedback does not; actions replaced; perfect predictor gives E_k = 0
+[2026-12-03 18:48:36] ok   (c) E12: copy predictor = 1, invariant to non-visual channels, rejects 404-dim input
+[2026-12-03 18:48:36] SKIP evaluate_modes: shapes, mixed/feedback respond for a proprio-reading toy predictor, batch-size invariance
+[2026-12-03 18:48:36] SKIP random-init predictor: rule 1234 + seed reproducible, differs from trained
+[2026-12-03 18:48:36] SKIP (e) proprio diagnostics: weight norm, 36 pairwise embedding distances > 0
+[2026-12-03 18:48:36] ok   verdict: criteria, per-seed range rule, mixed rule, falsification split, null sd_N / fewer than 5 seeds -> not_evaluable, interpretation None
+[2026-12-03 18:48:36] ok   manifest (300/level, level order a060/ind/a160, smoke 16/level), condition files, per-episode c
+[2026-12-03 18:48:36] ok   CondDataset: N proprio 0 (== 002), O proprio c by level, base proprio must be zero (F14)
+[2026-12-03 18:48:36] ok   train command == 002 command except the dataset target and the condition file
+[2026-12-03 18:48:36] ok   smoke timing parser (tqdm bars, train.log timestamps)
+[2026-12-03 18:48:36] ok   (d) epoch log check finds z_visual_loss
+[2026-12-03 18:48:36] ok   002 resume patch applies (or is already applied) to the branch train.py
+[2026-12-03 18:48:36] ok   action statistics from a run's train_manifest (mean, unbiased std + 1e-6, directory remapped)
+[2026-12-03 18:48:36] selftest: passed=13 failed=0 skipped=6

@@ -58,15 +58,6 @@ def cmd_check(cfg, paths, args):
     return 0 if ok else 1
 
 
-def _dist_train_splits(cfg, dists):
-    out = []
-    for d in dists:
-        for spec in cfg["train"]["distributions"][d]:
-            if spec["source"] not in out:
-                out.append(spec["source"])
-    return out
-
-
 def cmd_download(cfg, paths, args):
     """cloth_sim: data.source (env EXP001_DATA_SOURCE) = drive (default, rclone) | hf (huggingface_hub). Needed splits only.
     Large: not run by the authoring session. After a real download the integrity check writes results/download_check.json."""
@@ -200,7 +191,7 @@ def cmd_train(cfg, paths, args):
         return 0
     rd.mkdir(parents=True, exist_ok=True)
     write_json(read_json(man), rd / "train_manifest.json")
-    with open(rd / "run_info.txt", "a") as f:
+    with open(rd / "run_info.txt", "a", encoding="utf-8") as f:
         f.write(f"START exp001 commit={cfg['code']['commit']} dist={dist} seed={seed} args={' '.join(cmd)}\n")
     rc = subprocess.run(cmd, cwd=paths["acwm_src"], env=env).returncode
     if rc == 0:
@@ -274,18 +265,19 @@ def cmd_intervene(cfg, paths, args):
 
 def cmd_aggregate(cfg, paths, args):
     from exp001 import aggregate
+    out_file = HERE / (f"results{SUFFIX}.json" if SUFFIX else "results.json")
     if args.dry_run:
-        log("aggregate: would write results.json")
+        log(f"aggregate: would write {out_file.name}")
         return 0
-    aggregate.run(cfg, paths)
-    log(f"wrote {HERE / 'results.json'}")
+    aggregate.run(cfg, paths, suffix=SUFFIX)
+    log(f"wrote {out_file}")
     return 0
 
 
 def cmd_sync(cfg, paths, args):
     from exp001 import sync
     sync.run(cfg, paths, dry_run=args.dry_run, ckpt=True if args.ckpt else None, cache=True if args.cache else None,
-                  models=[args.model] if args.model else None, run_label=args.run_label)
+                  models=[args.model] if args.model else None, run_label=args.run_label, suffix=SUFFIX)
     return 0                                  # a failed/skipped upload never fails the experiment; see results/sync_status.json
 
 

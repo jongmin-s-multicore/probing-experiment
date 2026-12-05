@@ -454,6 +454,7 @@ def t_planted(cfg, cfg2, c9):
     tmp = Path(tempfile.mkdtemp())
     try:
         cfgt = copy.deepcopy(cfg)
+        cfgt["pilot"] = True
         paths = {"results_dir": tmp / "res", "exp": tmp, "cache": tmp / "cache"}
         B.write_json({"passed": True, "n_pairs_pass": 5, "n_pairs": 6, "gate_config_sha256": B.gate_config_sha(cfgt)}, paths["results_dir"] / "stage0.json")
 

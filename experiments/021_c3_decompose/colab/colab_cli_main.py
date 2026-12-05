@@ -22,14 +22,18 @@ sys.path.insert(0, EXP + '/src')
 
 def sh(cmd, env=None, cwd=None):
     print('$', cmd, flush=True)
-    p = subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    for l in p.stdout:
-        print(l, end='')
-    return p.wait()
+    with subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for l in p.stdout:
+            print(l, end='')
+        return p.wait()
 
 
 def prov():
-    return json.load(open(PROV)) if os.path.exists(PROV) else {}
+    if not os.path.exists(PROV):
+        return {}
+    with open(PROV, encoding='utf-8') as f:
+        return json.load(f)
 
 
 def env_for_run():
@@ -42,13 +46,15 @@ def env_for_run():
 def cum_seconds():
     if not os.path.exists(TIMING):
         return 0.0
-    return sum(json.loads(l).get('seconds', 0.0) for l in open(TIMING) if l.strip())
+    with open(TIMING, encoding='utf-8') as f:
+        return sum(json.loads(l).get('seconds', 0.0) for l in f if l.strip())
 
 
 def tlog(rec):
     rec['utc'] = time.strftime('%F %T', time.gmtime())
     rec['cumulative_logged_seconds'] = round(cum_seconds() + rec.get('seconds', 0.0), 1)
-    open(TIMING, 'a').write(json.dumps(rec) + '\n')
+    with open(TIMING, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(rec) + '\n')
     print('>>>', rec, flush=True)
 
 
@@ -59,12 +65,14 @@ def die(msg, code=2):
 
 def load_cfg():
     import yaml
-    return yaml.safe_load(open(EXP + '/config.yaml'))
+    with open(EXP + '/config.yaml', encoding='utf-8') as f:
+        return yaml.safe_load(f)
 
 
 def load_cfg20():
     import yaml
-    return yaml.safe_load(open(R + '/experiments/020_spatial_drift/config.yaml'))
+    with open(R + '/experiments/020_spatial_drift/config.yaml', encoding='utf-8') as f:
+        return yaml.safe_load(f)
 
 
 def run(stage, *a):
@@ -88,10 +96,12 @@ if STEP == 'code':
         die('/content/code021.tgz not uploaded')
     if not os.path.isdir(R):
         die('smoke setup has not been done (%s missing)' % R)
-    tarfile.open('/content/code021.tgz').extractall('/content')
+    with tarfile.open('/content/code021.tgz') as tf:
+        tf.extractall('/content')
     from exp021 import driver as D
     sha = D.sha256('/content/code021.tgz')
-    json.dump({'git_commit': gc, 'code021_sha256': sha, 'utc': time.strftime('%F %T', time.gmtime())}, open(PROV, 'w'))
+    with open(PROV, 'w', encoding='utf-8') as f_prov:
+        json.dump({'git_commit': gc, 'code021_sha256': sha, 'utc': time.strftime('%F %T', time.gmtime())}, f_prov)
     bad = D.flag_problems(load_cfg(), load_cfg20())
     if bad:
         die('; '.join(bad))
@@ -122,7 +132,11 @@ if STEP == 'data':
     print('to copy: %d files, %.2f GB; free %.2f GB' % (len(todo), need / 1e9, free / 1e9), flush=True)
     if not D.disk_ok(free, need + 1.0e9):
         die('not enough free disk in /content: need %.2f GB x1.15, free %.2f GB' % ((need + 1e9) / 1e9, free / 1e9))
-    man = json.load(open('/content/drive_copy_manifest_main021.json')) if os.path.exists('/content/drive_copy_manifest_main021.json') else {}
+    if os.path.exists('/content/drive_copy_manifest_main021.json'):
+        with open('/content/drive_copy_manifest_main021.json', encoding='utf-8') as f_man:
+            man = json.load(f_man)
+    else:
+        man = {}
     for s, d, sz in todo:
         assert not os.path.abspath(d).startswith('/content/drive'), d
         os.makedirs(os.path.dirname(d), exist_ok=True)
@@ -135,7 +149,8 @@ if STEP == 'data':
         os.replace(tmp, d)
         dt = time.time() - t0
         man[d] = {'bytes': sz, 'sha256': D.sha256(d), 'copy_seconds': round(dt, 2), 'MB_per_s': round(sz / 1e6 / max(dt, 1e-9), 2)}
-        json.dump(man, open('/content/drive_copy_manifest_main021.json', 'w'), indent=1)
+        with open('/content/drive_copy_manifest_main021.json', 'w', encoding='utf-8') as f_man:
+            json.dump(man, f_man, indent=1)
         tlog({'stage': 'copy_from_drive', 'file': d, 'bytes': sz, 'seconds': round(dt, 2)})
     for s, d, f in files:
         if D.needs_copy(s + '/' + f, d + '/' + f):
@@ -175,7 +190,8 @@ elif STEP == 'pack':
         if os.path.exists(p):
             man['cache021_main/' + f] = {'bytes': os.path.getsize(p), 'sha256': D.sha256(p)}
     man['_provenance'] = prov()
-    json.dump(man, open('/content/pack_manifest_main021.json', 'w'), indent=1)
+    with open('/content/pack_manifest_main021.json', 'w', encoding='utf-8') as f_pk:
+        json.dump(man, f_pk, indent=1)
     members = '-C %s %s -C /content timing_main021.jsonl provenance.json drive_copy_manifest_main021.json pack_manifest_main021.json -C /content/cache021_main main/prep_meta.json main/cov.npy' % (EXP, ' '.join(sorted(set(files))))
     rc = sh('tar --exclude="*.pth" --exclude="tokens_dino.npy" --exclude="frames_u8.npy" -czf /content/out021_main.tgz ' + members)
     print('PACK_SHA256', D.sha256('/content/out021_main.tgz'), flush=True)

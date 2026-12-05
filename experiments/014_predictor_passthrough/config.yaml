@@ -25,6 +25,7 @@ metrics:
 criterion:
   cka_min: 0.9                   # user confirmed 2026-11-11, before any 014 results
   r2_min: 0.9                    # user confirmed 2026-11-11, before any 014 results
+  invalid_rule: "observed CKA - null mean CKA < 0.10, or observed CKA <= null p95"   # user kept it 2026-11-11, before any 014 results (documents the rule in analysis.py)
 
 run:
   where: local                   # user 2026-11-11: user copies the 4 caches to this machine; conda env

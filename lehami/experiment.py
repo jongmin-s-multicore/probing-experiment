@@ -159,11 +159,15 @@ def stage_train(bench, settings, dataset_dir: Path, seed: int, device: torch.dev
     train_loader, val_loader = bench.train_loaders(seq_len, train_cfg["batch_size"], train_cfg.get("num_workers", 0))
     model = bench.build_model(model_cfg).to(device)
     use_amp = bool(train_cfg.get("amp")) and device.type == "cuda"
+    ema_cfg = train_cfg.get("ema") or {}
+    ema_kwargs = {}
+    if float(ema_cfg.get("decay") or 0.0) > 0:  # train.ema (experiments 032-039); absent or decay 0: the call of 024-027
+        ema_kwargs = dict(ema_decay=float(ema_cfg["decay"]), ema_use_for_eval=bool(ema_cfg.get("use_for_eval", False)))
     summary = fit(
         model, train_loader, val_loader, unit_dir(dataset_dir, seed) / "train", epochs=train_cfg["epochs"],
         lr=train_cfg["lr"], weight_decay=train_cfg["weight_decay"], device=device, use_amp=use_amp, seed=seed,
         max_train_batches=train_cfg.get("max_train_batches"), max_val_batches=train_cfg.get("max_val_batches"),
-        resume=True,
+        resume=True, **ema_kwargs,
     )
     summary.update(
         num_train_sequences=len(train_loader.dataset),

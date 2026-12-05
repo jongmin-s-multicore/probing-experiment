@@ -2,6 +2,7 @@
 002-style retry guard and conda warning added). No torch import here so CPU-only stages work without it. Python 3.9 compatible."""
 from __future__ import annotations
 
+import atexit
 import collections
 import json
 import os
@@ -40,7 +41,7 @@ def _strict_loader():
 def load_config(path=None):
     import yaml
     path = Path(path) if path else EXP_DIR / "config.yaml"
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         cfg = yaml.load(f, Loader=_strict_loader())
     cfg["_config_path"] = str(path)
     return resolve_dataset(cfg)
@@ -185,13 +186,13 @@ def write_json(obj, path):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(_clean(obj), f, indent=2, allow_nan=False, ensure_ascii=False)
     os.replace(tmp, path)
 
 
 def read_json(path):
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -211,21 +212,48 @@ class Tee:
 
     def write(self, s):
         self.stream.write(s)
-        self.fh.write(s)
-        self.fh.flush()
+        if not self.fh.closed:
+            self.fh.write(s)
+            self.fh.flush()
 
     def flush(self):
         self.stream.flush()
-        self.fh.flush()
+        if not self.fh.closed:
+            self.fh.flush()
 
     def isatty(self):
         return False
 
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
+_ACTIVE_LOG_FH = None
+
+
+def _close_active_log():
+    global _ACTIVE_LOG_FH
+    if _ACTIVE_LOG_FH is not None:
+        if isinstance(sys.stdout, Tee):
+            sys.stdout = sys.__stdout__
+        if isinstance(sys.stderr, Tee):
+            sys.stderr = sys.__stderr__
+        if not _ACTIVE_LOG_FH.closed:
+            _ACTIVE_LOG_FH.flush()
+            _ACTIVE_LOG_FH.close()
+        _ACTIVE_LOG_FH = None
+
+
+atexit.register(_close_active_log)
+
 
 def start_file_log(paths, stage, tag=""):
+    global _ACTIVE_LOG_FH
+    _close_active_log()
     paths["logs"].mkdir(parents=True, exist_ok=True)
     lp = paths["logs"] / ("%s%s_%s.log" % (stage, ("_" + tag) if tag else "", time.strftime("%Y%m%d-%H%M%S")))
-    fh = open(lp, "a", buffering=1)
+    fh = open(lp, "a", buffering=1, encoding="utf-8")
+    _ACTIVE_LOG_FH = fh
     sys.stdout = Tee(sys.__stdout__, fh)
     sys.stderr = Tee(sys.__stderr__, fh)
     log("log file: %s" % lp)

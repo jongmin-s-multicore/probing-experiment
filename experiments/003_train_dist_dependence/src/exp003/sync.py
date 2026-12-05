@@ -260,12 +260,13 @@ def run(cfg, paths, dry_run=False, ckpt=None, cache=None, models=None, run_label
     write_json(meta, paths["results_dir"] / "run_meta.json")
     groups[0] = ("main", exp, collect(exp, items)[0], "", groups[0][4], groups[0][5])
     import tempfile
-    tmp = Path(tempfile.mkdtemp(prefix="exp003_sync_"))
     base = f"{rpath}/{folder}" if mode == "rclone" else str(Path(mount) / rpath / folder)
     sts = []
-    for tag, root, files, sub, _, _ in groups:
-        dest = f"{base}/{sub}" if (sub and mode == "rclone") else (str(Path(base) / sub) if sub else base)
-        sts.append(_upload_group(mode, root, files, dest, remote, tmp, tag))
+    with tempfile.TemporaryDirectory(prefix="exp003_sync_") as tmp_s:
+        tmp = Path(tmp_s)
+        for tag, root, files, sub, _, _ in groups:
+            dest = f"{base}/{sub}" if (sub and mode == "rclone") else (str(Path(base) / sub) if sub else base)
+            sts.append(_upload_group(mode, root, files, dest, remote, tmp, tag))
     ok = all(s["verified"] for s in sts)
     st = {"status": "ok" if ok else "verification_failed", "mode": mode, "folder": folder, "time": stamp, "groups": sts,
           "skipped_secret_like": {tag: [{"file": r, "patterns": h} for r, h in sk2] for tag, _, _, _, sk2, _ in groups if sk2}}

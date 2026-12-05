@@ -19,8 +19,8 @@ def load_all(cache, cfg, pool):
     ep = read_json(cache / "episodes.json")
     eps = ep["episodes"]
     ok = np.array([not e["in_train"] for e in eps])
-    sc = np.load(cache / "scalars.npz")
-    area = sc["area_real"]
+    with np.load(cache / "scalars.npz") as sc:
+        area = sc["area_real"]
     names = np.array([e["group"] for e in eps])
     # groups ordered by the nominal area ratio of the selected dataset (config group_order), only those present among eligible episodes
     groups = [g for g in cfg["_ds"]["group_order"] if (names[ok] == g).any()]
@@ -29,21 +29,22 @@ def load_all(cache, cfg, pool):
     ep_ids = np.where(ok)[0]
     grp_ids = np.array([gid[names[i]] for i in ep_ids])
     cls_ids = np.array([cmap.get(names[i], -1) for i in ep_ids])
-    pooled = np.load(cache / f"pooled_{pool}.npz")
-    pix = np.load(cache / "pix_grid.npz")["pix"]
+    with np.load(cache / "pix_grid.npz") as pix_z:
+        pix = pix_z["pix"]
     A = area[ep_ids]
     S = {}
     def mk2(feat, k0, off=0):
         return P.make_samples(feat[ep_ids], A, ep_ids, grp_ids, cls_ids, k0, off)
-    S["gt"] = mk2(pooled["gt"], 0)
-    S["tf1"] = mk2(pooled["tf1"], 1)
-    S["ol"] = mk2(pooled["ol"], 1)
-    if cfg["probe"]["layer_probe"]:
-        for n in pooled.files:
-            if n.startswith("h"):
-                S[n] = mk2(pooled[n], 1, 1)      # frame k=t+1 predicted; label = area of input frame t
-    if "rvit" in pooled.files:
-        S["rvit"] = mk2(pooled["rvit"], 0)
+    with np.load(cache / f"pooled_{pool}.npz") as pooled:
+        S["gt"] = mk2(pooled["gt"], 0)
+        S["tf1"] = mk2(pooled["tf1"], 1)
+        S["ol"] = mk2(pooled["ol"], 1)
+        if cfg["probe"]["layer_probe"]:
+            for n in pooled.files:
+                if n.startswith("h"):
+                    S[n] = mk2(pooled[n], 1, 1)      # frame k=t+1 predicted; label = area of input frame t
+        if "rvit" in pooled.files:
+            S["rvit"] = mk2(pooled["rvit"], 0)
     S["pix"] = mk2(pix, 0)
     return S, ep_ids, grp_ids, groups, ep
 
@@ -138,7 +139,7 @@ def run(cfg, paths, run_name):
             P.run_protocol.factory = {}
             for protocol in pc["protocols"]:
                 if protocol in ("strat_cv", "logo"):
-                    targets = ["gt", "tf1", "ol"] + ["rvit", "pix"] * 1 + layer_types
+                    targets = ["gt", "tf1", "ol", "rvit", "pix"] + layer_types
                     targets = [t for t in targets if t in S]
                 elif protocol in ("gt_transfer", "heldout_size"):
                     targets = ["gt", "tf1", "ol"]
@@ -170,7 +171,7 @@ def run(cfg, paths, run_name):
                 kres["constant_mean"] = _agg(per_seed, groups)
             out["pools"][pool][kind] = kres
         if pool == pc.get("direction_pool", "mean"):
-            _save_direction(cache, paths, run_name, S, pc)
+            _save_direction(paths, run_name, S, pc)
     d = paths["results_dir"] / run_name
     write_json(out, d / "probe.json")
     return out
@@ -182,15 +183,18 @@ def _diff(a, b):
     return a["mean"] - b["mean"]
 
 
-def _save_direction(cache, paths, run_name, S, pc):
+def _save_direction(paths, run_name, S, pc):
     """Ridge direction of log-area in raw (un-standardised) mean-pooled GT-encoding space, fitted on all eligible episodes."""
-    from sklearn.linear_model import Ridge
+    try:
+        from sklearn.linear_model import Ridge as RidgeCls
+    except ImportError:
+        RidgeCls = P._NumpyRidge
     s = S["gt"]
     mu, sd = s.x.mean(0), s.x.std(0) + 1e-6
     alpha = float(np.median(pc["models"]["ridge"]["alphas"]))
-    m = Ridge(alpha=alpha).fit((s.x - mu) / sd, s.y)
+    m = RidgeCls(alpha=alpha).fit((s.x - mu) / sd, s.y)
     w_raw = m.coef_ / sd
     u = w_raw / np.linalg.norm(w_raw)
     d = paths["results_dir"] / run_name
     d.mkdir(parents=True, exist_ok=True)
-    np.savez(d / "size_direction.npz", u=u, w_raw=w_raw, intercept=m.intercept_ - float((m.coef_ * mu / sd).sum()), alpha=alpha)
+    np.savez(d / "size_direction.npz", u=u, w_raw=w_raw, intercept=float(m.intercept_) - float((m.coef_ * mu / sd).sum()), alpha=alpha)

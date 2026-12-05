@@ -70,8 +70,16 @@ def run_mode(model, z_all, acts, mode, horizon, lay, d_vis, keep_patches=False, 
 
 # ------------------------------------------------------------------------------------------------ checks that need the model
 def _rel(a, b):
-    """max |a-b| / (max |b| + 1e-12) (torch tensors)."""
-    return float((a.float() - b.float()).abs().max()) / (float(b.float().abs().max()) + 1e-12)
+    """max |a-b| / (max |b| + 1e-12) (torch tensors); returns inf if either tensor contains non-finite values."""
+    import torch
+    af, bf = a.float(), b.float()
+    if not (bool(torch.isfinite(af).all().item()) and bool(torch.isfinite(bf).all().item())):
+        return float("inf")
+    return float((af - bf).abs().max().item()) / (float(bf.abs().max().item()) + 1e-12)
+
+
+def _wmax(cur, val):
+    return float("nan") if (np.isnan(cur) or np.isnan(val)) else max(float(cur), float(val))
 
 
 def model_checks(model, z_all, acts, lay, d_vis, horizon, cfg, caps, pooled_by_mode):
@@ -88,7 +96,8 @@ def model_checks(model, z_all, acts, lay, d_vis, horizon, cfg, caps, pooled_by_m
     mine = torch.cat([o[:, :, :, :d_vis] for o in ol["outs"]], 1)
     res["check1_out_vs_rollout_rel_all_steps"] = _rel(mine, roll)
     res["check1_tol"] = tol["out_vs_predict_rel_tol"]
-    res["check1_pass"] = bool(res["check1_out_vs_predict_rel_step1"] <= tol["out_vs_predict_rel_tol"] and res["check1_out_vs_rollout_rel_all_steps"] <= tol["out_vs_predict_rel_tol"])
+    c1_a, c1_b = res["check1_out_vs_predict_rel_step1"], res["check1_out_vs_rollout_rel_all_steps"]
+    res["check1_pass"] = bool(np.isfinite(c1_a) and np.isfinite(c1_b) and c1_a <= tol["out_vs_predict_rel_tol"] and c1_b <= tol["out_vs_predict_rel_tol"])
     # check 2: step boundary identity, every mode, k = 2..horizon
     worst = {}
     for mode in MODES:
@@ -97,22 +106,26 @@ def model_checks(model, z_all, acts, lay, d_vis, horizon, cfg, caps, pooled_by_m
         for k in range(2, horizon + 1):
             inp, prev = c["inputs"][k - 1], c["outs"][k - 2]
             if mode == "teacher_forced":
-                wv = max(wv, _rel(inp[..., :d_vis], z_all[:, k - 1:k, :, :d_vis]))
+                wv = _wmax(wv, _rel(inp[..., :d_vis], z_all[:, k - 1:k, :, :d_vis]))
             else:
-                wv = max(wv, _rel(inp[..., :d_vis], prev[..., :d_vis]))
+                wv = _wmax(wv, _rel(inp[..., :d_vis], prev[..., :d_vis]))
             # action part = real action embedding of frame k-1 in every mode; proprio part = previous output (open_loop), real encoding (teacher_forced, proprio_reset)
-            wa = max(wa, _rel(inp[..., lay["action"]], z_all[:, k - 1:k, :, lay["action"]]))
+            wa = _wmax(wa, _rel(inp[..., lay["action"]], z_all[:, k - 1:k, :, lay["action"]]))
             ref_p = prev[..., lay["proprio"]] if mode == "open_loop" else z_all[:, k - 1:k, :, lay["proprio"]]
-            wp = max(wp, _rel(inp[..., lay["proprio"]], ref_p))
+            wp = _wmax(wp, _rel(inp[..., lay["proprio"]], ref_p))
         worst[mode] = {"visual_rel": wv, "action_rel": wa, "proprio_rel": wp}
     res["check2_worst_rel_by_mode"] = worst
     res["check2_tol"] = tol["step_boundary_rel_tol"]
-    res["check2_pass"] = bool(all(v <= tol["step_boundary_rel_tol"] for w in worst.values() for v in w.values()))
+    res["check2_pass"] = bool(all(np.isfinite(v) and v <= tol["step_boundary_rel_tol"] for w in worst.values() for v in w.values()))
     # check 3: step 1 of the three modes is the same latent (all nodes, pooled)
-    d = max(float(np.abs(pooled_by_mode[m][:, 0] - pooled_by_mode["teacher_forced"][:, 0]).max()) for m in MODES)
+    tf0 = pooled_by_mode["teacher_forced"][:, 0]
+    if not all(np.isfinite(pooled_by_mode[m][:, 0]).all() for m in MODES):
+        d = float("inf")
+    else:
+        d = max(float(np.abs(pooled_by_mode[m][:, 0] - tf0).max()) for m in MODES)
     res["check3_step1_max_abs_diff_batch0"] = d
     res["check3_tol"] = tol["step1_ol_eq_tf_abs_tol"]
-    res["check3_pass"] = bool(d <= tol["step1_ol_eq_tf_abs_tol"])
+    res["check3_pass"] = bool(np.isfinite(d) and d <= tol["step1_ol_eq_tf_abs_tol"])
     return res
 
 
@@ -198,7 +211,7 @@ def extract_run(cfg, cfg2, paths, run, dev, C, out_dir, smoke_stats=None, d_vis=
         sl = slice(s, min(E, s + bs))
         tb = time.time()
         x = M.frames_to_float(np.asarray(C["frames_u8"][sl])).to(dev)
-        raw = torch.as_tensor(np.asarray(C["actions_raw"][sl]))
+        raw = torch.as_tensor(np.array(C["actions_raw"][sl], copy=True))
         acts = M.acts_from_raw(raw, mean, std).to(dev)
         with torch.no_grad():
             z_all = M.encode_batch(model, x, acts)

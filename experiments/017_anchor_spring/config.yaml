@@ -1,0 +1,135 @@
+name: "017_anchor_spring"
+hypothesis: "후보 N (H017-a..e)"   # notes/hypotheses.md
+seed: 0
+pilot: true                        # 본 실행 전에 사람이 false 로 바꾼다
+train_seeds: [0, 1, 2]             # 확정 2026-11-18
+
+base:                              # 002 조건 (b) 설정 재사용
+  condition: "multi_60_ind_160"
+  config002: "experiments/002_single_size_sweep/config.yaml"
+  num_hist: 1
+  num_pred: 1
+  frameskip: 5
+  batch_size: 24
+  predictor_lr: 5.0e-5
+  epochs: 15                       # 002 (b) 와 같은 총 step. 모든 변형 동일
+
+data:
+  source: "drive"                 # 사용자 2026-11-18: 002/016 과 같은 Drive 경로, Colab L4, colab CLI
+  splits: {train: [a060, ind, a160], interp: [a080, a125], extrap: [a026, a040, a200, a248]}
+
+stage0:
+  path_order: ["P0"]               # 사용자 2026-11-18: 생성기 없음 -> P3-match 생략, 바로 P0
+  generator: null                  # 없음 (사용자 2026-11-18)
+  pixel_match_tol: null            # P3-match 생략으로 사용 안 함
+  tracker: "cotracker"             # 버전/모델은 experimenter 제안 후 CHANGES.md 에 확인 필요 표시 (아래 tracks: 블록)
+  cpu_sample: {episodes_per_level: 1, part: "test", video_size: 256, n_queries: 32, seed: 17001, cycle_episodes: 9, synthetic_episodes: 2}   # [제안] CPU 점검 규모. 실측 181 s/영상(65프레임 x 32점, 256px, 8코어) 이라 9 레벨 x 1 에피소드
+  checks: {static_frames_raw: [0, 3], cycle: true, mask_containment: true, synthetic_affine: {scales: [0.8, 1.25], shift_px: 12.0}, flat_area_ratio_tol: 0.1}
+
+anchor:
+  K: 32
+  n_spring: 6
+  fourier_freqs: 6                 # [제안, 확인 필요] 좌표 Fourier 위치 인코딩 주파수 수: pi*2^0..pi*2^5 (sin/cos x 2좌표 = 24 + 원좌표 2 = 26차원)
+  type_embedding: true             # [제안] anchor 토큰 공통 학습 가능한 type 임베딩 (anchor 별 index 임베딩은 두지 않는다: 순서 불변)
+  fps_start: "closest_to_centroid" # [제안] FPS 시작점 = mask 중심에 가장 가까운 픽셀 (RNG 없음, 결정적)
+  grid: 14                         # DINO 패치 격자 (224 입력 / 16 px 셀)
+  img: 224
+  rand_margin: 0.05                # M2-rand 무작위 anchor 는 [margin, 1-margin]^2 균등 (episode 별 고정 시드)
+  coord_unit: "cloth_size"         # [제안] L_coord, L_spring 거리를 첫 프레임 천 크기 sqrt(면적)/224 로 나눈다 (레벨 간 무차원)
+  flat_max_raw_frame: 5            # [제안, 확인 필요] 초기 평평 프레임 = 원시 프레임 0..5 (매크로 0,1). 근거: CHANGES.md 3번
+  train_unroll: 1                  # 002 (b) 와 같은 1-step teacher forcing (num_hist 1, num_pred 1). 1 이외 값은 구현하지 않음
+  remask_l: "first_frame_mean_neighbor_dist"   # 설계 4-E
+
+loss:
+  lambda_c_grid: [0.1, 1, 10]
+  lambda_s_grid: [0.1, 1, 10]
+  m1_weights: {cloth: 2.0, boundary: 4.0, background: 1.0}   # 사용자 2026-11-18, 고정(탐색 없음)
+  chosen: {lambda_c: null, lambda_s: null}   # Stage 2 파일럿 후 사람이 기록 (null 이면 train 이 exit 3 로 멈춤). 모든 seed 에 고정
+  select_by: "val_unit_objective"            # [제안, 확인 필요] 파일럿 검증 손실 = 검증 z_loss + coord_loss + spring_loss (모두 가중 1). 성분은 epoch_logs.jsonl 에 모두 기록
+  spring_2d: "hinge_all_plus_symmetric_initial"   # 사용자 2026-11-18: 전 구간 상한 hinge + 평평한 초기 프레임에서만 양방향 제곱
+
+variants: [M0, M1, M2, M3, M2-rand, M2-nosup, M3-remask]
+controls: [random_init_anchor, label_shuffle, mask_hull_baseline]
+
+eval:
+  t_ahead: [1, 4, 8]
+  primary_split: extrap
+  horizon: 12                      # 002 q2_impl.rollout_horizon 와 같음 (프레임 0 에서 시작, 예측 프레임 1..12)
+  start_frame: 0                   # 첫 context 프레임 (num_hist 1)
+  windows: {initial: [1, 2, 3], late: [8, 9, 10, 11]}   # 예측 대상 프레임 (002 early_flat/late_deformed 와 같은 매크로 프레임)
+  probe_kinds_verdict: ["linear_pooled"]   # attentive 는 판정에 쓰지 않음 (토큰 저장 안 함, CHANGES.md)
+  ridge_alphas: [0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]
+  probe_seed: 0                    # ridge 의 안쪽 GroupKFold 시드 (결정적 판독기라 1개)
+  inner_folds: 3
+  label_shuffle_seed: 17300
+  fresh_probe: {fit_rows: "test_part_train_levels", folds_for_train_split: 5, seed: 17100}   # [제안] 새 probe 는 test 부분의 학습 레벨 3종(300 에피소드)으로 적합, interp/extrap 평가, train split 은 5-fold 에피소드 CV
+  transfer_probe: {fit: "encoder_tokens_train_rows_frames_all"}   # 002 output-space 와 같은 규약 (Q1 probe)
+  slope_levels_primary: "extrap"   # [제안] 판정용 기울기 = 외삽 4레벨 군집 평균 log-log 기울기 (모델 대 real), 001 정의
+  mask_area: {px_floor: 1}
+  zmse: {primary: "teacher_forced_own_positions", start_frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+  bootstrap: {n: 1000, seed: 17200}      # 기술용 (판정은 seed 짝 비교, 부트스트랩 CI 는 판정 규칙에 쓰지 않음)
+  verdict:
+    n_seeds: 3
+    same_sign_required: 3
+    h017a: {split: "extrap", t_ahead_early: 1, t_ahead_late: 8, metric: "r2_drop", need_both_A: true, control: "random_init_anchor_below_threshold"}
+    h017b: {split: "extrap", t_ahead: 8, metric: "r2", threshold_key: "r2_drop_diff"}
+    h017c: {split: "extrap", window: "late", r2_threshold_key: "r2_drop_diff", slope_t_ahead: 8, slope_threshold_key: "slope_diff"}
+    h017d: {split: "extrap", t_ahead: 8, slope_threshold_key: "slope_diff", r2_drop: "sign_only"}
+    h017e: {metric: "z_mse_tf_mean", reference: "M0", compare: "M3"}
+  thresholds:                      # 잠정. Stage 2 후 고정 (hypotheses.md 에 먼저 기록)
+    r2_drop_diff: 0.05
+    slope_diff: 0.1
+    z_mse_rel: 0.05
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 아래는 2026-11-18 experimenter 가 추가한 구현 값 (사전 확정 아님, CHANGES.md "확인 필요" 참조)
+# ---------------------------------------------------------------------------------------------------------------
+paths:                             # 환경 변수가 없으면 default
+  acwm_src_env: "ACWM_PHYS_SRC"    # 002 와 같은 브랜치 checkout (code.commit 5a640bed...)
+  default_acwm_src: "~/acwm_phys_src"
+  dataset_env: "EXP017_DATA"       # <root>/<split>/{episode_*.mp4, metadata.pt}  (예: ~/cloth_sim, Colab: /content/cloth_sim)
+  default_dataset: "~/cloth_sim"
+  cache002_env: "EXP002_CACHE"     # q1_tokens/ (tokens_dino, mask_feat, frames_u8, actions_raw, episodes.json) - 평가 입력
+  default_cache002: "~/mylab_cache/exp002"
+  cache017_env: "EXP017_CACHE"     # tracks/, runs/, rollouts/ (대용량)
+  default_cache017: "~/mylab_cache/exp017"
+
+tracks:                            # GPU 단계 (stage0_tracks): 모든 에피소드에 CoTracker, anchor = 프레임 0 FPS
+  tracker: "cotracker3_offline"
+  repo: "facebookresearch/co-tracker"
+  commit: "82e02e8029753ad4ef13cf06be7f4fc5facdda4d"      # [확인 필요] 2026-11-18 에 GitHub main 이던 commit. 가중치 HF facebook/cotracker3 scaled_offline.pth
+  video_size: 256                  # 추적 입력 한 변 (정사각 리사이즈 512 -> 256). Stage 0 점검과 같은 해상도 [제안]
+  n_frames: 65
+  batch_episodes: 1
+  visibility_threshold: 0.5        # vis >= 0.5 이면 보임 (CoTracker3 출력은 0/1 boolean)
+  use_visibility_for_padding: false   # [제안, 확인 필요] true 면 vis=0 인 입력 anchor 를 attention key 에서 제외 (명세 4.2). Stage 0 에서 vis 가 매크로 프레임 2 부터 거의 전부 0 으로 나와(평균 가시 비율 results/STAGE0.md) 기본 false: 모든 anchor 사용 (테스트와 같은 조건)
+
+train:
+  seeds: [0, 1, 2]
+  weight_decay_note: "predictor AdamW, 002/branch 기본 weight_decay (0.01) 그대로 (명시하지 않음)"
+  action_encoder_lr: 5.0e-4        # branch conf/train.yaml 기본
+  decoder_lr: 3.0e-4               # 같음
+  encoder_lr: 1.0e-6               # encoder 동결이라 사용 안 됨
+  img_size: 224
+  concat_dim: 1
+  action_emb_dim: 10
+  proprio_emb_dim: 10
+  num_action_repeat: 1
+  num_proprio_repeat: 1
+  normalize_action: true
+  action_dims: [0, 1, 2, 4, 5, 6]
+  val_split_seed: 42
+  split_ratio: 0.9
+  num_workers: 4
+  save_every_epoch: true           # resume 용 매 epoch 저장
+  keep_epochs: [15]
+  pilot_epochs: 2                  # Stage 2 파일럿 (짧은 학습, 값은 제안; 사용자 승인 대상)
+  pilot_lambda_grid_seed: 0
+
+costs:                             # Stage 1 실측 전 추정 (측정 아님)
+  episodes_train: 900
+  steps_per_epoch_expected: 1857   # 810 에피소드 x 55 슬라이스 / 24 (ceil), selftest 에서 산술 점검
+
+run:
+  max_attempts: 3

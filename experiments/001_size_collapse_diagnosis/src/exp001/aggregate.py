@@ -98,7 +98,7 @@ def across_seeds(runs):
     return out
 
 
-def run(cfg, paths):
+def run(cfg, paths, suffix=""):
     res = {"experiment": cfg["name"], "created": time.strftime("%F %T"), "hypothesis_ids": cfg["hypothesis"], "cloth_sim_branch": cfg["code"]["cloth_sim_branch"],
            "config": {k: v for k, v in cfg.items() if not k.startswith("_")},
            "environment": {"python": platform.python_version(), "platform": platform.platform()},
@@ -116,7 +116,7 @@ def run(cfg, paths):
         res["maskcheck"] = read_json(paths["maskcheck_json"])
     for spec in cfg["train"]["models_to_diagnose"]:
         dist, seed = spec.split(":")
-        name = cfg["train"]["run_name_template"].format(dist=dist, seed=seed)
+        name = cfg["train"]["run_name_template"].format(dist=dist, seed=seed) + suffix
         r = {"distribution": dist, "seed": int(seed)}
         rd = run_dir(paths, name)
         if (rd / "train_manifest.json").exists():
@@ -124,7 +124,8 @@ def run(cfg, paths):
             r["train"] = {"n_episodes": m["n_episodes"], "group_counts": m["group_counts"]}
             lg = rd / "epoch_logs.jsonl"
             if lg.exists():
-                lines = [json.loads(x) for x in open(lg)]
+                with open(lg, encoding="utf-8") as f:
+                    lines = [json.loads(x) for x in f if x.strip()]
                 r["train"]["last_epoch_log"] = lines[-1] if lines else None
         d = paths["results_dir"] / name
         for part in ("repro_check", "diagnose", "probe"):
@@ -134,5 +135,6 @@ def run(cfg, paths):
             r["intervene"] = summarize_intervention(read_json(d / "intervene.json"))
         res["runs"][name] = r
     res["across_seeds"] = across_seeds(res["runs"])
-    write_json(res, EXP_DIR / "results.json")
+    out_file = EXP_DIR / (f"results{suffix}.json" if suffix else "results.json")
+    write_json(res, out_file)
     return res

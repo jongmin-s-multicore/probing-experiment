@@ -35,11 +35,13 @@ RNAMES = {"rd": "RD", "rp_all9": "RP_all9", "rp_ind": "RP_ind", "rk": "RK"}
 
 # ============================================================================================ small helpers
 def load_cfg():
-    return yaml.safe_load(open(HERE / "config_r020.yaml"))
+    with open(HERE / "config_r020.yaml", encoding="utf-8") as f:
+        return yaml.safe_load(f)
 
 
 def exp_cfg():
-    return yaml.safe_load(open(EXP / "config.yaml"))
+    with open(EXP / "config.yaml", encoding="utf-8") as f:
+        return yaml.safe_load(f)
 
 
 def lidx_default():
@@ -78,8 +80,8 @@ def load_real_area(cache_root, cov_rel):
 
 def load_model(path):
     """Only the arrays needed (area__*, cal__*, eval_idx): lazy npz, one model at a time."""
-    d = np.load(path, allow_pickle=False)
-    return {k: np.asarray(d[k]) for k in d.files if k.startswith("area__") or k.startswith("cal__") or k == "eval_idx"}
+    with np.load(path, allow_pickle=False) as d:
+        return {k: np.asarray(d[k]) for k in d.files if k.startswith("area__") or k.startswith("cal__") or k == "eval_idx"}
 
 
 def pred_of(arrs, readout, mode):
@@ -333,14 +335,29 @@ def r3_model(arrs, readout, real12, lidx, idx_list, alpha):
     return out
 
 
+def _rankdata(x):
+    x = np.asarray(x, dtype=np.float64)
+    n = len(x)
+    order = np.argsort(x, kind="mergesort")
+    xs = x[order]
+    ranks = np.empty(n, dtype=np.float64)
+    i = 0
+    while i < n:
+        j = i + 1
+        while j < n and xs[j] == xs[i]:
+            j += 1
+        ranks[order[i:j]] = 0.5 * (i + j - 1) + 1.0
+        i = j
+    return ranks
+
+
 # ============================================================================================ R4
 def spearman(a, b):
-    from scipy.stats import rankdata
     a, b = np.asarray(a, float).ravel(), np.asarray(b, float).ravel()
     ok = np.isfinite(a) & np.isfinite(b)
     if ok.sum() < 3:
         return None
-    ra, rb = rankdata(a[ok]), rankdata(b[ok])
+    ra, rb = _rankdata(a[ok]), _rankdata(b[ok])
     if ra.std() == 0 or rb.std() == 0:
         return None
     return fl(np.corrcoef(ra, rb)[0, 1])
@@ -364,7 +381,7 @@ def r4_model(arrs, readouts, lidx, modes):
 
 # ============================================================================================ outputs
 def write_csv(path, rows, fields):
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         for r in rows:
@@ -483,7 +500,8 @@ def main_run(do_reproduce_only=False):
     cfg, ecfg = load_cfg(), exp_cfg()
     crit = ecfg["criteria"]
     root = Path(cfg["paths"]["cache_root"]).expanduser()
-    ref = json.load(open((HERE / cfg["paths"]["results_json"]).resolve()))
+    with open((HERE / cfg["paths"]["results_json"]).resolve(), encoding="utf-8") as f:
+        ref = json.load(f)
     real_area = load_real_area(root, cfg["paths"]["cov"])
     lidx = lidx_default()
     real12 = real_area[:, 1:K + 1]
@@ -519,7 +537,8 @@ def main_run(do_reproduce_only=False):
     repro["max_abs_diff_overall"] = max(v["max_abs_diff"] for v in repro["per_model"].values())
     repro["passed"] = bool(repro["max_abs_diff_overall"] <= cfg["reproduction_tol"])
     if stop or do_reproduce_only:
-        json.dump({"label": LABEL, "reproduction": repro}, open(HERE / "reproduction_r020.json", "w"), indent=1)
+        with open(HERE / "reproduction_r020.json", "w", encoding="utf-8") as f:
+            json.dump({"label": LABEL, "reproduction": repro}, f, indent=1)
         return 0 if repro["passed"] else 3
     # R1
     for cond in cfg["conditions"]:
@@ -575,7 +594,8 @@ def main_run(do_reproduce_only=False):
                            "R3_leave_one_level_out": "S_k refit on 8 levels, each level excluded once", "R3_median_aggregation": "level medians over episodes (pred and real) instead of level means",
                            "R4": "Spearman between readouts over (episode, frame) items pooled; mean of per-level Spearman; over frame-mean per episode; over the 9 level means at k=1 and k=12",
                            "band_position": "descriptive only: point_in_band, ci_inside_band / ci_overlaps_band_edge / ci_outside_band against the existing bands"}}
-    json.dump(res, open(HERE / "results_r020.json", "w"), indent=1)
+    with open(HERE / "results_r020.json", "w", encoding="utf-8") as f:
+        json.dump(res, f, indent=1)
     print("advisory rule: n_cells %d, n_violating %d" % (advis["n_cells"], advis["n_violating"]))
     return 0
 

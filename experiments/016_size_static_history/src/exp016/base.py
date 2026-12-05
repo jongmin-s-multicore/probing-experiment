@@ -47,14 +47,7 @@ def resolve_paths(cfg, cfg2=None, env=None):
 
 
 def attempts_check(cfg, paths, key):
-    """Retry guard (CLAUDE.md: max 3). Returns the consecutive failures recorded for key in <results_dir>/attempts.json; raises at the limit."""
-    p = paths["results_dir"] / "attempts.json"
-    d = C2.read_json(p) if p.exists() else {}
-    n = int(d.get(key, 0))
-    mx = int(cfg["run"]["max_attempts"])
-    if n >= mx:
-        raise RuntimeError("%s failed %d times in a row (limit %d, CLAUDE.md). Stop and report the cause from logs/. A human may delete the entry in %s to allow another try." % (key, n, mx, p))
-    return n
+    return C2.attempts_check(cfg, paths, key)
 
 
 def config_sha256(cfg):

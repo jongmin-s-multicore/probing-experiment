@@ -651,4 +651,8 @@ def make_benchmark(spec: Dict[str, Any], seed: int, thread0_dir: str):
         return Thread0Benchmark(spec, seed, thread0_dir)
     if kind == "synthetic_proprio":  # selftest only
         return SyntheticProprioBenchmark(spec, seed)
+    if kind == "synthetic_arms":  # selftest only (experiments 031-037); imported here because that module imports this one
+        from .pusht_protocol import SyntheticArmsBenchmark
+
+        return SyntheticArmsBenchmark(spec, seed)
     raise ValueError(f"unknown benchmark type {kind!r}; use 'synthetic' or 'thread0'")

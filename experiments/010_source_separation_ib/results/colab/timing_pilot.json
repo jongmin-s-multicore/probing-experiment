@@ -1,0 +1,22 @@
+[
+ {
+  "label": "010:heads",
+  "stage": "heads",
+  "args": [
+   "--results-dir",
+   "/content/drive/MyDrive/exp010_work/results_pilot",
+   "--task-seeds",
+   "2000",
+   "--seeds",
+   "0",
+   "--max-tasks",
+   "3"
+  ],
+  "rc": 0,
+  "seconds": 30.1,
+  "log": "/content/mylab010/experiments/010_source_separation_ib/logs/heads_20261110-120410.log",
+  "vram_base_mib": 0,
+  "vram_peak_sampled_mib": 2356,
+  "finished_utc": "2026-11-10 12:04:38"
+ }
+]

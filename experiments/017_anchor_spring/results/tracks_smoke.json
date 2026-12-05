@@ -1,0 +1,38 @@
+{
+ "SMOKE_ONLY": true,
+ "not_used_for_any_verdict": true,
+ "data": "local ~/cloth_sim copy of 4 a060_train episodes uploaded to the VM; assumed identical to the Drive dataset, unverified; 002 Q1 cache replaced by a 4-row mini cache (frames real, tokens/mask_feat/actions zeros)",
+ "gpu": "NVIDIA L4 (Colab)",
+ "n_episodes": 4,
+ "seconds_per_episode_mean": 1.5386215448379517,
+ "tracker": {
+  "tracker": "cotracker3_offline",
+  "repo": "facebookresearch/co-tracker",
+  "commit": "82e02e8029753ad4ef13cf06be7f4fc5facdda4d",
+  "video_size": 256,
+  "n_frames": 65,
+  "batch_episodes": 1,
+  "visibility_threshold": 0.5,
+  "use_visibility_for_padding": false
+ },
+ "peak_vram_mb": null,
+ "peak_vram_note": "not recorded by the tracks stage",
+ "visible_frac_by_macro_frame_mean_over_4_episodes": [
+  1.0,
+  0.594,
+  0.023,
+  0.008,
+  0.008,
+  0.008,
+  0.008,
+  0.0,
+  0.0,
+  0.0,
+  0.008,
+  0.0,
+  0.008
+ ],
+ "code_tgz_sha256": "8ca540292e79d889e37100bb9f04230a63cd1f035819b08f6f84347bc78383f3",
+ "git_head": "0807bff2747e4dee4e9b6eef87abaa60b7697232",
+ "git_status_dirty": true
+}

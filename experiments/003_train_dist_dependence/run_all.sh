@@ -63,7 +63,6 @@ run_stage() {  # run_stage <stage> <label> <marker-file or ""> <cmd...>
 }
 
 F=""; [ "$FORCE" = 1 ] && F="--force"
-DRYF=""; [ "$DRY" = 1 ] && DRYF="--dry-run"
 run_stage check    check    ""                                   $PY run.py check
 run_stage selftest selftest ""                                   $PY run.py selftest
 run_stage download download "$HERE/results/download_check.json"  $PY run.py download

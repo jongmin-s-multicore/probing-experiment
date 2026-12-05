@@ -1,0 +1,210 @@
+[2026-12-03 18:40:42] log file: /home/jaekyungkim/mylab/experiments/017_anchor_spring/logs/selftest_20261203-184042.log
+[2026-12-03 18:40:42] stage=selftest dry_run=False python=/home/jaekyungkim/miniconda3/envs/lab07/bin/python conda_env=None pilot_config_flag=True results_dir=/home/jaekyungkim/mylab/experiments/017_anchor_spring/results
+A config / variants
+  [ok] config: base.condition == multi_60_ind_160 (user-confirmed (b)) 
+  [ok] config: base num_hist 1, num_pred 1, frameskip 5, batch 24, predictor_lr 5e-5, epochs 15 equal to 002 config 
+  [ok] config: train seeds [0,1,2] (user-confirmed) 
+  [ok] config: variants list == 7 main variants 
+  [ok] config: controls list 
+  [ok] config: anchor K=32, n_spring=6 
+  [ok] config: anchor.train_unroll == 1 (only 1-step teacher forcing implemented) 
+  [ok] config: loss grids {0.1,1,10} 
+  [ok] config: M1 weights cloth 2 / boundary 4 / background 1 (user-confirmed) 
+  [ok] config: spring_2d == hinge_all_plus_symmetric_initial 
+  [ok] config: stage0 path order == [P0], no generator 
+  [ok] config: eval t_ahead [1,4,8], primary split extrap 
+  [ok] config: thresholds keys present 
+  [ok] config: pilot flag is bool 
+  [ok] config: seed explicit (global, bootstrap, fresh probe, stage0 sample) 
+  [ok] config: split roles match 002 config 
+  [ok] config: variant spec uses only config variants 
+  [ok] pilot stays true (user: keep pilot true) 
+  [ok] thresholds are the provisional values 
+  [ok] M3 = M2 + spring; M2-rand/M2-nosup have no coordinate supervision and no spring 
+  [ok] M3-remask: no tracking, spring with scalar rest length 
+  [ok] only M1 uses weighted loss; M0/M1 have no anchor module 
+B anchor geometry
+  [ok] FPS: K points, inside the mask, all distinct 
+  [ok] FPS deterministic 
+  [ok] FPS spreads points wider than random sampling (min pairwise distance) 
+  [ok] FPS on a tiny mask pads by cycling (K points returned) 
+  [ok] FPS on an empty mask raises 
+  [ok] kNN edges: K*6 directed, no self edge, j in the 6 nearest of i 
+  [ok] rest lengths = Euclidean distances, positive 
+  [ok] scalar rest = mean neighbour distance 
+  [ok] hull area: unit square = 1, triangle = 0.5, collinear = 0 
+  [ok] random anchors: deterministic per key, inside margins, differ between keys 
+  [ok] initial flat rule: raw frames 0..5 flat, 6 not 
+  [ok] first nonzero action index 
+  [ok] M1 patch weights: pure cloth cell 2, mixed cell 4, background 1 (196 cells, row-major) 
+  [ok] slice count 55 per episode, steps per epoch 1857 (= config costs) 
+  [ok] total steps == 002 budget 27855 
+C anchor module + losses
+  [ok] fourier encoding shape 4F+2 and first two entries are the raw coordinates 
+  [ok] bilinear sampling at a cell center returns that patch token (row-major, x = column) 
+  [ok] bilinear midpoint between two cells = their mean 
+/home/jaekyungkim/mylab/experiments/017_anchor_spring/src/exp017/selftest.py:273: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  check("K = 0: AnchorPredictor output equals the wrapped predictor (stand-in with the branch Attention code)", torch.allclose(out0, ref, atol=1e-5), "max diff %.2e" % float((out0 - ref).abs().max()))
+  [ok] K = 0: AnchorPredictor output equals the wrapped predictor (stand-in with the branch Attention code) max diff 0.00e+00
+  [ok] K = 32: output shapes, zero-initialized head gives delta = 0 
+  [ok] anchors change the patch output 
+  [ok] patch output invariant to the order of the anchors (permutation equivariance) 
+  [ok] head output is permutation equivariant too 
+  [ok] key padding: occluded anchors do not influence the patch output 
+  [ok] ... and without padding they do 
+  [ok] too many patches (not 196) is rejected 
+  [ok] spring hinge: edge at rest length costs 0, stretched edge costs ((d-l)/scale)^2 averaged over edges 0.5
+  [ok] spring hinge: shortened edge is NOT penalized 
+  [ok] spring symmetric (initial flat frame): shortened edge IS penalized ((d-l)^2) 0.5
+  [ok] coord loss = mean L2 / scale 
+  [ok] z_loss (w = None) equals the branch MSE over non-action dims 
+  [ok] z_loss with all-ones weights equals the unweighted loss 
+  [ok] weighted z_loss = sum(w e)/sum(w) 
+  [ok] analytic FLOPs: anchors add positive cost, small relative to the predictor added_rel 0.185
+  [ok] anchor module parameter count is positive and excludes the predictor 211134
+  [SKIP] real branch ViTPredictor equivalence (branch checkout or einops not available)
+D training step per variant (gradient routing)
+  [ok] M0: finite loss and components ['decoder_loss', 'remask_empty', 'z_loss'] 
+  [ok] M0: coord loss present only when supervised, spring only for M3 / M3-remask 
+  [ok] M0: predictor receives gradient; frozen encoder stand-in does not 
+  [ok] M0: decoder trained on detached latents (decoder grad exists, action encoder grad only via z_src) 
+  [ok] M1: finite loss and components ['decoder_loss', 'remask_empty', 'z_loss'] 
+  [ok] M1: coord loss present only when supervised, spring only for M3 / M3-remask 
+  [ok] M1: predictor receives gradient; frozen encoder stand-in does not 
+  [ok] M1: decoder trained on detached latents (decoder grad exists, action encoder grad only via z_src) 
+  [ok] M2: finite loss and components ['coord_loss', 'decoder_loss', 'remask_empty', 'z_loss'] 
+  [ok] M2: coordinate head receives gradient (coord and/or spring term) 
+  [ok] M2: coord loss present only when supervised, spring only for M3 / M3-remask 
+  [ok] M2: predictor receives gradient; frozen encoder stand-in does not 
+  [ok] M2: decoder trained on detached latents (decoder grad exists, action encoder grad only via z_src) 
+  [ok] M3: finite loss and components ['coord_loss', 'decoder_loss', 'remask_empty', 'spring_loss', 'z_loss'] 
+  [ok] M3: coordinate head receives gradient (coord and/or spring term) 
+  [ok] M3: coord loss present only when supervised, spring only for M3 / M3-remask 
+  [ok] M3: predictor receives gradient; frozen encoder stand-in does not 
+  [ok] M3: decoder trained on detached latents (decoder grad exists, action encoder grad only via z_src) 
+  [ok] M2-rand: finite loss and components ['decoder_loss', 'remask_empty', 'z_loss'] 
+  [ok] M2-rand: coordinate head receives NO gradient (no supervision, no spring) 
+  [ok] M2-rand: coord loss present only when supervised, spring only for M3 / M3-remask 
+  [ok] M2-rand: predictor receives gradient; frozen encoder stand-in does not 
+  [ok] M2-rand: decoder trained on detached latents (decoder grad exists, action encoder grad only via z_src) 
+  [ok] M2-nosup: finite loss and components ['decoder_loss', 'remask_empty', 'z_loss'] 
+  [ok] M2-nosup: coordinate head receives NO gradient (no supervision, no spring) 
+  [ok] M2-nosup: coord loss present only when supervised, spring only for M3 / M3-remask 
+  [ok] M2-nosup: predictor receives gradient; frozen encoder stand-in does not 
+  [ok] M2-nosup: decoder trained on detached latents (decoder grad exists, action encoder grad only via z_src) 
+  [ok] M3-remask: finite loss and components ['decoder_loss', 'remask_empty', 'spring_loss', 'z_loss'] 
+  [ok] M3-remask: coordinate head receives gradient (coord and/or spring term) 
+  [ok] M3-remask: coord loss present only when supervised, spring only for M3 / M3-remask 
+  [ok] M3-remask: predictor receives gradient; frozen encoder stand-in does not 
+  [ok] M3-remask: decoder trained on detached latents (decoder grad exists, action encoder grad only via z_src) 
+  [ok] visibility padding off by default and switchable (loss differs when 16 anchors are padded) 
+  [ok] M1 weighted loss differs from M0 on the same batch (same weights) 
+  [ok] total = z + lambda_c coord + lambda_s spring 
+E rollout / teacher forcing / leakage
+  [ok] M0: evaluate_net outputs finite with the right shapes 
+  [ok] M0: no anchor positions returned 
+  [ok] M1: evaluate_net outputs finite with the right shapes 
+  [ok] M1: no anchor positions returned 
+  [ok] M2: evaluate_net outputs finite with the right shapes 
+  [ok] M2: anchor positions (E,13,K,2) 
+  [ok] M2: tracked anchors move (non-zero head) 
+  [ok] M3: evaluate_net outputs finite with the right shapes 
+  [ok] M3: anchor positions (E,13,K,2) 
+  [ok] M3: tracked anchors move (non-zero head) 
+  [ok] M2-rand: evaluate_net outputs finite with the right shapes 
+  [ok] M2-rand: anchor positions (E,13,K,2) 
+  [ok] M2-rand: static anchors stay at their first-frame positions in the rollout 
+  [ok] M2-nosup: evaluate_net outputs finite with the right shapes 
+  [ok] M2-nosup: anchor positions (E,13,K,2) 
+  [ok] M2-nosup: static anchors stay at their first-frame positions in the rollout 
+  [ok] M3-remask: evaluate_net outputs finite with the right shapes 
+  [ok] M3-remask: anchor positions (E,13,K,2) 
+  [ok] M3 test anchors == FPS of the frame-0 image mask 
+  [ok] M2-nosup test anchors == same cloth FPS anchors as M3 (static vs tracked differ only afterwards) 
+  [ok] M2-rand test anchors are random points (not on the cloth mask in general) 
+  [ok] M3-remask: anchors are re-sampled each step (positions differ between frames) 
+  [ok] leakage: rollout has no tracker/ground-truth-trajectory argument ['net', 'z0', 'acts', 'pos0', 'horizon', 'mcfg', 'n_act_frames'] 
+  [ok] leakage: teacher_forced_next has no tracker/ground-truth-trajectory argument ['net', 'z_all', 'pos0', 'mcfg', 'frames_u8', 'steps'] 
+  [ok] leakage: evaluate_net has no tracker/ground-truth-trajectory argument ['net', 'cfg', 'cfg2', 'rows', 'frames_u8', 'actions_raw', 'act_mean', 'act_std', 'device', 'batch', 'log', 'tag'] 
+  [ok] leakage: _anchors_from_images has no tracker/ground-truth-trajectory argument ['variant', 'frames0_u8', 'rows', 'cfg', 'mcfg'] 
+  [ok] leakage: evaluation source never touches TrackStore / tracks.pos 
+  [ok] poisoned TrackStore (None) does not change evaluation (the evaluation never reads tracks) 
+  [ok] rollout depends only on frame 0, actions and anchors (later GT frames changed -> identical) 
+  [ok] teacher-forced z MSE does depend on the GT latents (it is the teacher-forced quantity) 
+  [ok] remask: empty predicted mask keeps the previous anchors and is counted 
+  [SKIP] real HSV cloth_mask on an orange block (cv2 not installed in this environment)
+F data fields / slice dataset
+  [ok] M3 fields: tracked positions at start / start+5, rest from the frame-0 anchors, 192 edges 
+  [ok] sym flag: target raw frame <= 5 only (start 0) 
+  [ok] M2-nosup: static input positions = frame-0 anchors at every slice, all visible 
+  [ok] M2-rand: random static anchors independent of the tracks 
+  [ok] M0/M1: no anchor fields 
+  [ok] slice dataset maps (subset index -> episode) and start frame correctly 
+  [ok] default collate works on (obs, act, state, anc) 
+G analysis metrics + verdict rules + aggregate
+  [ok] r2_stats: perfect = 1, mean predictor = 0 
+  [ok] group slope: model area = real^0.5 -> slope 0.5; identical -> 1 
+  [ok] H017-a met: drop diff 0.2 >= 0.05, 3/3 positive, both fits, control diff 0.01 < 0.05 {"status": "criterion_met", "details": {"parts": {"M0-M3 r2drop (transfer)": {"per_seed": [0.19999999999999998, 0.19999999999999998, 0.19999999999999998], "n_positive": 3, "n_negative": 0, "mean": 0.1
+  [ok] H017-a not met when the random-init+anchor control also exceeds the threshold 
+  [ok] H017-a not met when one seed has the opposite sign (2/3) 
+  [ok] H017-a not met when mean diff 0.03 < threshold 0.05 although 3/3 same sign 
+  [ok] H017-a not met when only ONE metric-A variant agrees (both required) 
+  [ok] threshold null -> not_evaluable 
+  [ok] missing seed -> not_evaluable 
+  [ok] missing control -> not_evaluable 
+  [ok] H017-b met (M2 t+8 R2 below M2-rand? no: M2=0.5 vs rand=0.5 -> diff 0 -> not met) 
+  [ok] H017-b met when M2 exceeds M2-rand by 0.1 on both fits 
+  [ok] H017-c met: late R2 +0.2 and slope deviation 0.5 -> 0.2 (diff 0.3 >= 0.1) 
+  [ok] H017-d: M2 slope_dev 0.5 vs M3 0.2 and r2 drop smaller -> met 
+  [ok] H017-e met at +4% (threshold 5%), not met at +6% 
+  [ok] H017-e not met at +6% 
+  [ok] analyze_model: planted signal -> fresh and transferred extrap R2 high at t+1 (> 0.8) 0.975 0.999
+  [ok] analyze_model: label-shuffle control R2 at extrap clearly below the real one -0.419
+  [ok] analyze_model: decoded-area slope 0.7 recovered (planted exponent) 0.7000000810496685
+  [ok] csv rows: size rows have the spec columns, drift rows per level/step 
+[2026-12-03 18:41:33] H017-a: not_evaluable
+[2026-12-03 18:41:33] H017-b: not_evaluable
+[2026-12-03 18:41:33] H017-c: not_evaluable
+[2026-12-03 18:41:33] H017-d: not_evaluable
+[2026-12-03 18:41:33] H017-e: criterion_met
+  [ok] aggregate: results.json has code_version, config_sha256, environment, pilot true (config pilot), interpretation null 
+  [ok] aggregate: missing variants -> not_evaluable (no invented verdicts); H017-e computable from M0/M3 
+H stage 0 pure metrics
+  [ok] synthetic sequence: frame 0 identity, last frame scale 1.25 about the center plus shift 
+  [ok] affine matrices consistent with positions 
+  [ok] static displacement of a still track = 0 
+  [ok] edge ratio of a rigid translation = 1 
+  [ok] mask containment: visible point inside -> 1.0 ; all points -> 0.5 
+  [ok] summarize ignores NaN 
+  [ok] err in cloth units 
+J analyze() end to end on a synthetic cache
+[2026-12-03 18:42:05] analyzed M0_s0.npz
+[2026-12-03 18:42:26] analyzed M3_s0.npz
+[2026-12-03 18:42:49] analyzed ctrl_M0_s0.npz
+[2026-12-03 18:42:49] analyze: 3 models, 507 size rows, 324 drift rows
+  [ok] analyze: size_r2.csv has the spec columns and rows for transferred + fresh fits, label-shuffle and the baseline 
+  [ok] analyze: drift.csv rows per model x level x step 
+  [ok] analyze: per-model metrics file written, controls flagged 
+[2026-12-03 18:42:49] H017-a: not_evaluable
+[2026-12-03 18:42:49] H017-b: not_evaluable
+[2026-12-03 18:42:49] H017-c: not_evaluable
+[2026-12-03 18:42:49] H017-d: not_evaluable
+[2026-12-03 18:42:49] H017-e: not_evaluable
+  [ok] aggregate after analyze: all five hypotheses present, none invented (missing seeds -> not_evaluable) 
+I run.py exit codes, attempts, notebook
+  [ok] analyze with missing prerequisites exits 4 (PREFLIGHT) ache /tmp/exp017_cli_jmf0ylyx/nocache/q1_tokens/DONE missing (tokens_dino, mask_feat, frames_u8, actions_raw; built by 002); no rollouts in /tmp/exp017_cli_jmf0ylyx/nocache017/rollouts (run evaluate)
+
+  [ok] ... and consumed NO attempt (no attempts.json entry) 
+  [ok] train without CUDA/data/branch exits 4 and uses no attempt 
+  [ok] check runs, writes check.json, exits 4 when prerequisites are missing 
+  [ok] check records the verified assumptions (variable token length: False, decoder in checkpoints) 
+  [ok] attempts: 3 failures stop the stage (max_attempts 3) 
+  [ok] attempts: success resets the counter 
+  [ok] notebook builder: clones the public repo at REPO_REF, no embedded code snapshot 
+  [ok] notebook builder: every GPU cell is behind an approval flag defaulting to False 
+  [ok] README.md exists 
+  [ok] CHANGES.md exists 
+  [ok] config.yaml exists 
+selftest summary: passed=176 failed=0 skipped=2
+SKIPPED: ['real branch ViTPredictor equivalence', 'real HSV cloth_mask on an orange block']

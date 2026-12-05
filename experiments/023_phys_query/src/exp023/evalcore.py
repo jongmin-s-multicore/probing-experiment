@@ -67,8 +67,8 @@ def compute_z_phys(query, tokens0, keep, batch=64, device=None):
     dev = device or next(query.parameters()).device
     out = []
     for s in range(0, len(tokens0), batch):
-        t = torch.as_tensor(np.asarray(tokens0[s:s + batch]), dtype=torch.float32, device=dev)
-        k = None if keep is None else torch.as_tensor(keep[s:s + batch], device=dev)
+        t = torch.as_tensor(np.array(tokens0[s:s + batch], dtype=np.float32, copy=True), device=dev)
+        k = None if keep is None else torch.as_tensor(np.array(keep[s:s + batch], copy=True), device=dev)
         out.append(query.z_phys(t, k).float().cpu())
     return torch.cat(out).numpy()
 
@@ -112,9 +112,9 @@ def evaluate_mode(model, query, vis_tok, acts, z_mode, batch=8, horizon=12, devi
     out = np.zeros((E, horizon))
     for s in range(0, E, batch):
         sl = slice(s, min(E, s + batch))
-        vt = torch.as_tensor(np.asarray(vis_tok[sl]), dtype=torch.float32, device=dev)
-        ac = torch.as_tensor(np.asarray(acts[sl]), dtype=torch.float32, device=dev)
-        add = None if z_mode is None else query.out(torch.as_tensor(z_mode[sl], dtype=torch.float32, device=dev))
+        vt = torch.as_tensor(np.array(vis_tok[sl], dtype=np.float32, copy=True), device=dev)
+        ac = torch.as_tensor(np.array(acts[sl], dtype=np.float32, copy=True), device=dev)
+        add = None if z_mode is None else query.out(torch.as_tensor(np.array(z_mode[sl], dtype=np.float32, copy=True), device=dev))
         z_all = build_z(model, vt, ac, add)
         emb = slot_embedding(model, add, vt.shape[0], dev)
         pred = open_loop(model, z_all[:, :1], ac, emb, horizon=horizon, predict=predict)

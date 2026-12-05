@@ -718,3 +718,25 @@
 - 문턱 근거: 024, 026 과 같은 0.10. 탐색적 값이고 유의성 기준이 아니다 (PushT 50쌍의 이항 표준오차 약 0.02 - 0.07).
 - 해석 제한: (1) 세 변경을 한꺼번에 넣으므로 어느 것이 원인인지 주장할 수 없다. 단일 요인 대조 (proprio 만 뺀 것, 구간만 4 로 둔 것) 는 config 에 정의만 하고 기본 실행에 넣지 않았다. (2) 024 / 026 의 결과에 의존하고 기준값을 다시 재지 않는다. (3) seed 3개, 유의성 주장 안 함. (4) optimizer step 수는 024 / 026 과 같지만 표본당 프레임 수가 늘어난다 (PushT 8 대 6, cloth 13 대 6). 학습이 본 프레임 수가 다르다. (5) PushT 에서 DINO-WM 도 proprio 를 쓴다. 027 이 024 보다 좋아도 leapfrog 구조의 이득이라는 주장은 할 수 없다. (6) cloth 의 proprio 는 유도값이다. (7) cloth 의 판독 특징은 026 과 같은 정의 (시각 토큰 평균) 를 쓰고 proprio 토큰은 넣지 않는다.
 - 사람 확인 대기: (a) 가설 H027-P / H027-C 와 문턱 0.10, (b) cloth 의 proprio 정의 (행동 누적합) 또는 cloth 에서는 proprio 없이 진행, (c) rollout 구간 6 / 11, (d) 단일 요인 대조를 함께 돌릴지 (학습 비용이 섹션마다 더해진다), (e) GPU 본 실행.
+
+## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드 (실험 028-041) (미확정, 사람 승인 대기; 028-041 결과 없음)
+- 작성: 메인 세션 (Copilot), 2026-12-05. 사용자 계획서 (2026-12-05, "실험 024~025 이후의 전체 실험 계획": DINO-WM 베이스라인 B-1/2/3, 1단계 Exp 026-029, 2단계 Exp 030-033, 공정 비교 프로토콜) 를 실험 14개로 나눴다. 사용자 선택 (질문 폼, 2026-12-05): 트랙 접두어 폴더명으로 028 부터, DMControl 수집은 태스크별 2개, 31a / 31b 분리, 설계 뒤 experimenter 구현까지 (GPU 실행은 승인 대기). 아래 가설, 문턱, 설계 값은 모두 메인 세션의 제안값이고 사용자 확정 전이다. 모든 config 는 `approved: false`.
+- 번호: 계획서의 Exp 026, 027 은 기존 026_lehami_cloth_size, 027_lehami_proprio_rollout 과 겹쳐 새 번호를 썼다. 대응표, 모델 정의 (U0 / U1 / U2), 프로토콜, 의존 관계는 `notes/specs/exp028_041_program_spec.md`.
+- 이 가설 작성 전에 본 결과: 024, 025, 026, 027 의 측정 결과는 보지 않았다 (로컬에 `results.json` 이 없다). 계획서에 적힌 값 (024 평균 0.56, seed 별 0.68 / 0.40, vision-only DINO-WM 약 0.74) 은 사용자가 준 값이고 로컬 파일로 확인하지 못했다. 아래 기준에 쓰지 않았다.
+- 코드로 확인한 것 (명세 2절): Z_V 단일 프레임 / Z_K 차분 분리와 4 step rollout loss 는 024 에 이미 있다. 그래서 U1 = 024 + AdaLN-Zero 행동 주입 + EMA, U2 = U1 + N_V 16 / N_K 8 + drift 뒤 Z_V self-attention 1층이다. λ_K 는 planning 비용의 Z_K 가중치 (`objective.alpha`) 다.
+- 공통 규칙: 모든 비교는 같은 평가 쌍 (Push-T: 024 의 planning seed 99, 50쌍) 또는 같은 초기 상태 (DMControl: `env.reset` seed 1000-1019) 위에서 한다. 설정 선택은 따로 둔 탐색 쌍 / 초기 상태에서만 한다. "seed 평균" 은 학습 seed 0, 1, 2 의 평균이다. 기준 결과가 없거나 실패, 쌍 / 초기 상태 / 데이터 / planner 설정이 다름, 전제 미달, 스모크는 not_evaluable. 기준을 사후에 바꾸지 않는다.
+- 측정 실험 (가설 없음): 028 (Push-T DINO-WM: proprio 없이 학습한 것과 proprio 공개본), 029 / 030 (DMControl DINO-WM), 040 / 041 (DMControl 데이터 수집; 수용 기준 A040 / A041: 구간별 300 에피소드, band_missed 없음, late 평균 return ≥ 600, 목표 근처 기록 step 비율 ≥ 0.10).
+- 전제 G029 / G030: seed 평균 return(DINO-WM) − 평균 return(무작위 행동) ≥ 100. 미달이면 그 태스크의 DINO-WM 비교는 not_evaluable.
+- H031 (Push-T planner 탐색, 024 체크포인트): 탐색 쌍 (planning seed 100, 20쌍) 에서 고른 설정의 평가 쌍 seed 평균 성공률 − 024 의 plan seed 평균 성공률 ≥ 0.05. 모든 설정이 에피소드당 실행 행동 50개, 성공 판정은 행동 5개마다.
+- H032-a (U1, Push-T): `tuned` arm 에서 seed 평균 성공률(U1) − seed 평균 성공률(U0, 같은 planner) ≥ 0.10.
+- H032-b (U1, Push-T): `tuned` arm 에서 (seed 간 최대 − 최소)(U1) / (seed 간 최대 − 최소)(U0) ≤ 0.5.
+- H033-a (U1, Cartpole): seed 평균 return(U1, λ_K = r) − seed 평균 return(DINO-WM) ≥ 50. H033-b: seed 평균 hold(λ_K = r) − seed 평균 hold(λ_K = 0) ≥ 0.10. r 은 025 의 분산비 정의.
+- H034 (U1, Ball-in-cup): seed 평균 return(U1) − seed 평균 return(DINO-WM) ≥ 50.
+- H035-a (U2, Push-T): `default` 와 `tuned` 두 arm 모두에서 seed 평균 성공률(U2) − 성공률(vision-only DINO-WM) ≥ 0.00. H035-b: `tuned` arm 에서 seed 평균 성공률(U2) − seed 평균 성공률(U1) ≥ 0.05.
+- H036 (U2 + 감쇠 게이트, Push-T): `tuned` arm 에서 seed 평균 성공률 − seed 평균 성공률(U2) ≥ 0.05.
+- H037 (U2 + proprio, Push-T): 두 arm 모두에서 seed 평균 성공률 − 성공률(DINO-WM proprio 공개본) ≥ 0.00.
+- H038-a / H038-b (U2, Cartpole): seed 평균 return(U2) − seed 평균 return(U1) ≥ 50, seed 평균 return(U2) − seed 평균 return(DINO-WM) ≥ 50. λ_K 는 033 이 탐색용 초기 상태에서 고른 배수.
+- H039-a / H039-b (U2, Ball-in-cup): 같은 형태, 기준은 034 와 030.
+- 문턱 근거: Push-T 0.05 / 0.10 은 025 / 024 / 027 과 같은 크기의 탐색적 값이다 (50쌍의 이항 표준오차 약 0.04-0.07). DINO-WM 대비 0.00 은 "점추정이 낮지 않다" 는 뜻이다. DMControl 의 50 (return 범위의 5%), 100, 0.10, 범위 비 0.5 는 근거가 약한 제안값이다. 어느 것도 유의성 기준이 아니다.
+- 해석 제한: (1) seed 3개 (028 의 DINO-WM 은 1개), 유의성을 주장하지 않는다. (2) U1, U2 는 각각 두 변경을 한꺼번에 넣어 어느 것이 원인인지 주장할 수 없다 (단일 요인 대조 없음). (3) 학습량과 튜닝이 모델마다 다르다. optimizer step 과 wall-clock 을 기록할 뿐 같게 맞추지 못한다. (4) `tuned` planner 는 U0 로 고른 것이라 LeHami 에 유리할 수 있다. DINO-WM 과의 판정은 `default` arm 에서도 충족해야 한다. (5) 모델마다 latent 공간이 달라 장기 rollout 은 상태 판독 오차로 비교한다. 판독 오차는 "선형으로 읽히는 정도" 이지 정보량이 아니다. (6) DMControl 은 목표 이미지 한 장을 향한 MPC 다. 두 모델 모두 실패할 수 있고 (추정), 그때는 전제 G 로 not_evaluable 이다. (7) leapfrog 구조나 Z_K 가 원인이라는 주장은 할 수 없다.
+- 사람 확인 대기: (a) 위 가설과 모든 문턱, (b) 명세 3절의 모델 제안값 (EMA decay 0.999, N_V 16 / N_K 8, AdaLN-Zero 위치, rollout 4 step 고정), (c) 028 의 DINO-WM 학습 seed 1개와 학습 설정, (d) DMControl 의 수집 규칙과 CEM 설정, (e) 단일 요인 대조를 더할지, (f) 036 / 037 (선택 ablation) 과 기존 027 의 실행 여부, (g) 실험별 GPU 본 실행.

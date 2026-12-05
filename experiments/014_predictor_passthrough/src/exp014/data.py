@@ -28,14 +28,15 @@ def cache_paths(env):
 
 def cached_frames():
     """Frame list of the 004/005 caches = sorted union of early_flat and late_deformed (exp002.evalgrid.windows 'union', 002 config frames)."""
-    f = yaml.safe_load(open(CFG002))["frames"]
+    with open(CFG002, encoding="utf-8") as fh:
+        f = yaml.safe_load(fh)["frames"]
     return sorted(set(f["early_flat"]) | set(f["late_deformed"]))
 
 
 def load_inputs(path):
-    z = np.load(path)
+    with np.load(path) as z:
+        row, fpos, frame = z["row"].astype(int), z["fpos"].astype(int), z["frame"].astype(int)
     frames = cached_frames()
-    row, fpos, frame = z["row"].astype(int), z["fpos"].astype(int), z["frame"].astype(int)
     assert (np.array(frames)[fpos] == frame).all(), "fpos/frame mismatch with 002 frames union"
     return row, fpos, frame, frames
 

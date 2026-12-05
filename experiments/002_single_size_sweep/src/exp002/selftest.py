@@ -925,7 +925,8 @@ def t_archive(base):
         wr.mkdir()
         arc = wr / "cloth_sim_data.tar"
         ok = drive.make_archive(cfg, pa, splits, arc)
-        names = tarfile.open(arc).getnames()
+        with tarfile.open(arc) as tf:
+            names = tf.getnames()
         check("archive: make_archive writes cloth_sim/<split>/<file> and leaves no .tmp", ok and "cloth_sim/ind_train/ep0.mp4" in names and not (wr / "cloth_sim_data.tar.tmp").exists()
               and not any(n.endswith(drive.OK_MARK) for n in names), str(names[:3]))
         # 2. extract into a fresh root, verification + recorded bytes
@@ -1035,6 +1036,9 @@ def run(base_cfg=None):
     print("=" * 100)
     print("SELFTEST on synthetic data. The numbers below are NOT experiment results.")
     print("=" * 100)
+    if have_torch():
+        import torch
+        torch.set_num_threads(1)
     base = base_cfg or load_config()
     for name, fn, args in (("stats", t_stats, ()), ("directions", t_directions, ()), ("config", t_config, (base,))):
         try:

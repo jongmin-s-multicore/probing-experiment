@@ -1,0 +1,7 @@
+[2026-11-18 14:45:38] log file: /content/mylab017/experiments/017_anchor_spring/logs/tracks_20261118-144538.log
+[2026-11-18 14:45:38] stage=tracks dry_run=False python=/content/venv017/bin/python conda_env=None pilot_config_flag=True results_dir=/content/mylab017/experiments/017_anchor_spring/results
+[2026-11-18 14:45:38] WARNING: CONDA_DEFAULT_ENV is empty - not running inside an activated conda environment (python=/content/venv017/bin/python). Continuing.
+Downloading: "https://github.com/facebookresearch/co-tracker/zipball/82e02e8029753ad4ef13cf06be7f4fc5facdda4d" to /content/cache017/torch_home/hub/82e02e8029753ad4ef13cf06be7f4fc5facdda4d.zip
+Downloading: "https://huggingface.co/facebook/cotracker3/resolve/main/scaled_offline.pth" to /content/cache017/torch_home/hub/checkpoints/scaled_offline.pth
+  0%|          | 0.00/97.2M [00:00<?, ?B/s]  0%|          | 8.00k/97.2M [00:00<2:07:40, 13.3kB/s] 19%|#8        | 18.0M/97.2M [00:00<00:02, 35.5MB/s]   38%|###7      | 36.5M/97.2M [00:00<00:00, 69.1MB/s] 58%|#####7    | 56.3M/97.2M [00:00<00:00, 101MB/s]  79%|#######8  | 76.7M/97.2M [00:01<00:00, 129MB/s] 99%|#########8| 95.9M/97.2M [00:01<00:00, 148MB/s]100%|##########| 97.2M/97.2M [00:01<00:00, 90.6MB/s]
+[2026-11-18 14:45:51] tracks 4/4 (1.5s/episode, elapsed 6s)

@@ -1,0 +1,83 @@
+name: "031_s1_pusht_cem_tune"
+plan_id: "Exp 026"        # ID in the user's plan of 2026-12-05
+hypothesis: "H031 (notes/hypotheses.md '## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
+seeds: [0, 1, 2]         # the training seeds of 024 whose checkpoints are used (no training here). Planning seeds: 100 (search), 99 (evaluation)
+approved: false          # APPROVAL PENDING: hypothesis candidate X, its thresholds and the GPU run are not confirmed
+gpu: null                # one GPU per experiment: run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported
+spec: notes/specs/exp028_041_program_spec.md   # the shared protocol; this file fixes the values
+output_dir: experiments/031_s1_pusht_cem_tune/outputs   # relative to the repository root; not tracked by git
+thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner); not modified
+device: auto
+
+drive:
+  remote: gdrive_rw:exp028_041_work   # the output directory is copied to <remote>/<name> at the end; null disables the upload
+  flags: []
+
+depends_on:              # files of other experiments; a stage whose file is missing is recorded as 'waiting' (exit code 2)
+  checkpoints: experiments/024_lehami_pusht_rope/outputs/pusht/s{seed}/train   # U0, read only
+  pairs: experiments/024_lehami_pusht_rope/outputs/pusht/plan_pairs.pkl
+  plan_024: experiments/024_lehami_pusht_rope/outputs/pusht/s{seed}/plan.json   # the reference of H031
+
+stages: [search, select, evaluate_selected]
+
+# ---- judged by lehami/verdict.py; proposed before any result (notes/hypotheses.md, 후보 X). Rules: spec section 7.9 ----
+criteria:
+  H031: {rule: mean_gain, metric: success, pairs: eval, model: selected, reference: plan_024, margin: 0.05}   # seed mean(selected setting) - seed mean(024's plan) >= 0.05
+
+checkpoints:
+  dir: experiments/024_lehami_pusht_rope/outputs
+  dataset: pusht
+  which: best              # as 024's plan stage
+
+pairs:                     # spec section 4.2: the setting is chosen on the search pairs only
+  search: {seed: 100, n_evals: 20}   # sampled as in 025; never the evaluation pairs
+  eval: {pairs_file: experiments/024_lehami_pusht_rope/outputs/pusht/plan_pairs.pkl}   # planning seed 99, 50 pairs
+
+budget: {env_actions: 50}            # executed actions per episode for every setting: max_iter = 50 / k
+success_check: {every_actions: 5}    # success is tested at the same 10 points for every setting, also for k < 5
+objective: {alpha: 0}                # lambda_K as 024; 025's result was not used
+fixed: {opt_steps: 30, var_scale: 1, topk_share: 0.1, goal_H: 5, goal_source: dset}
+
+# H = CEM horizon, k = executed actions per replanning (action chunk), S = samples,
+# warm_start = the unexecuted rest of the last plan is the next initial mean (needs H > k; thread0/planning/mpc.py does this already).
+grid:
+  c00: {H: 5, k: 5, S: 300, warm_start: false}    # 024's setting (thread0 pusht_mpc), measured again here
+  c01: {H: 5, k: 5, S: 1000, warm_start: false}
+  c02: {H: 10, k: 5, S: 300, warm_start: false}
+  c03: {H: 10, k: 5, S: 300, warm_start: true}
+  c04: {H: 10, k: 5, S: 1000, warm_start: true}
+  c05: {H: 5, k: 2, S: 300, warm_start: true}     # budget 50 is not a multiple of 2: 25 replannings of 2 actions
+  c06: {H: 5, k: 1, S: 300, warm_start: true}
+  c07: {H: 10, k: 2, S: 300, warm_start: true}
+  c08: {H: 10, k: 1, S: 300, warm_start: true}
+  c09: {H: 10, k: 2, S: 1000, warm_start: true}
+
+selection:                 # one default for all seeds, written to outputs/selected_planner.json
+  metric: success
+  aggregate: mean_over_seeds_on_search_pairs
+  tie_break: [lower_planning_ms_per_action, lower_grid_index]
+
+evaluate_selected:         # the selected setting on the evaluation pairs, for each of 024's seeds (the U0 'tuned' rows used by 032)
+  pairs: eval
+
+efficiency: {episodes: 1, plans: 5, discard_first: 1}   # planning ms per executed action of every grid setting (spec section 4.4)
+
+report:                    # spec section 4.6; reported next to the verdict, not part of any rule
+  per_seed: true
+  std_ddof: 1
+  paired_bootstrap: {n_resamples: 10000, seed: 0, level: 0.95}
+
+# Applied on top of everything above by --smoke -> results_smoke.json; the verdict of a smoke run is not_evaluable.
+smoke:
+  seeds: [0, 1]
+  checkpoints: {dir: experiments/024_lehami_pusht_rope/outputs_smoke}
+  pairs:
+    search: {n_evals: 2}
+    eval: {pairs_file: experiments/024_lehami_pusht_rope/outputs_smoke/pusht/plan_pairs.pkl}
+  budget: {env_actions: 10}
+  fixed: {opt_steps: 2}
+  grid:
+    c00: {H: 5, k: 5, S: 16, warm_start: false}
+    c03: {H: 10, k: 5, S: 16, warm_start: true}
+    c06: {H: 5, k: 1, S: 16, warm_start: true}
+  efficiency: {plans: 2}

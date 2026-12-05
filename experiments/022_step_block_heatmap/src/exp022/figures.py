@@ -24,8 +24,9 @@ def _mpl():
     return plt, div, seq, TwoSlopeNorm, Normalize
 
 
-def heat(ax, M, cmap, norm, fmt, xt, yt, fs=7.0):
+def heat(ax, M, cmap, norm, fmt, xt, yt, fs=7.0, text_vals=None):
     M = np.asarray(M, float)
+    V = M if text_vals is None else np.asarray(text_vals, float)
     im = ax.imshow(M, cmap=cmap, norm=norm, aspect="auto")
     ax.set_xticks(range(len(xt)))
     ax.set_xticklabels(xt)
@@ -40,11 +41,11 @@ def heat(ax, M, cmap, norm, fmt, xt, yt, fs=7.0):
     ax.tick_params(which="minor", length=0)
     for i in range(M.shape[0]):
         for j in range(M.shape[1]):
-            if not np.isfinite(M[i, j]):
+            if not np.isfinite(M[i, j]) or not np.isfinite(V[i, j]):
                 continue
             r, g, b, _ = im.cmap(im.norm(M[i, j]))
             lum = .2126 * r + .7152 * g + .0722 * b
-            ax.text(j, i, fmt % M[i, j], ha="center", va="center", fontsize=fs, color="white" if lum < .45 else INK)
+            ax.text(j, i, fmt % V[i, j], ha="center", va="center", fontsize=fs, color="white" if lum < .45 else INK)
     return im
 
 
@@ -200,9 +201,7 @@ def build(res, out_dir, frames_dirs=None):
                 mi = modes.index(mode)
                 A = np.exp(L[mi, :, node_i, :])                                           # (12, 9) area ratio
                 M = A.T[order]
-                im = heat(ax[r, m], np.log(M), DIV, norm, "%.2f", steps, yt)
-                for tx, v in zip(ax[r, m].texts, M.ravel()):
-                    tx.set_text("%.2f" % v)
+                im = heat(ax[r, m], np.log(M), DIV, norm, "%.2f", steps, yt, text_vals=M)
                 ax[r, m].set_title("%s: %s" % (cl, MODE_LABEL[mode]), fontsize=9.5, loc="left")
                 if r == len(conds) - 1:
                     ax[r, m].set_xlabel("step k")
@@ -218,5 +217,6 @@ def build(res, out_dir, frames_dirs=None):
         fig.savefig(f, dpi=130)
         plt.close(fig)
         files.append(f.name)
-    json.dump(dump, open(out / "plotted_values_022.json", "w"))
+    with open(out / "plotted_values_022.json", "w", encoding="utf-8") as f_out:
+        json.dump(dump, f_out)
     return files

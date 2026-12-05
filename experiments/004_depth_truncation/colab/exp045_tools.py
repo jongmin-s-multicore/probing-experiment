@@ -38,10 +38,11 @@ def force_mpl_agg(env=None):
 def sh(cmd, cwd=None, env=None):
     """Run a shell command, stream its output into the cell, return the exit code."""
     env = force_mpl_agg(env)
-    p = subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    for line in p.stdout:
-        print(line, end="")
-    return p.wait()
+    with subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for line in p.stdout:
+            print(line, end="")
+        return p.wait()
 
 
 def gpu_used_mib():
@@ -82,14 +83,15 @@ def run_stage(py, exp_dir, stage, args, env, timing_file=None, label=None, sampl
     if sampler:
         sampler.start()
     t0 = time.time()
-    p = subprocess.Popen(cmd, cwd=str(exp_dir), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     log_path = None
-    for line in p.stdout:
-        print(line, end="")
-        m = re.search(r"log file: (\S+)", line)
-        if m and log_path is None:
-            log_path = m.group(1)
-    rc = p.wait()
+    with subprocess.Popen(cmd, cwd=str(exp_dir), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for line in p.stdout:
+            print(line, end="")
+            m = re.search(r"log file: (\S+)", line)
+            if m and log_path is None:
+                log_path = m.group(1)
+        rc = p.wait()
     sec = time.time() - t0
     if sampler:
         sampler.stop()

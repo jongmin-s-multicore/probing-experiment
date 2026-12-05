@@ -52,7 +52,7 @@ def cell_rows(S, pm, te_rows, levels, base, seeds):
 
 
 def write_rows(rows, path, fields=CSV_FIELDS):
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
         for r in rows:
@@ -60,7 +60,7 @@ def write_rows(rows, path, fields=CSV_FIELDS):
 
 
 def read_rows(path):
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         rd = csv.DictReader(f)
         rows = []
         for r in rd:

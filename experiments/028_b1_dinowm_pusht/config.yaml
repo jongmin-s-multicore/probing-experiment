@@ -1,0 +1,117 @@
+name: "028_b1_dinowm_pusht"
+plan_id: "B-1"        # ID in the user's plan of 2026-12-05
+hypothesis: "none (a measurement: the DINO-WM rows of the Push-T table) (notes/hypotheses.md '## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
+seeds: [0]         # DINO-WM training seed (one model: the training cost is not measured yet). The planning seed is 99
+approved: false          # APPROVAL PENDING: hypothesis candidate X, its thresholds and the GPU run are not confirmed
+gpu: null                # one GPU per experiment: run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported
+spec: notes/specs/exp028_041_program_spec.md   # the shared protocol; this file fixes the values
+output_dir: experiments/028_b1_dinowm_pusht/outputs   # relative to the repository root; not tracked by git
+thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner); not modified
+device: auto
+
+drive:
+  remote: gdrive_rw:exp028_041_work   # the output directory is copied to <remote>/<name> at the end; null disables the upload
+  flags: []
+
+depends_on:              # files of other experiments; a stage whose file is missing is recorded as 'waiting' (exit code 2)
+  pairs: experiments/024_lehami_pusht_rope/outputs/pusht/plan_pairs.pkl
+  baseline_024: experiments/024_lehami_pusht_rope/outputs/pusht/baseline.json   # the released checkpoint planned by 024 (arm default)
+  tuned_planner: experiments/031_s1_pusht_cem_tune/outputs/selected_planner.json   # arm 'tuned' only
+
+stages: [train, rollout_long, plan, efficiency]
+
+criteria: {}               # no verdict. The rows are read by 032, 035, 036, 037
+
+models:
+  vision_only:             # trained here: DINO-WM without proprio
+    source: train
+    proprio: false
+    objective: {alpha: 0}  # no proprio term in the planning cost
+  proprio_released:        # reference row only: the released checkpoint (OSF), with proprio
+    source: checkpoint
+    ckpt_base_path: $DINO_CKPT   # $DINO_CKPT/outputs/pusht
+    model_name: pusht
+    model_epoch: latest
+    objective: {alpha: 1}  # thread0's Push-T setting
+    arms_from_024: [default]   # arm 'default' is 024's baseline stage on the same pairs; it is copied, not run again
+
+dinowm:                    # trained with thread0/train.py, unchanged code
+  train:
+    match_released_config: $DINO_CKPT/outputs/pusht/hydra.yaml   # every training value is taken from the released checkpoint's config ...
+    except: proprio        # ... except that proprio is removed (how thread0 does that is recorded in CHANGES.md)
+    env: pusht
+    frameskip: 5
+    image_size: 224
+    encoder: dinov2_vits14
+    checkpoint: latest
+
+rollout_long:              # spec section 4.5
+  horizons: [10, 20, 40]   # open-loop steps with the real actions; only episodes long enough are used, their number is reported
+  starts: [one_frame, history]
+  split: val
+  probe:                   # main metric: simulator state read from the predicted latents by a ridge probe fitted on encoded real frames
+    targets: [agent_xy, block_xy, block_angle_sincos]
+    fit_split: train
+    max_fit_frames: 20000
+    ridge_alphas: [0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]
+    seed: 0
+  relative_latent_error: true   # secondary: MSE(pred_t, real_t) / MSE(real_0, real_t); within a model only
+
+efficiency:                # spec section 4.4; an otherwise idle GPU, the GPU name and driver go to the results
+  arms: [default, tuned]
+  episodes: 1
+  plans: 5                 # median over the plans after the first, which is discarded
+  discard_first: 1
+
+datasets:
+  pusht:                   # the PushT block of 024's config
+    type: thread0
+    frameskip: 5
+    image_size: 224
+    encoder: dinov2_vits14
+    loader: datasets.pusht_dset.load_pusht_slice_train_val
+    loader_kwargs:
+      data_path: $DATASET_DIR/pusht_noise
+      n_rollout: null
+      normalize_action: true
+      with_velocity: true
+    frame_cache: {dir: $DINO_WORK/frame_cache/pusht_noise, required: true}   # built for 024 (lehami/frame_cache.py); speed only
+    env:
+      name: pusht
+      kwargs: {with_velocity: true, with_target: true}
+      vector: subproc
+    plan:
+      base: plan_pusht.yaml
+      pairs_file: experiments/024_lehami_pusht_rope/outputs/pusht/plan_pairs.pkl   # the evaluation pairs (planning seed 99, 50 pairs); read only, never sampled here
+      budget: {env_actions: 50}            # executed actions per episode = 024's 10 iterations x 5 actions (250 env steps)
+      success_check: {every_actions: 5}    # success is tested at the same 10 points for every planner setting (spec section 4.2)
+      overrides: {seed: 99, n_evals: 50, goal_source: dset, goal_H: 5}
+      lehami_overrides:
+        objective: {alpha: 0}              # lambda_K. LeHami only; DINO-WM uses models.*.objective
+      arms:                                  # spec section 4.3
+        default:                             # thread0's pusht_mpc: H 5, k 5, S 300, top 30, opt 30, 10 iterations
+          planner: {max_iter: 10, n_taken_actions: 5, sub_planner: {horizon: 5, num_samples: 300, topk: 30, opt_steps: 30}}
+        tuned:                               # the setting chosen by 031 on the search pairs; the same for every model
+          planner_file: experiments/031_s1_pusht_cem_tune/outputs/selected_planner.json
+
+report:                    # spec section 4.6; reported next to the verdict, not part of any rule
+  per_seed: true
+  std_ddof: 1
+  paired_bootstrap: {n_resamples: 10000, seed: 0, level: 0.95}
+
+# Applied on top of everything above by --smoke -> results_smoke.json
+smoke:
+  seeds: [0]
+  dinowm: {train: {epochs: 1, batch_size: 4, max_train_batches: 3}}
+  rollout_long: {horizons: [2, 3], probe: {max_fit_frames: 64}}
+  efficiency: {plans: 2}
+  datasets:
+    pusht:
+      loader_kwargs: {n_rollout: 8}
+      frame_cache: null
+      plan:
+        pairs_file: experiments/024_lehami_pusht_rope/outputs_smoke/pusht/plan_pairs.pkl
+        budget: {env_actions: 5}
+        overrides: {n_evals: 2, n_plot_samples: 2}
+        arms:
+          default: {planner: {max_iter: 1, sub_planner: {num_samples: 16, topk: 4, opt_steps: 2}}}

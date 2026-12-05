@@ -70,7 +70,8 @@ def synth_arrays(cfg, info, gamma12=0.5, b_effect=True, break_readouts=(), seed=
     rng = np.random.RandomState(seed)
     E = len(info["lidx"])
     ra = info["real_area"]
-    ind = np.exp(np.log(ra[info["lidx"] == info["levels"].index("ind")][:, 1:13]).mean(0))
+    m_ind = info["lidx"] == info["levels"].index("ind")
+    ind = np.exp(np.log(ra[m_ind][:, 1:13]).mean(0)) if m_ind.any() else np.full(12, np.nan)
     g = np.linspace(0, gamma12, 12)
     pred = np.exp((1 - g) * np.log(ra[:, 1:13]) + g * np.log(ind))
     a = {}
@@ -1049,7 +1050,7 @@ def run(cfg, cfg2, paths):
                 return f.read(cnt)
         c2 = copy.deepcopy(cfg)
         c2["smoke"]["mini_ranks_per_level"], c2["smoke"]["mini_ind_train"] = 2, 3
-        sel = PR.build_mini(c2, d / "out", fetch, str(src_dir), lambda p: open(p).read())
+        sel = PR.build_mini(c2, d / "out", fetch, str(src_dir), lambda p: Path(p).read_text(encoding="utf-8"))
         t_out = np.load(d / "out" / "q1_tokens" / "tokens_dino.npy")
         assert len(sel) == 9 * 2 + 3 and t_out.shape == (len(sel), 2, 3) and np.array_equal(t_out, tok[sel])
         assert np.array_equal(np.load(d / "out" / "q1_tokens" / "mask_feat.npy"), np.load(src_dir / "mask_feat.npy")[sel])
@@ -1080,7 +1081,7 @@ def run(cfg, cfg2, paths):
             with open(p_, "rb") as f:
                 f.seek(o)
                 return f.read(c)
-        sel_a = PR.build_mini(c2, d / "a", fetch_, str(src_dir), lambda p_: open(p_).read())
+        sel_a = PR.build_mini(c2, d / "a", fetch_, str(src_dir), lambda p_: Path(p_).read_text(encoding="utf-8"))
         sel_b = PR.build_mini_local(c2, d / "b", src_dir, log_fn=lambda *a: None)
         assert sel_a == sel_b and len(PR.contiguous_runs(sel_b)) < len(sel_b)
         for n in ("tokens_dino", "frames_u8", "mask_feat", "actions_raw"):

@@ -1,0 +1,68 @@
+name: "041_d2_dmc_ballcup_data"
+plan_id: "DMControl data rule"        # ID in the user's plan of 2026-12-05
+hypothesis: "A041 (acceptance checks of the data; no hypothesis) (notes/hypotheses.md '## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
+seeds: [0]         # the SAC agent seed; the collection seed and the split seed are below
+approved: false          # APPROVAL PENDING: hypothesis candidate X, its thresholds and the GPU run are not confirmed
+gpu: null                # one GPU per experiment: run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported
+spec: notes/specs/exp028_041_program_spec.md   # the shared protocol; this file fixes the values
+output_dir: experiments/041_d2_dmc_ballcup_data/outputs   # relative to the repository root; not tracked by git
+thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner); not modified
+device: auto
+
+drive:
+  remote: gdrive_rw:exp028_041_work   # the output directory is copied to <remote>/<name> at the end; null disables the upload
+  flags: []
+
+depends_on: {}              # files of other experiments; a stage whose file is missing is recorded as 'waiting' (exit code 2)
+
+stages: [train_agent, collect, manifest, check]
+
+env:
+  suite: dm_control
+  domain: ball_in_cup
+  task: catch
+  action_repeat: 4         # one recorded step = 4 env steps with the same action
+  episode_env_steps: 1000  # 250 recorded steps
+  image_size: 224
+  camera_id: 0
+
+agent:                     # state-input SAC written in torch (no new dependency besides dm_control / mujoco); not tuned
+  algo: sac
+  seed: 0
+  total_env_steps: 300000
+  snapshot_every_env_steps: 10000
+  eval_episodes_per_snapshot: 10   # without noise; the return of a snapshot is their mean
+  eval_seed_base: 5000
+
+collect:                   # 900 episodes (the plan: 500-1,000), the same data for DINO-WM and LeHami
+  seed: 0
+  phases:
+    early: {episodes: 300, policy: uniform_random}
+    mid: {episodes: 300, policy: snapshot, return_band: [200, 600], action_noise_std: 0.1}   # all snapshots in the band, episodes split evenly
+    late: {episodes: 300, policy: snapshot, return_min: 800, pick: last, action_noise_std: 0.3}
+  on_missing_band: nearest_and_flag   # use the nearest snapshot and write band_missed: true (the acceptance check then fails)
+  record: [frame, action, qpos, qvel, reward_sum, reward_last]
+  split: {val_fraction: 0.1, seed: 0, stratify: phase}
+  frame_storage: zlib_frames   # lossless, the format of lehami/frame_cache.py
+
+goal_image:                # rendered from a state that is set directly; saved as outputs/dataset/goal.png
+  state: ball at rest inside the cup
+
+# ---- acceptance checks of the data (not a hypothesis); the result is 'accepted' or 'not_accepted' with the reasons ----
+criteria:
+  A041:
+    rule: data_acceptance
+    episodes_per_phase: {early: 300, mid: 300, late: 300}
+    band_missed: false
+    late_mean_return_min: 600
+    goal_region: {reward_min: 1.0, min_share_of_recorded_steps: 0.10}
+
+# Applied on top of everything above by --smoke -> results_smoke.json
+smoke:
+  agent: {total_env_steps: 2000, snapshot_every_env_steps: 1000, eval_episodes_per_snapshot: 1}
+  collect:
+    phases:
+      early: {episodes: 2}
+      mid: {episodes: 2}
+      late: {episodes: 2}
+  env: {episode_env_steps: 40}

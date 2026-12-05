@@ -153,26 +153,26 @@ gpulock() { if command -v flock >/dev/null 2>&1; then flock "$LOCKDIR/gpu.lock" 
 retry_step() {  # retry_step <seed> <stage> <marker|-> <cmd...>  : up to ATTEMPTS attempts of the same stage; returns 0 on success
   local seed="$1" stage="$2" marker="$3"; shift 3
   local n; n="$(name_of "$seed")"
-  if [ "$marker" != "-" ] && [ -e "$marker" ]; then st "$seed" "$stage" done --note "result already existed: $marker"; say "seed $seed $stage: already done ($marker)"; return 0; fi
+  if [ "$marker" != "-" ] && [ -e "$marker" ]; then st "$seed" "$stage" done --note="result already existed: $marker"; say "seed $seed $stage: already done ($marker)"; return 0; fi
   local a lg rc err
   for ((a = 1; a <= ATTEMPTS; a++)); do
-    st "$seed" "$stage" running --retries $((a - 1))
+    st "$seed" "$stage" running --retries="$((a - 1))"
     lg="$HERE/logs/overnight_${n}_${stage}_try${a}.log"
     say "seed $seed $stage: attempt $a/$ATTEMPTS -> $lg"
     ( "$@" ) > "$lg" 2>&1; rc=$?
-    if [ "$rc" = 0 ]; then st "$seed" "$stage" done --retries $((a - 1)); say "seed $seed $stage: done"; return 0; fi
+    if [ "$rc" = 0 ]; then st "$seed" "$stage" done --retries="$((a - 1))"; say "seed $seed $stage: done"; return 0; fi
     err="rc=$rc: $(lastline "$lg")"
     say "seed $seed $stage: attempt $a failed ($err)"
-    st "$seed" "$stage" running --retries "$a" --error "$err"
+    st "$seed" "$stage" running --retries="$a" --error="$err"
     [ "$a" -lt "$ATTEMPTS" ] && sleep "$RETRY_SLEEP"
   done
-  st "$seed" "$stage" failed --retries "$ATTEMPTS" --error "$err"
+  st "$seed" "$stage" failed --retries="$ATTEMPTS" --error="$err"
   return 1
 }
 
 skip_rest() {  # skip_rest <seed> <reason> <stages...>
   local seed="$1" why="$2"; shift 2; local x
-  for x in "$@"; do st "$seed" "$x" skipped --note "$why"; done
+  for x in "$@"; do st "$seed" "$x" skipped --note="$why"; done
 }
 
 agg_cmd() {  # aggregate (retried by caller), then sync whose failure never matters

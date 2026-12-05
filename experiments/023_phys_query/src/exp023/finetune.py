@@ -114,10 +114,10 @@ def run_finetune(model, query, get_batch, steps, t, ckpt_path, device, use_mask=
         opt.step()
         step += 1
         if step % int(t["log_every"]) == 0 or step == steps:
-            rec = {"step": step, "z_loss": float(z_loss), "z_visual_loss": float(z_vis), "z_proprio_loss": float(z_pro), "seconds": time.time() - t0}
+            rec = {"step": step, "z_loss": z_loss.detach().item(), "z_visual_loss": z_vis.detach().item(), "z_proprio_loss": z_pro.detach().item(), "seconds": time.time() - t0}
             recs.append(rec)
             if log_path is not None:
-                with open(log_path, "a") as f:
+                with open(log_path, "a", encoding="utf-8") as f:
                     f.write(json.dumps(rec) + "\n")
             log("step %d/%d z_loss %.5f z_vis %.5f z_pro %.5f" % (step, steps, rec["z_loss"], rec["z_visual_loss"], rec["z_proprio_loss"]))
         if ckpt_path is not None and (step % int(t["ckpt_every"]) == 0 or step == steps):

@@ -157,12 +157,14 @@ def split_complete(cfg, dest, split, meta_counter=meta_len):
 # ----------------------------------------------------------------------------- rclone calls
 def _run_streaming(cmd, tail=60):
     """Run, echo output lines, return (returncode, last lines). Output is only echoed, never stored in a file."""
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     last = deque(maxlen=tail)
-    for line in p.stdout:
-        sys.stdout.write(line)
-        last.append(line.rstrip("\n"))
-    return p.wait(), list(last)
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:
+        assert p.stdout is not None
+        for line in p.stdout:
+            sys.stdout.write(line)
+            last.append(line.rstrip("\n"))
+        rc = p.wait()
+    return rc, list(last)
 
 
 def dry_run_split(d, split, dest):
@@ -492,61 +494,64 @@ def extract_archive(cfg, paths, splits, archive, dry_run=False, force=False, met
         return 0
     direct = os.environ.get("EXP003_ARCHIVE_DIRECT") == "1"
     local = Path(archive) if direct else Path(paths["dataset_dir"]) / "_archive_tmp" / Path(archive).name
-    try:
-        if not direct:
-            _copy_big(archive, local, "archive copy")
-        entries, h = _entries(local)
-        plan, _ = _plan_archive(cfg, entries)
-        missing = [s for s in todo if s not in plan]
-        if missing:
-            raise ArchiveError(f"archive has no split(s) {missing} (it contains {sorted(plan)}); it is not a complete archive. Delete or rename it to fall back to the mount copy.")
-    except (ArchiveError, OSError) as e:
-        log(f"ERROR {e}")
-        return 3
+    h = None
     failed = []
-    rroot = root.resolve()
-    for s in todo:
-        dest = root / s
-        dest.mkdir(parents=True, exist_ok=True)
-        (dest / OK_MARK).unlink(missing_ok=True)
-        _clean_parts(dest)
-        items = plan[s]
-        prog, err = _Progress(s, len(items)), None
-        for (name, size, kind, handle), rel in items:
-            out = (dest / rel)
-            if not str(out.resolve()).startswith(str(rroot) + os.sep):
-                err = f"path escapes the data root: {name!r}"
-                break
-            if out.exists() and out.stat().st_size == size:
-                prog.step(size)
-                continue
-            out.parent.mkdir(parents=True, exist_ok=True)
-            tmp = out.with_name(out.name + ".part")
-            try:
-                src = h.extractfile(handle) if hasattr(h, "extractfile") else h.open(handle)
-                with src, open(tmp, "wb") as fo:
-                    _sh.copyfileobj(src, fo, 16 << 20)
-                if tmp.stat().st_size != size:
-                    raise ArchiveError(f"size mismatch for {name!r}: {tmp.stat().st_size} != {size}")
-                os.replace(tmp, out)
-            except Exception as e:
-                err = f"{type(e).__name__}: {e} while extracting {name!r}"
-                break
-            prog.step(size)
-        prog.report()
-        if err:
-            log(f"  [{s}] ERROR {err}")
-            failed.append(s)
-            continue
-        if not _finish_split(cfg, dest, s, "archive", meta_counter):
-            failed.append(s)
-    if hasattr(h, "close"):
-        h.close()
-    if not direct:
+    try:
         try:
-            local.unlink()
-        except OSError:
-            pass
+            if not direct:
+                _copy_big(archive, local, "archive copy")
+            entries, h = _entries(local)
+            plan, _ = _plan_archive(cfg, entries)
+            missing = [s for s in todo if s not in plan]
+            if missing:
+                raise ArchiveError(f"archive has no split(s) {missing} (it contains {sorted(plan)}); it is not a complete archive. Delete or rename it to fall back to the mount copy.")
+        except (ArchiveError, OSError) as e:
+            log(f"ERROR {e}")
+            return 3
+        rroot = root.resolve()
+        for s in todo:
+            dest = root / s
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / OK_MARK).unlink(missing_ok=True)
+            _clean_parts(dest)
+            items = plan[s]
+            prog, err = _Progress(s, len(items)), None
+            for (name, size, kind, handle), rel in items:
+                out = (dest / rel)
+                if not str(out.resolve()).startswith(str(rroot) + os.sep):
+                    err = f"path escapes the data root: {name!r}"
+                    break
+                if out.exists() and out.stat().st_size == size:
+                    prog.step(size)
+                    continue
+                out.parent.mkdir(parents=True, exist_ok=True)
+                tmp = out.with_name(out.name + ".part")
+                try:
+                    src = h.extractfile(handle) if hasattr(h, "extractfile") else h.open(handle)
+                    with src, open(tmp, "wb") as fo:
+                        _sh.copyfileobj(src, fo, 16 << 20)
+                    if tmp.stat().st_size != size:
+                        raise ArchiveError(f"size mismatch for {name!r}: {tmp.stat().st_size} != {size}")
+                    os.replace(tmp, out)
+                except Exception as e:
+                    err = f"{type(e).__name__}: {e} while extracting {name!r}"
+                    break
+                prog.step(size)
+            prog.report()
+            if err:
+                log(f"  [{s}] ERROR {err}")
+                failed.append(s)
+                continue
+            if not _finish_split(cfg, dest, s, "archive", meta_counter):
+                failed.append(s)
+    finally:
+        if h is not None and hasattr(h, "close"):
+            h.close()
+        if not direct:
+            try:
+                local.unlink()
+            except OSError:
+                pass
     if not failed:
         check(cfg, paths, splits, meta_counter=meta_counter)
     if failed:

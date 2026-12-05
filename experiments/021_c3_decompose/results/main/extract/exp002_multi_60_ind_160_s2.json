@@ -1,0 +1,57 @@
+{
+  "n_items": 192,
+  "n_err_episodes": 24,
+  "own_pool_sizes": {
+    "a248": 24,
+    "a026": 24
+  },
+  "arms": [
+    "base",
+    "full",
+    "B_only",
+    "C_only",
+    "perm",
+    "gauss",
+    "own",
+    "B_x0.5",
+    "B_x2",
+    "C_x0.5",
+    "C_x2"
+  ],
+  "readouts": [
+    "rd",
+    "rp_all9",
+    "rp_ind",
+    "rk"
+  ],
+  "timers": {
+    "err_ind": 2.674433946609497,
+    "build_cal_set": 4.277239561080933,
+    "err_own": 2.865692615509033,
+    "arms": 32.16302251815796
+  },
+  "seconds_total_extract_model": 41.985371112823486,
+  "error_mode": "ol_feedback",
+  "smoke": false,
+  "peak_vram_gb": 2.295016448,
+  "run": "exp002_multi_60_ind_160_s2",
+  "condition": "multi_60_ind_160",
+  "seed": 2,
+  "epoch_loaded": 15,
+  "encoder_fingerprint": "6b2c03b98eae87ce78fa207657769ed26c14c1d4be15006db8f46387e21c11bf",
+  "seconds_load_model": 4.279893159866333,
+  "seconds_total": 46.625213384628296,
+  "config_sha256": "594d69b6040cee7c645c9d665243dad01f8ec2ea515213a0943348846b4710b4",
+  "torch": "2.0.1+cu117",
+  "gpu": "Tesla T4",
+  "provenance": {
+    "git_commit_passed_in": "faef2fdfb9077370e1785d127969917403343adb",
+    "code_bundle_sha256": "bf3bda1d1df8aa0643fe7a492b4e1093d0fbf80441b6ccc1f294fdac40e588df"
+  },
+  "code_version": {
+    "git_head": null,
+    "git_status_dirty": null
+  },
+  "readout_params_sha256": "ac112929391d9a4a0bc8c8fbc5808a4a38c34e21f22c7b20579c89df412eb4eb",
+  "npz_bytes": 1612153
+}

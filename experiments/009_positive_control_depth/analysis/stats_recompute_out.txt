@@ -1,0 +1,205 @@
+== (1) verdict recompute ==
+m_int=1 ts=0 m*=1 by_split={'train': 1, 'interp': 1, 'extrap': 1} matches_json=True
+m_int=1 ts=1 m*=1 by_split={'train': 1, 'interp': 1, 'extrap': 1} matches_json=True
+m_int=1 ts=2 m*=1 by_split={'train': 1, 'interp': 1, 'extrap': 1} matches_json=True
+  block 1: detected 3/3 json=criterion_met
+m_int=2 ts=0 m*=2 by_split={'train': 2, 'interp': 2, 'extrap': 2} matches_json=True
+m_int=2 ts=1 m*=2 by_split={'train': 2, 'interp': 2, 'extrap': 2} matches_json=True
+m_int=2 ts=2 m*=2 by_split={'train': 2, 'interp': 2, 'extrap': 2} matches_json=True
+  block 2: detected 3/3 json=criterion_met
+m_int=3 ts=0 m*=3 by_split={'train': 3, 'interp': 3, 'extrap': 3} matches_json=True
+m_int=3 ts=1 m*=3 by_split={'train': 3, 'interp': 3, 'extrap': 3} matches_json=True
+m_int=3 ts=2 m*=3 by_split={'train': 3, 'interp': 3, 'extrap': 3} matches_json=True
+  block 3: detected 3/3 json=criterion_met
+m_int=4 ts=0 m*=4 by_split={'train': 4, 'interp': 4, 'extrap': 4} matches_json=True
+m_int=4 ts=1 m*=4 by_split={'train': 4, 'interp': 4, 'extrap': 4} matches_json=True
+m_int=4 ts=2 m*=4 by_split={'train': 4, 'interp': 4, 'extrap': 4} matches_json=True
+  block 4: detected 3/3 json=criterion_met
+m_int=5 ts=0 m*=5 by_split={'train': 5, 'interp': 5, 'extrap': 5} matches_json=True
+m_int=5 ts=1 m*=5 by_split={'train': 5, 'interp': 5, 'extrap': 5} matches_json=True
+m_int=5 ts=2 m*=5 by_split={'train': 5, 'interp': 5, 'extrap': 5} matches_json=True
+  block 5: detected 3/3 json=criterion_met
+m_int=6 ts=0 m*=6 by_split={'train': 6, 'interp': 6, 'extrap': 6} matches_json=True
+m_int=6 ts=1 m*=6 by_split={'train': 6, 'interp': 6, 'extrap': 6} matches_json=True
+m_int=6 ts=2 m*=6 by_split={'train': 6, 'interp': 6, 'extrap': 6} matches_json=True
+  block 6: detected 3/3 json=criterion_met
+all m* match results.json: True
+
+== (1b) aux A/B recompute (m* by split) ==
+A m=1 ts=0 recomputed={'train': 1, 'interp': 1, 'extrap': 1} json={'train': 1, 'interp': 1, 'extrap': 1} 관측됨
+A m=1 ts=1 recomputed={'train': 1, 'interp': 1, 'extrap': 1} json={'train': 1, 'interp': 1, 'extrap': 1} 관측됨
+A m=1 ts=2 recomputed={'train': 1, 'interp': 1, 'extrap': 1} json={'train': 1, 'interp': 1, 'extrap': 1} 관측됨
+A m=2 ts=0 recomputed={'train': 2, 'interp': 2, 'extrap': 2} json={'train': 2, 'interp': 2, 'extrap': 2} 관측됨
+A m=2 ts=1 recomputed={'train': 2, 'interp': 2, 'extrap': 2} json={'train': 2, 'interp': 2, 'extrap': 2} 관측됨
+A m=2 ts=2 recomputed={'train': 2, 'interp': 2, 'extrap': 2} json={'train': 2, 'interp': 2, 'extrap': 2} 관측됨
+A m=3 ts=0 recomputed={'train': 3, 'interp': 3, 'extrap': 3} json={'train': 3, 'interp': 3, 'extrap': 3} 관측됨
+A m=3 ts=1 recomputed={'train': 3, 'interp': 3, 'extrap': 3} json={'train': 3, 'interp': 3, 'extrap': 3} 관측됨
+A m=3 ts=2 recomputed={'train': 3, 'interp': 3, 'extrap': 3} json={'train': 3, 'interp': 3, 'extrap': 3} 관측됨
+A m=4 ts=0 recomputed={'train': 4, 'interp': 4, 'extrap': 4} json={'train': 4, 'interp': 4, 'extrap': 4} 관측됨
+A m=4 ts=1 recomputed={'train': 4, 'interp': 4, 'extrap': 4} json={'train': 4, 'interp': 4, 'extrap': 4} 관측됨
+A m=4 ts=2 recomputed={'train': 4, 'interp': 4, 'extrap': 4} json={'train': 4, 'interp': 4, 'extrap': 4} 관측됨
+A m=5 ts=0 recomputed={'train': 5, 'interp': 5, 'extrap': 5} json={'train': 5, 'interp': 5, 'extrap': 5} 관측됨
+A m=5 ts=1 recomputed={'train': 5, 'interp': 5, 'extrap': 5} json={'train': 5, 'interp': 5, 'extrap': 5} 관측됨
+A m=5 ts=2 recomputed={'train': 5, 'interp': 5, 'extrap': 5} json={'train': 5, 'interp': 5, 'extrap': 5} 관측됨
+A m=6 ts=0 recomputed={'train': 6, 'interp': 6, 'extrap': 6} json={'train': 6, 'interp': 6, 'extrap': 6} 관측됨
+A m=6 ts=1 recomputed={'train': 6, 'interp': 6, 'extrap': 6} json={'train': 6, 'interp': 6, 'extrap': 6} 관측됨
+A m=6 ts=2 recomputed={'train': 6, 'interp': 6, 'extrap': 6} json={'train': 6, 'interp': 6, 'extrap': 6} 관측됨
+
+label variance by split (equal n=100/level): {'train': 0.16098379431228851, 'interp': 0.049336753107754046, 'extrap': 0.9655111312575424} Var_all(9 levels) = 0.49999293541242396 json var_all = 0.49999293541242396
+ratio Var_all/Var_split: {'train': 3.10585880739337, 'interp': 10.134289427608122, 'extrap': 0.5178531031135827}
+
+== B recompute r2_common ==
+B m=1 ts=0 recomputed={'train': 1, 'interp': None, 'extrap': 1} json={'train': 1, 'interp': None, 'extrap': 1}
+B m=1 ts=1 recomputed={'train': 1, 'interp': None, 'extrap': 1} json={'train': 1, 'interp': None, 'extrap': 1}
+B m=1 ts=2 recomputed={'train': 1, 'interp': None, 'extrap': 1} json={'train': 1, 'interp': None, 'extrap': 1}
+B m=2 ts=0 recomputed={'train': 2, 'interp': None, 'extrap': 2} json={'train': 2, 'interp': None, 'extrap': 2}
+B m=2 ts=1 recomputed={'train': 2, 'interp': None, 'extrap': 2} json={'train': 2, 'interp': None, 'extrap': 2}
+B m=2 ts=2 recomputed={'train': 2, 'interp': None, 'extrap': 2} json={'train': 2, 'interp': None, 'extrap': 2}
+B m=3 ts=0 recomputed={'train': 3, 'interp': None, 'extrap': 3} json={'train': 3, 'interp': None, 'extrap': 3}
+B m=3 ts=1 recomputed={'train': 3, 'interp': None, 'extrap': 3} json={'train': 3, 'interp': None, 'extrap': 3}
+B m=3 ts=2 recomputed={'train': 3, 'interp': None, 'extrap': 3} json={'train': 3, 'interp': None, 'extrap': 3}
+B m=4 ts=0 recomputed={'train': 4, 'interp': None, 'extrap': 4} json={'train': 4, 'interp': None, 'extrap': 4}
+B m=4 ts=1 recomputed={'train': 4, 'interp': None, 'extrap': 4} json={'train': 4, 'interp': None, 'extrap': 4}
+B m=4 ts=2 recomputed={'train': 4, 'interp': None, 'extrap': 4} json={'train': 4, 'interp': None, 'extrap': 4}
+B m=5 ts=0 recomputed={'train': 5, 'interp': None, 'extrap': 5} json={'train': 5, 'interp': None, 'extrap': 5}
+B m=5 ts=1 recomputed={'train': 5, 'interp': None, 'extrap': 5} json={'train': 5, 'interp': None, 'extrap': 5}
+B m=5 ts=2 recomputed={'train': 5, 'interp': None, 'extrap': 5} json={'train': 5, 'interp': None, 'extrap': 5}
+B m=6 ts=0 recomputed={'train': 6, 'interp': None, 'extrap': 6} json={'train': 6, 'interp': None, 'extrap': 6}
+B m=6 ts=1 recomputed={'train': 6, 'interp': None, 'extrap': 6} json={'train': 6, 'interp': None, 'extrap': 6}
+B m=6 ts=2 recomputed={'train': 6, 'interp': None, 'extrap': 6} json={'train': 6, 'interp': None, 'extrap': 6}
+max |r2_common recomputed - json| = 1.9761969838327786e-14
+
+== (2) erasure effect at depth m_int ==
+m ts split  r2_int  r2_base drop_vs_base drop_vs_runmax margin_to_0.2 sd_probeseed(r2_int) min_over_probeseeds(drop_runmax)
+1 0 train  0.0136 0.8406 0.8270 0.8206 +0.6206 0.00000 0.8200
+1 0 interp -0.0303 0.5132 0.5435 0.5391 +0.3391 0.00000 0.5319
+1 0 extrap 0.0041 0.8426 0.8385 0.8475 +0.6475 0.00000 0.8445
+1 1 train  0.0321 0.8416 0.8095 0.8021 +0.6021 0.00000 0.8015
+1 1 interp 0.0196 0.5315 0.5120 0.4892 +0.2892 0.00000 0.4820
+1 1 extrap 0.0085 0.8452 0.8367 0.8431 +0.6431 0.00000 0.8401
+1 2 train  0.0122 0.8435 0.8313 0.8220 +0.6220 0.00000 0.8214
+1 2 interp 0.0094 0.5133 0.5039 0.4994 +0.2994 0.00000 0.4922
+1 2 extrap 0.0099 0.8468 0.8369 0.8417 +0.6417 0.00000 0.8387
+2 0 train  0.0211 0.8479 0.8267 0.8195 +0.6195 0.00000 0.8195
+2 0 interp -0.0312 0.5262 0.5574 0.5445 +0.3445 0.00000 0.5445
+2 0 extrap 0.0054 0.8383 0.8330 0.8463 +0.6463 0.00000 0.8432
+2 1 train  0.0341 0.8429 0.8088 0.8074 +0.6074 0.00000 0.8074
+2 1 interp 0.0179 0.5493 0.5314 0.5136 +0.3136 0.00000 0.5136
+2 1 extrap 0.0090 0.8430 0.8340 0.8427 +0.6427 0.00000 0.8396
+2 2 train  0.0148 0.8452 0.8304 0.8286 +0.6286 0.00000 0.8286
+2 2 interp 0.0096 0.5176 0.5081 0.5037 +0.3037 0.00000 0.5037
+2 2 extrap 0.0123 0.8447 0.8324 0.8393 +0.6393 0.00000 0.8363
+3 0 train  0.0167 0.8504 0.8337 0.8312 +0.6312 0.00000 0.8312
+3 0 interp -0.0337 0.5361 0.5698 0.5599 +0.3599 0.00000 0.5599
+3 0 extrap 0.0029 0.8390 0.8362 0.8488 +0.6488 0.00000 0.8457
+3 1 train  0.0370 0.8456 0.8087 0.8059 +0.6059 0.00000 0.8059
+3 1 interp 0.0154 0.5532 0.5378 0.5339 +0.3339 0.00000 0.5339
+3 1 extrap 0.0118 0.8430 0.8312 0.8398 +0.6398 0.00000 0.8368
+3 2 train  0.0130 0.8453 0.8323 0.8322 +0.6322 0.00000 0.8322
+3 2 interp 0.0110 0.5219 0.5109 0.5067 +0.3067 0.00000 0.5067
+3 2 extrap 0.0136 0.8456 0.8321 0.8380 +0.6380 0.00000 0.8350
+4 0 train  0.0111 0.8537 0.8426 0.8393 +0.6393 0.00000 0.8393
+4 0 interp -0.0301 0.5451 0.5752 0.5662 +0.3662 0.00000 0.5662
+4 0 extrap -0.0010 0.8431 0.8440 0.8526 +0.6526 0.00000 0.8496
+4 1 train  0.0374 0.8516 0.8142 0.8083 +0.6083 0.00000 0.8083
+4 1 interp 0.0219 0.5597 0.5378 0.5313 +0.3313 0.00000 0.5313
+4 1 extrap 0.0114 0.8440 0.8326 0.8403 +0.6403 0.00000 0.8372
+4 2 train  0.0168 0.8468 0.8300 0.8285 +0.6285 0.00000 0.8285
+4 2 interp 0.0124 0.5325 0.5201 0.5096 +0.3096 0.00000 0.5096
+4 2 extrap 0.0206 0.8440 0.8234 0.8310 +0.6310 0.00000 0.8280
+5 0 train  0.0056 0.8576 0.8520 0.8481 +0.6481 0.00000 0.8481
+5 0 interp -0.0260 0.5420 0.5680 0.5711 +0.3711 0.00000 0.5711
+5 0 extrap -0.0072 0.8446 0.8517 0.8588 +0.6588 0.00000 0.8558
+5 1 train  0.0362 0.8582 0.8221 0.8154 +0.6154 0.00000 0.8154
+5 1 interp 0.0056 0.5446 0.5391 0.5541 +0.3541 0.00000 0.5541
+5 1 extrap 0.0098 0.8482 0.8384 0.8418 +0.6418 0.00000 0.8388
+5 2 train  0.0190 0.8507 0.8317 0.8278 +0.6278 0.00000 0.8278
+5 2 interp -0.0001 0.5425 0.5426 0.5326 +0.3326 0.00000 0.5326
+5 2 extrap 0.0206 0.8471 0.8265 0.8310 +0.6310 0.00000 0.8280
+6 0 train  -0.0000 0.8537 0.8537 0.8576 +0.6576 0.00000 0.8567
+6 0 interp -0.0257 0.5476 0.5734 0.5708 +0.3708 0.00000 0.5708
+6 0 extrap -0.0145 0.8487 0.8632 0.8661 +0.6661 0.00000 0.8631
+6 1 train  0.0349 0.8637 0.8288 0.8233 +0.6233 0.00000 0.8233
+6 1 interp 0.0072 0.5619 0.5547 0.5525 +0.3525 0.00000 0.5525
+6 1 extrap 0.0076 0.8536 0.8459 0.8440 +0.6440 0.00000 0.8410
+6 2 train  0.0165 0.8607 0.8443 0.8343 +0.6343 0.00000 0.8319
+6 2 interp -0.0121 0.5481 0.5603 0.5546 +0.3546 0.00000 0.5542
+6 2 extrap 0.0212 0.8531 0.8318 0.8304 +0.6304 0.00000 0.8274
+1 0 max-split drop 0.8475 (split extrap) margin +0.6475 ; n splits >=0.2: 3
+1 1 max-split drop 0.8431 (split extrap) margin +0.6431 ; n splits >=0.2: 3
+1 2 max-split drop 0.8417 (split extrap) margin +0.6417 ; n splits >=0.2: 3
+2 0 max-split drop 0.8463 (split extrap) margin +0.6463 ; n splits >=0.2: 3
+2 1 max-split drop 0.8427 (split extrap) margin +0.6427 ; n splits >=0.2: 3
+2 2 max-split drop 0.8393 (split extrap) margin +0.6393 ; n splits >=0.2: 3
+3 0 max-split drop 0.8488 (split extrap) margin +0.6488 ; n splits >=0.2: 3
+3 1 max-split drop 0.8398 (split extrap) margin +0.6398 ; n splits >=0.2: 3
+3 2 max-split drop 0.8380 (split extrap) margin +0.6380 ; n splits >=0.2: 3
+4 0 max-split drop 0.8526 (split extrap) margin +0.6526 ; n splits >=0.2: 3
+4 1 max-split drop 0.8403 (split extrap) margin +0.6403 ; n splits >=0.2: 3
+4 2 max-split drop 0.8310 (split extrap) margin +0.6310 ; n splits >=0.2: 3
+5 0 max-split drop 0.8588 (split extrap) margin +0.6588 ; n splits >=0.2: 3
+5 1 max-split drop 0.8418 (split extrap) margin +0.6418 ; n splits >=0.2: 3
+5 2 max-split drop 0.8310 (split extrap) margin +0.6310 ; n splits >=0.2: 3
+6 0 max-split drop 0.8661 (split extrap) margin +0.6661 ; n splits >=0.2: 3
+6 1 max-split drop 0.8440 (split extrap) margin +0.6440 ; n splits >=0.2: 3
+6 2 max-split drop 0.8343 (split train) margin +0.6343 ; n splits >=0.2: 3
+max-split drop: min 0.8310 mean 0.8437 max 0.8661
+drop_run train min 0.8021 mean 0.8251 max 0.8576
+drop_run interp min 0.4892 mean 0.5351 max 0.5711
+drop_run extrap min 0.8304 mean 0.8435 max 0.8661
+per block mean over ts:
+1 r2_int {'train': 0.0193, 'interp': -0.0004, 'extrap': 0.0075} base {'train': 0.8419, 'interp': 0.5193, 'extrap': 0.8449} drop_run {'train': 0.8149, 'interp': 0.5092, 'extrap': 0.8441} sd_ts {'train': 0.0111, 'interp': 0.0264, 'extrap': 0.003}
+2 r2_int {'train': 0.0234, 'interp': -0.0013, 'extrap': 0.0089} base {'train': 0.8453, 'interp': 0.531, 'extrap': 0.842} drop_run {'train': 0.8185, 'interp': 0.5206, 'extrap': 0.8428} sd_ts {'train': 0.0106, 'interp': 0.0213, 'extrap': 0.0035}
+3 r2_int {'train': 0.0222, 'interp': -0.0025, 'extrap': 0.0094} base {'train': 0.8471, 'interp': 0.5371, 'extrap': 0.8426} drop_run {'train': 0.8231, 'interp': 0.5335, 'extrap': 0.8422} sd_ts {'train': 0.0149, 'interp': 0.0266, 'extrap': 0.0058}
+4 r2_int {'train': 0.0217, 'interp': 0.0014, 'extrap': 0.0103} base {'train': 0.8507, 'interp': 0.5457, 'extrap': 0.8437} drop_run {'train': 0.8254, 'interp': 0.5357, 'extrap': 0.8413} sd_ts {'train': 0.0158, 'interp': 0.0286, 'extrap': 0.0108}
+5 r2_int {'train': 0.0203, 'interp': -0.0068, 'extrap': 0.0077} base {'train': 0.8555, 'interp': 0.543, 'extrap': 0.8466} drop_run {'train': 0.8304, 'interp': 0.5526, 'extrap': 0.8439} sd_ts {'train': 0.0165, 'interp': 0.0193, 'extrap': 0.014}
+6 r2_int {'train': 0.0171, 'interp': -0.0102, 'extrap': 0.0048} base {'train': 0.8594, 'interp': 0.5526, 'extrap': 0.8518} drop_run {'train': 0.8384, 'interp': 0.5593, 'extrap': 0.8468} sd_ts {'train': 0.0175, 'interp': 0.01, 'extrap': 0.018}
+
+baseline curve largest running-max drop (false-alarm margin vs 0.2):
+0 {'train': 0.0039, 'interp': 0.0031, 'extrap': 0.0133}
+1 {'train': -0.0014, 'interp': 0.0151, 'extrap': 0.0087}
+2 {'train': -0.0001, 'interp': -0.0043, 'extrap': 0.0077}
+
+== (3) recovery ==
+recomputed aux_recovery vs json max abs diff: 0
+m=1 train  dR2(d6-dm)=+0.8071 (sd_ts 0.0060) dR2_common=+0.2599 dMAE=-0.2036 (sd_ts 0.0003) | baseline-gain dR2=+0.0175 dMAE=-0.0106
+m=1 interp dR2(d6-dm)=+0.4714 (sd_ts 0.0317) dR2_common=+0.0465 dMAE=-0.0945 (sd_ts 0.0052) | baseline-gain dR2=+0.0332 dMAE=-0.0054
+m=1 extrap dR2(d6-dm)=+0.8251 (sd_ts 0.0055) dR2_common=+1.5934 dMAE=-0.6432 (sd_ts 0.0067) | baseline-gain dR2=+0.0069 dMAE=-0.0147
+m=2 train  dR2(d6-dm)=+0.8073 (sd_ts 0.0065) dR2_common=+0.2599 dMAE=-0.2048 (sd_ts 0.0013) | baseline-gain dR2=+0.0140 dMAE=-0.0082
+m=2 interp dR2(d6-dm)=+0.4678 (sd_ts 0.0311) dR2_common=+0.0462 dMAE=-0.0932 (sd_ts 0.0059) | baseline-gain dR2=+0.0215 dMAE=-0.0033
+m=2 extrap dR2(d6-dm)=+0.8274 (sd_ts 0.0050) dR2_common=+1.5978 dMAE=-0.6452 (sd_ts 0.0045) | baseline-gain dR2=+0.0098 dMAE=-0.0186
+m=3 train  dR2(d6-dm)=+0.8112 (sd_ts 0.0107) dR2_common=+0.2612 dMAE=-0.2071 (sd_ts 0.0027) | baseline-gain dR2=+0.0123 dMAE=-0.0067
+m=3 interp dR2(d6-dm)=+0.4846 (sd_ts 0.0442) dR2_common=+0.0478 dMAE=-0.0957 (sd_ts 0.0086) | baseline-gain dR2=+0.0155 dMAE=-0.0029
+m=3 extrap dR2(d6-dm)=+0.8276 (sd_ts 0.0060) dR2_common=+1.5981 dMAE=-0.6462 (sd_ts 0.0039) | baseline-gain dR2=+0.0092 dMAE=-0.0166
+m=4 train  dR2(d6-dm)=+0.8126 (sd_ts 0.0043) dR2_common=+0.2616 dMAE=-0.2078 (sd_ts 0.0006) | baseline-gain dR2=+0.0087 dMAE=-0.0051
+m=4 interp dR2(d6-dm)=+0.4896 (sd_ts 0.0043) dR2_common=+0.0483 dMAE=-0.0967 (sd_ts 0.0039) | baseline-gain dR2=+0.0068 dMAE=-0.0026
+m=4 extrap dR2(d6-dm)=+0.8275 (sd_ts 0.0122) dR2_common=+1.5980 dMAE=-0.6464 (sd_ts 0.0056) | baseline-gain dR2=+0.0081 dMAE=-0.0130
+m=5 train  dR2(d6-dm)=+0.8037 (sd_ts 0.0088) dR2_common=+0.2588 dMAE=-0.2035 (sd_ts 0.0027) | baseline-gain dR2=+0.0039 dMAE=-0.0024
+m=5 interp dR2(d6-dm)=+0.4832 (sd_ts 0.0139) dR2_common=+0.0477 dMAE=-0.0960 (sd_ts 0.0039) | baseline-gain dR2=+0.0095 dMAE=-0.0020
+m=5 extrap dR2(d6-dm)=+0.8262 (sd_ts 0.0154) dR2_common=+1.5954 dMAE=-0.6431 (sd_ts 0.0042) | baseline-gain dR2=+0.0051 dMAE=-0.0073
+MAE at m (intervened), MAE at 6 (intervened), MAE at 6 baseline; mean ts
+1 {'train': (0.334, 0.1304, 0.1141), 'interp': (0.2176, 0.1231, 0.1112), 'extrap': (0.9501, 0.3069, 0.2827)}
+2 {'train': (0.3333, 0.1285, 0.1141), 'interp': (0.2172, 0.124, 0.1112), 'extrap': (0.9494, 0.3043, 0.2827)}
+3 {'train': (0.3333, 0.1262, 0.1141), 'interp': (0.2175, 0.1218, 0.1112), 'extrap': (0.9492, 0.303, 0.2827)}
+4 {'train': (0.3331, 0.1253, 0.1141), 'interp': (0.2173, 0.1206, 0.1112), 'extrap': (0.949, 0.3026, 0.2827)}
+5 {'train': (0.3334, 0.1299, 0.1141), 'interp': (0.2184, 0.1223, 0.1112), 'extrap': (0.9506, 0.3076, 0.2827)}
+fraction recovered at d=6: (int(6)-int(m)) / (base(6)-int(m)); int r2(6); base r2(6)
+1 {'train': 0.961, 'interp': 0.852, 'extrap': 0.977} r2_int(6) {'train': 0.8264, 'interp': 0.471, 'extrap': 0.8327} r2_base(6) {'train': 0.8594, 'interp': 0.5526, 'extrap': 0.8518}
+2 {'train': 0.966, 'interp': 0.845, 'extrap': 0.982} r2_int(6) {'train': 0.8307, 'interp': 0.4665, 'extrap': 0.8363} r2_base(6) {'train': 0.8594, 'interp': 0.5526, 'extrap': 0.8518}
+3 {'train': 0.969, 'interp': 0.872, 'extrap': 0.982} r2_int(6) {'train': 0.8335, 'interp': 0.4822, 'extrap': 0.837} r2_base(6) {'train': 0.8594, 'interp': 0.5526, 'extrap': 0.8518}
+4 {'train': 0.97, 'interp': 0.889, 'extrap': 0.983} r2_int(6) {'train': 0.8343, 'interp': 0.491, 'extrap': 0.8378} r2_base(6) {'train': 0.8594, 'interp': 0.5526, 'extrap': 0.8518}
+5 {'train': 0.958, 'interp': 0.864, 'extrap': 0.979} r2_int(6) {'train': 0.824, 'interp': 0.4763, 'extrap': 0.8339} r2_base(6) {'train': 0.8594, 'interp': 0.5526, 'extrap': 0.8518}
+
+== (4) baseline vs 004 rows ==
+n 004 matching rows: 2730  n 009 baseline rows: 2730  key overlap: 2730
+max |dR2| 0.0  max |dMAE| 0.0  exactly equal r2: 2730 of 2730
+raw string equality of r2: 2730
+depth range per unit m: {1: [1, 2, 3, 4, 5, 6], 2: [2, 3, 4, 5, 6], 3: [3, 4, 5, 6], 4: [4, 5, 6], 5: [5, 6], 6: [6]}
+
+diagnostics: n 18  std ratio heldout-train min/max 2.1536219207599056e-07 4.4937176796664645e-07  test 2.1890959876663874e-07 4.676745607587153e-07  corr_fit min/max 0.9650717268516957 0.9733587516119472
+ratio test/heldout min,max 0.9477333175339137 1.0407297344799535
+
+baseline R2 d=6: train-seed sd and probe-seed sd
+train mean 0.8593778684804798 sd_ts 0.005124423923782295 sd_probe 1.2412670766236366e-16
+interp mean 0.5525508493605803 sd_ts 0.008078712154271223 sd_probe 0.0
+extrap mean 0.8517658758793484 sd_ts 0.002683563256536781 sd_probe 8.275113844157577e-17

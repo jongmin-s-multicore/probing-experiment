@@ -1,9 +1,17 @@
 """008 독립 재계산 (csv+numpy; 008 run.py 와 코드 공유 없음). 실행: lab07 python. 출력: analysis/recompute_stats.txt"""
-import csv, json, math, numpy as np, yaml
-from collections import defaultdict, Counter
-R='/home/jaekyungkim/mylab/experiments/'
-rows=list(csv.DictReader(open(R+'004_depth_truncation/results/depth_r2.csv')))
-res=json.load(open(R+'008_posthoc_reaggregate_004_005/results.json'))
+from collections import Counter, defaultdict
+import csv
+import json
+import math
+from pathlib import Path
+import numpy as np
+import yaml
+
+EXP_ROOT = Path(__file__).resolve().parents[2]
+with open(EXP_ROOT / "004_depth_truncation" / "results" / "depth_r2.csv", encoding="utf-8") as _f:
+    rows = list(csv.DictReader(_f))
+with open(EXP_ROOT / "008_posthoc_reaggregate_004_005" / "results.json", encoding="utf-8") as _f:
+    res = json.load(_f)
 print(Counter((r['module'],r['control'],r['level']=='ALL') for r in rows))
 print('train_seeds',sorted({r['train_seed'] for r in rows}),'probe seeds',sorted({r['seed'] for r in rows}))
 print('depths enc',sorted({int(r['depth']) for r in rows if r['module']=='encoder'}),'pred',sorted({int(r['depth']) for r in rows if r['module']=='predictor'}))
@@ -45,7 +53,8 @@ for mod in('encoder','predictor'):
     print(' depth  real  rand  delta  sd   lo   delta/sd')
     for i,d in enumerate(ds): print(f' {d:2d} {rm[i]:6.3f} {xm[i]:6.3f} {mean[i]:6.3f} {sdl[i]:6.3f} {lo[i]:6.3f} {mean[i]/sdl[i]:7.1f}')
 print("\n== B")
-c002=yaml.safe_load(open(R+'002_single_size_sweep/config.yaml'))
+with open(EXP_ROOT / "002_single_size_sweep" / "config.yaml", encoding="utf-8") as _f:
+    c002 = yaml.safe_load(_f)
 def find(o):
     if isinstance(o,dict):
         if 'a026' in o and isinstance(o['a026'],(int,float)): return o

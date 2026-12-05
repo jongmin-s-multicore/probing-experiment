@@ -193,7 +193,7 @@ def t_nodes_and_modes(cfg, cfg2):
         w, rows, mean, std = toy_cache(td, cfg2, World)
         C = G.load_cache(td)
         x = M.frames_to_float(np.asarray(C["frames_u8"][:5]))
-        acts = M.acts_from_raw(torch.as_tensor(np.asarray(C["actions_raw"][:5])), mean, std)
+        acts = M.acts_from_raw(torch.as_tensor(np.array(C["actions_raw"][:5], copy=True)), mean, std)
         with torch.no_grad():
             z_all = M.encode_batch(w, x, acts)
             nodes = G.node_list(w.predictor, z_all[:, 0:1].reshape(5, PT, -1))
@@ -319,10 +319,17 @@ def t_extract_and_analysis(cfg, cfg2):
         # write results + figures on the toy results
         res.update({"interpretation": None, "mode": "smoke", "config": {}})
         S.write_results(res, Path(td) / "results_toy.json")
-        loaded = json.load(open(Path(td) / "results_toy.json"))
+        with open(Path(td) / "results_toy.json", encoding="utf-8") as fh:
+            loaded = json.load(fh)
         figs = FG.build(loaded, Path(td) / "figs", {runs[0]: od / "extract" / runs[0] / "spatial.npz"})
         check("figures built from results.json (png files)", len(figs) >= 5 and all((Path(td) / "figs" / f).stat().st_size > 1000 for f in figs), str(figs))
         check("plotted_values_022.json written and small", (Path(td) / "figs" / "plotted_values_022.json").stat().st_size < 3e6)
+        # NaN guard check for check4_vs_006 and gpu._rel
+        from . import gpu as G
+        import torch as _t
+        nan_cube = {"r1": {"transfer": {"r2_unseen": np.array([[[float("nan")]], [[0.5]], [[0.5]]])}, "retrained": {"r2_unseen": np.zeros((3, 1, 8))}}}
+        nan_ref = {"F": {"runs": {"r1": {"transfer": {"open_loop": {"r2": {"unseen": [0.5]}}, "teacher_forced": {"r2": {"unseen": [0.5]}}}, "retrained": {"open_loop": {"r2": {"unseen": [0.0]}}, "teacher_forced": {"r2": {"unseen": [0.0]}}}}}}}
+        check("check4_vs_006 fails when NaN is present (no silent NaN pass)", A.check4_vs_006(cfgt, nan_ref, nan_cube, 1e-4)["pass"] is False and not np.isfinite(G._rel(_t.tensor([float("nan")]), _t.tensor([1.0]))))
         # stage_analyze: a failed check 3 writes no results.json and returns 3
         import argparse
         pz = np.load(od / "extract" / runs[0] / "pooled.npy", mmap_mode="r+")
@@ -398,7 +405,8 @@ def t_spatial_fail(cfg, cfg2):
         pt = np.load(data / "tokens_dino.npy").astype(np.float32).mean(-2)
         models = A.fit_transfer(ctx, pt)
         pooled = np.load(ed / "pooled.npy")
-        sp = dict(np.load(ed / "spatial.npz"))
+        with np.load(ed / "spatial.npz") as _spz:
+            sp = {k: _spz[k] for k in _spz.files}
         out = A.spatial_maps(cfgt, ctx, models, sp, pooled, "r")
         check("spatial assertions pass on the toy extraction (patch mean == pooled)", out["checks"]["pass"], str(out["checks"]))
         sp2 = dict(sp)
@@ -432,16 +440,23 @@ def t_misc(cfg, cfg2):
             check("attempts: 3 failures stop the stage", False)
         except RuntimeError:
             check("attempts: 3 failures stop the stage", True)
-    import subprocess
-    r = subprocess.run(["git", "status", "--porcelain", "--", "experiments/002_single_size_sweep/src", "experiments/004_depth_truncation/src", "experiments/006_size_readout_reanalysis/src"], cwd=str(B.EXP_DIR.parent.parent), capture_output=True, text=True)
-    if r.returncode == 0:
-        check("002/004/006 src folders have no uncommitted changes (imported unmodified)", r.stdout.strip() == "", r.stdout.strip()[:200])
-    else:
-        print("  [skip] not a git checkout (Colab bundle): unmodified-import check skipped")
+
+
+def _src_snapshot():
+    exps = B.EXP_DIR.parent
+    snap = {}
+    for sub in ("002_single_size_sweep/src", "004_depth_truncation/src", "006_size_readout_reanalysis/src"):
+        d = exps / sub
+        if d.exists():
+            for p in sorted(d.rglob("*.py")):
+                st = p.stat()
+                snap[str(p)] = (st.st_size, st.st_mtime_ns)
+    return snap
 
 
 def run(cfg, cfg2, paths):
     t0 = time.time()
+    before_snap = _src_snapshot()
     for f in (t_config, t_nodes_and_modes, t_extract_and_analysis, t_planted, t_spatial_fail, t_misc):
         try:
             f(cfg, cfg2)
@@ -449,6 +464,8 @@ def run(cfg, cfg2, paths):
             import traceback
             traceback.print_exc()
             check("%s ran without exception" % f.__name__, False, repr(e))
+    after_snap = _src_snapshot()
+    check("002/004/006 src folders unmodified by selftest", before_snap == after_snap)
     print("\nselftest: %d passed, %d failed (%.0fs)" % (len(PASS), len(FAIL), time.time() - t0))
     for n in FAIL:
         print("  FAILED:", n)

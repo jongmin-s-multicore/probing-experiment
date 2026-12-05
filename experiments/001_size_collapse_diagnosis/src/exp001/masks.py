@@ -1,9 +1,8 @@
 """Cloth pixel-mask measurement. Same HSV rule as branch repro/eval/eval_acwm_phys_quant.py (Cloth Move):
 orange (hue 8-16, S>120) + pink back side (hue 158-170, S>60), V>80. Thresholds come from config.mask.
-Input frames are uint8 RGB at 224x224 (the model input resolution)."""
+Input frames are uint8 RGB at 224x224 (the model input resolution). cv2 is imported lazily so CPU stages work without OpenCV."""
 from __future__ import annotations
 
-import cv2
 import numpy as np
 
 
@@ -15,6 +14,7 @@ def _hue(hsv, lo, hi, s, v):
 
 def cloth_mask(rgb, mcfg):
     """rgb: (H, W, 3) uint8 -> bool (H, W)."""
+    import cv2
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
     o, p = mcfg["cloth_orange"], mcfg["cloth_pink"]
     return _hue(hsv, o["hue_lo"], o["hue_hi"], o["sat_min"], o["val_min"]) | _hue(
@@ -33,6 +33,7 @@ def frames_area(frames_u8, mcfg):
 
 def patch_coverage(frames_u8, mcfg, grid=14):
     """(T, H, W, 3) -> (T, grid*grid) fraction of cloth pixels per patch cell (area pooling)."""
+    import cv2
     out = []
     for f in frames_u8:
         m = cloth_mask(f, mcfg).astype(np.float32)

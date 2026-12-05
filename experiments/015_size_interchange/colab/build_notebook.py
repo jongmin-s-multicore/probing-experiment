@@ -215,7 +215,8 @@ def gate_guard(results_dir):
     fj = os.path.join(results_dir, 'fit.json')
     if not os.path.exists(fj):
         raise SystemExit('fit.json not found at %s: run the fit cell first. Nothing was run.' % fj)
-    gated = json.load(open(fj))['gated_pairs']
+    with open(fj, encoding='utf-8') as _f:
+        gated = json.load(_f)['gated_pairs']
     if len(gated) == 0:
         raise SystemExit('0 pairs passed the d-reliability gate (%s): measure is NOT run (user decision 2026-11-12). Report this to the human; the verdict would be not_evaluable.' % fj)
     print('gate guard: %d directed pairs gated %s -> measure may run' % (len(gated), gated))
