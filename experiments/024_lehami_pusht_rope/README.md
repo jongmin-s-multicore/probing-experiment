@@ -2,7 +2,7 @@
 
 LeHami 식 leapfrog cross-attention world model (`lehami/`) 을 PushT 와 Rope 에서 학습하고, `thread0` (DINO-WM) 의 planner 와 시뮬레이터로 planning 을 평가한다. 한 번의 실행이 두 데이터셋, 학습 seed 3개, 대조 실행, 판정, Drive 업로드까지 한다.
 
-상태 (2026-12-04): 코드와 설정만 있다. 실제 데이터로 실행한 적이 없고 `results.json` 이 없다.
+상태 (2026-12-05): 3차 시도 준비. 실제 데이터로 완료한 실행이 없고 `results.json` 이 없다 (1차: worker 64개 SIGKILL, 2차: 출력이 pod 와 함께 사라짐). 3차 시도의 변경은 [CHANGES.md](CHANGES.md): 평가 쌍을 028 의 `plan_pairs.pkl` 에서 읽는다 (`datasets.pusht.plan.pairs_file`, 읽기 전용, 없으면 planning 단계만 `waiting`, 종료 코드 2, sha256 기록).
 
 ## 검증할 가설
 

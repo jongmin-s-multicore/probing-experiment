@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import math
 import time
-from typing import Callable, Dict, Iterable, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import torch
 import torch.nn.functional as F
 
 Tensor = torch.Tensor
+
+
+def synchronize_planning_device(device: torch.device) -> None:
+    """Wait for the planner's CUDA device, not the process's current default device."""
+    device = torch.device(device)
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
 
 
 def _cos_dist(pred: Tensor, target: Tensor) -> float:
@@ -272,6 +279,7 @@ def evaluate_mpc_suite(
     env_fn: Optional[Callable[[Dict[str, Tensor], int, Tensor], Dict[str, Tensor]]] = None,
     generator: Optional[torch.Generator] = None,
     device: Optional[torch.device] = None,
+    episode_planning_ms: Optional[List[float]] = None,
 ) -> Dict[str, float]:
     """Goal-reaching planning on dataset trajectories.
 
@@ -288,7 +296,11 @@ def evaluate_mpc_suite(
     * ``mpc_{planner}_success_rate``: share of trajectories whose planned goal MSE is below
       ``success_threshold`` if given, else below ``success_ratio`` times their zero-action
       goal MSE.
-    * ``mpc_planning_ms_per_batch``: wall time of one planner call.
+    * ``mpc_planning_ms_per_batch``: mean synchronized wall time of one planner call.
+    * ``mpc_planning_amortized_ms_per_episode``: sum of batch times divided by the
+      number of trajectories, not individual episode wall-clock latency.
+    * If supplied, ``episode_planning_ms`` is extended in batch order with each call's
+      elapsed time divided by its batch size. Each trajectory is planned once.
 
     Executed metrics, only with ``env_fn``: ``env_fn(batch, t0, actions)`` executes ``actions``
     ``(B, horizon, A)`` from the true state at frame ``t0`` and returns ``"obs"`` for frames
@@ -315,8 +327,7 @@ def evaluate_mpc_suite(
         z_k_goal, z_v_goal = model.encode_tokens(obs[:, horizon : horizon + t_in])
         size, action_dim = obs.shape[0], actions.shape[-1]
 
-        if device.type == "cuda":
-            torch.cuda.synchronize()
+        synchronize_planning_device(device)
         start = time.perf_counter()
         plan, _ = cem_mpc_plan(
             model, z_k0, z_v0, z_k_goal, z_v_goal, horizon, action_dim,
@@ -324,9 +335,11 @@ def evaluate_mpc_suite(
             path_weight=path_weight, action_penalty=action_penalty, k_weight=k_weight, v_weight=v_weight,
             generator=generator,
         )
-        if device.type == "cuda":
-            torch.cuda.synchronize()
-        plan_seconds += time.perf_counter() - start
+        synchronize_planning_device(device)
+        elapsed = time.perf_counter() - start
+        plan_seconds += elapsed
+        if episode_planning_ms is not None:
+            episode_planning_ms.extend([1000.0 * elapsed / size] * size)
 
         unit = _sample(torch.rand, (size, num_random, horizon, action_dim), plan, generator)
         random_actions = action_low + (action_high - action_low) * unit
@@ -375,6 +388,7 @@ def evaluate_mpc_suite(
     out = {key: value / episodes for key, value in sums.items()}
     out[f"mpc_{planner}_success_rate"] = successes / episodes
     out["mpc_planning_ms_per_batch"] = 1000.0 * plan_seconds / num_batches
+    out["mpc_planning_amortized_ms_per_episode"] = 1000.0 * plan_seconds / episodes
     out["mpc_num_episodes"] = float(episodes)
     out["mpc_horizon"] = float(horizon)
     return out

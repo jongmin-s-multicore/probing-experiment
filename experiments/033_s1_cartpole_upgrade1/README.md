@@ -65,3 +65,9 @@ python experiments/033_s1_cartpole_upgrade1/run.py --gpu 0           # 본 실�
 - 문턱 50, 0.10 과 λ_K 격자.
 - return 문턱 50 은 범위 (0-1000) 의 5% 로 잡은 제안값이고 근거가 약하다.
 - 학습 설정 (10 epoch x 2000 batch) 이 이 데이터에 적절한지 모른다. 스모크로 비용을 재서 보고한다.
+
+## 구현 상태 (실험자 B, 2026-12-05)
+
+CPU 스모크(`DMC_STUB_ENCODER=1`, 소형 conv 인코더, 040 스모크 데이터) 통과: train, evaluate, rollout_long, plan(ratio, search, eval, random), efficiency 완료, `selected_lambda.json` 작성. wallclock 단위는 029 결과 파일을 기다린다(`waiting`, 종료 코드 2). 스모크 판정은 `not_evaluable`. 실제 DINOv2 로 실행하지 않았다. 스모크 값은 결과가 아니다.
+
+세부 파일, 스펙과 다른 점, GPU 실행에 아직 필요한 것은 [CHANGES.md](CHANGES.md). `approved: false` 유지, 가설 후보 X 는 확정되지 않았다.

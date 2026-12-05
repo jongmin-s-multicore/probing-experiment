@@ -37,12 +37,12 @@ DMControl `Cartpole-swingup` 의 오프라인 데이터 900 에피소드를 만�
 ## 실행 방법
 
 저장소 루트에서, `thread0` 환경 안에서 실행한다.
+독립 수집 환경, headless 렌더와 공용 서버 주의사항은 [028–042 환경 안내](../environment_028_042/README.md)를 참조한다. `--check`는 렌더를 시도하며 단순 import 검사와 다르다.
 
 ```bash
-source thread0/repro/env.sh
-python experiments/040_d1_dmc_cartpole_data/run.py --selftest        # CPU, 실제 데이터 없이
-python experiments/040_d1_dmc_cartpole_data/run.py --check           # 경로, 패키지, 의존 파일, 업로드 대상
-python experiments/040_d1_dmc_cartpole_data/run.py --smoke --gpu 0   # 모든 단계를 아주 작게 -> results_smoke.json
+source thread0/repro/env.sh  # 전체 thread0 환경일 때만; source 전에 DINO_ENV 확인
+python experiments/040_d1_dmc_cartpole_data/run.py --check --no_upload  # 렌더 포함; 서버 사용 허가 후
+python experiments/040_d1_dmc_cartpole_data/run.py --smoke --gpu 0 --no_upload  # 승인 후 작은 스모크 -> results_smoke.json
 python experiments/040_d1_dmc_cartpole_data/run.py --gpu 0           # 본 실행 (approved: true 필요) -> results.json
 ```
 
@@ -60,3 +60,9 @@ python experiments/040_d1_dmc_cartpole_data/run.py --gpu 0           # 본 실�
 - SAC 가 env step 300,000 안에 return 800 에 닿는지 (추정, 확인 안 함). 닿지 않으면 수용 기준 미달로 보고한다.
 - dm_control (mujoco) 과 `thread0` 환경의 mujoco-py 가 같은 conda 환경에서 함께 동작하는지. pod 에서 확인한다.
 - 렌더링은 GPU (EGL) 를 쓴다. SAC 학습 자체는 작다.
+
+## 구현 상태 (실험자 B, 2026-12-05)
+
+`--smoke --no_upload` 통과(6 에피소드, acceptance `smoke_not_judged`, 4 단계 약 17초). 이 폴더의 `selftest.py` 가 이제 있다(공용 `lehami/dmc_selftest.py` 호출). 전체 SAC 학습과 수집은 실행하지 않았다.
+
+세부 파일, 스펙과 다른 점, GPU 실행에 아직 필요한 것은 [CHANGES.md](CHANGES.md). `approved: false` 유지, 가설 후보 X 는 확정되지 않았다.

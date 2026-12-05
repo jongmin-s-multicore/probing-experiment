@@ -48,7 +48,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import torch
 import yaml
 
-from .benchmarks import deep_merge, file_sha256, jsonable, make_benchmark
+from .benchmarks import deep_merge, file_sha256, fixed_pairs_file, jsonable, make_benchmark
 from .eval_metrics import compute_collapse_metrics, compute_rollout_metrics
 from .evaluate import collect_rollouts, find_non_finite, null_non_finite, proprio_rollout_metrics
 from .train import fit, resolve_device, set_seed
@@ -275,10 +275,10 @@ def plan_units(cfg: Dict[str, Any], names: List[str], stages: List[str], benchma
     return units
 
 
-def missing_prerequisite(dataset_dir: Path, seed: Optional[int], stage: str) -> Optional[str]:
+def missing_prerequisite(dataset_dir: Path, seed: Optional[int], stage: str, fixed_pairs: bool = False) -> Optional[str]:
     if stage in ("evaluate", "plan") and not (unit_dir(dataset_dir, seed) / "train.json").is_file():
         return "train is not done"
-    if stage == "baseline" and not (dataset_dir / "plan_pairs.pkl").is_file():
+    if stage == "baseline" and not fixed_pairs and not (dataset_dir / "plan_pairs.pkl").is_file():
         return "no start/goal pairs yet: a plan or untrained stage has to run first"
     return None
 
@@ -454,7 +454,10 @@ def main(argv=None) -> int:
     problems += check_upload(drive)
     for problem in problems:
         log(f"PROBLEM {problem}")
-    if problems:
+    # "WAITING ..." problems (plan.pairs_file of another experiment does not exist yet) do not stop the stages that do not
+    # need the file: train and evaluate run, the planning stages are recorded as waiting (exit code 2 at the end).
+    hard = [problem for problem in problems if "WAITING: start/goal pair file" not in problem]
+    if hard or (args.check and problems):
         return 2
     if args.check:
         log(f"check passed: datasets {names}, seeds {seeds}, stages {stages}, upload to {drive.get('remote')}")
@@ -470,10 +473,13 @@ def main(argv=None) -> int:
     if reference is not None:
         results["reference"] = reference
     errors: Dict[Unit, Dict[str, Any]] = {}
+    waiting: List[str] = []
 
     def save() -> None:
         results["datasets"] = collect(cfg, out_dir, errors)
         results["failed_stages"] = [f"{name}/{'-' if seed is None else seed}/{stage}" for name, seed, stage in errors]
+        if waiting:
+            results["waiting_stages"] = list(waiting)
         if cfg.get("criteria"):
             results["verdict"] = judge(cfg["criteria"], results["datasets"], seeds, args.smoke, reference=reference)
         write_json(out_dir / "results.json", results)
@@ -494,7 +500,16 @@ def main(argv=None) -> int:
         if stage_file.is_file():
             log(f"{label}: already done, skipped")
             continue
-        missing = missing_prerequisite(out_dir / name, seed, stage)
+        fixed = fixed_pairs_file(cfg["datasets"][name].get("plan"))
+        if fixed is not None and stage in ("plan", "untrained", "baseline") and not fixed.is_file():
+            waiting.append(label)  # never sampled here; the same command resumes once the file exists
+            log(f"{label}: WAITING for the start/goal pair file {fixed}")
+            continue
+        if fixed is not None and fixed.is_file():
+            results["provenance"].setdefault("pairs_files", {})[name] = {
+                "file": str(cfg["datasets"][name]["plan"]["pairs_file"]), "sha256": file_sha256(fixed)}
+        missing = missing_prerequisite(out_dir / name, seed, stage,
+                                       fixed_pairs=fixed_pairs_file(cfg["datasets"][name].get("plan")) is not None)
         if missing:
             errors[unit] = {"error": f"not run: {missing}"}
             log(f"{label}: NOT RUN ({missing})")
@@ -527,6 +542,9 @@ def main(argv=None) -> int:
             failed.append("upload")
     if failed:
         log(f"FAILED: {failed}")
+    if not failed and waiting:
+        log(f"WAITING: {waiting} (exit code 2; run the same command again when the pair file exists)")
+        return 2
     return 1 if failed else 0
 
 

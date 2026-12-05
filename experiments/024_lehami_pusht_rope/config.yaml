@@ -70,6 +70,11 @@ datasets:
       horizons: [1, 2, 4, 6]   # the shortest episode has 49 frames = 9 frames at frameskip 5
     plan:
       base: plan_pusht.yaml    # thread0/conf; MPC-CEM, 300 samples, 30 optimisation steps
+      # Attempt 3 (2026-12-05): the evaluation pairs are 028's file (planning seed 99, 50 pairs, goal_H 5), because attempt 2's own
+      # plan_pairs.pkl was lost with the pod. Read only: a missing file means WAITING (--check exit 2, nothing runs), it is never sampled
+      # here; plan / untrained / baseline results record pairs_file and pairs_sha256. Unset (null) = the old behaviour (the first planning
+      # stage samples <output_dir>/pusht/plan_pairs.pkl).
+      pairs_file: experiments/028_b1_dinowm_pusht/outputs/pusht/plan_pairs.pkl
       overrides:               # as the pusht_mpc job in thread0/repro/jobs/benchmark.txt
         seed: 99
         n_evals: 50
@@ -134,6 +139,7 @@ smoke:
       loader_kwargs: {n_rollout: 8}
       frame_cache: null        # the smoke (8 episodes) decodes with decord: it also tests the uncached path
       plan:
+        pairs_file: null       # the smoke samples its own 2 pairs as before (028's file has 50)
         overrides:
           n_evals: 2
           n_plot_samples: 2

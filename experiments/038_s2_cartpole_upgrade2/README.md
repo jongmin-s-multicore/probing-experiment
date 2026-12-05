@@ -64,3 +64,9 @@ python experiments/038_s2_cartpole_upgrade2/run.py --gpu 0           # 본 실�
 - 033 이 고른 배수는 U1 로 고른 것이다. U2 에도 좋은 값이라는 보장이 없다.
 - return 문턱 50 은 범위 (0-1000) 의 5% 로 잡은 제안값이고 근거가 약하다.
 - 학습 설정 (10 epoch x 2000 batch) 이 이 데이터에 적절한지 모른다. 스모크로 비용을 재서 보고한다.
+
+## 구현 상태 (실험자 B, 2026-12-05)
+
+CPU 스모크(스텁 인코더) 통과: 033 스모크의 `selected_lambda.json` 을 읽고 단위를 실행했다. wallclock 은 029 결과를 기다린다(`waiting`). 실제 DINOv2 로 실행하지 않았다.
+
+세부 파일, 스펙과 다른 점, GPU 실행에 아직 필요한 것은 [CHANGES.md](CHANGES.md). `approved: false` 유지, 가설 후보 X 는 확정되지 않았다.

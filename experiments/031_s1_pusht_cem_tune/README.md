@@ -3,7 +3,7 @@
 024 의 Push-T 체크포인트 (재학습 없음) 로 CEM-MPC 설정 (warm-start, action chunk k, horizon H, 샘플 수 S) 을 탐색해 이후 실험의 planner 기본값 하나를 정한다.
 
 - 계획서 ID: Exp 026 (사용자 계획서 2026-12-05). 폴더 번호와 계획서 번호의 대응은 [공통 명세](../../notes/specs/exp028_041_program_spec.md) 1절.
-- 상태 (2026-12-05): 설계만 있다. `run.py`와 실제 실행 경로는 없다. 실행한 적이 없고 `results.json` 이 없다. `config.yaml` 은 `approved: false`.
+- 상태 (2026-12-05): 코드 구현 완료 (`run.py`, `lehami/pusht_tune.py`: search, efficiency, select, evaluate_selected). GPU / 실제 데이터로 실행한 적이 없고 `results.json` 이 없다. `config.yaml` 은 `approved: false`. 로컬에서는 CPU 합성 selftest 만 했다 ([CHANGES.md](CHANGES.md)).
 
 ## 검증할 가설
 
@@ -32,16 +32,22 @@
 
 ## 의존성과 GPU
 
-- 바로 시작할 수 있다. 024 의 체크포인트 (`outputs/pusht/s{0,1,2}/train`), `plan_pairs.pkl`, `plan.json` 이 필요하다.
+- 024 의 체크포인트 (`outputs/pusht/s{0,1,2}/train/best.pt`, 024 3차 시도 결과), 028 의 `plan_pairs.pkl` (평가 쌍) 과 `search_pairs.pkl` (탐색 쌍), 판정용 024 `plan.json` 이 필요하다. 없는 파일을 기다리는 단계는 `waiting` (종료 코드 2). 쌍 파일은 읽기 전용이다.
 - 이 실험의 `selected_planner.json` 을 028, 032, 035, 036, 037 의 `tuned` arm 이 기다린다.
 - GPU 1개를 쓴다 (`run.py --gpu N`). seed 가 여럿이면 그 GPU 에서 차례로 돈다.
 
 ## 실행 방법
 
-현재 실행할 수 없다. 기다리는 단계의 `waiting` 기록, 종료 코드 2, 파일 기반
-재개도 계획일 뿐 구현되지 않았다. [CHANGES.md](CHANGES.md)에 정적 점검과
-남은 작업을 기록했다. 본 실행 전에는 스모크의 단계별 시간으로 비용을
-보고하고 승인을 받아야 한다. 비용은 아직 측정하지 않았다.
+저장소 루트에서, `thread0` 환경 안에서.
+
+```bash
+python experiments/031_s1_pusht_cem_tune/run.py --selftest        # CPU, 합성 픽스처
+python experiments/031_s1_pusht_cem_tune/run.py --check           # 의존 파일 (없으면 WAITING, 종료 코드 2)
+python experiments/031_s1_pusht_cem_tune/run.py --smoke --gpu 0   # 격자 c00 c03 c06, 쌍 2개 -> results_smoke.json (GPU 승인 필요)
+python experiments/031_s1_pusht_cem_tune/run.py --gpu 0           # 본 실행 (approved: true 와 사용자 승인 필요) -> results.json
+```
+
+`selected_planner.json` 형식과 단계는 `lehami/pusht_tune.py` 의 docstring 과 [CHANGES.md](CHANGES.md). 비용은 아직 측정하지 않았다 (스모크로 재서 보고 후 승인).
 
 ## 이 실험으로 주장할 수 있는 것과 없는 것
 

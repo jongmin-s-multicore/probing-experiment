@@ -15,10 +15,34 @@ drive:
 
 depends_on:              # files of other experiments; a stage whose file is missing is recorded as 'waiting' (exit code 2)
   checkpoints: experiments/024_lehami_pusht_rope/outputs/pusht/s{seed}/train   # U0, read only
-  pairs: experiments/024_lehami_pusht_rope/outputs/pusht/plan_pairs.pkl
+  pairs: experiments/028_b1_dinowm_pusht/outputs/pusht/plan_pairs.pkl   # 028's pairs stage (planning seed 99, 50 pairs); read only, never sampled or regenerated here
+  pairs_search: experiments/028_b1_dinowm_pusht/outputs/pusht/search_pairs.pkl   # 028's search pairs (planning seed 100, 20 pairs)
   plan_024: experiments/024_lehami_pusht_rope/outputs/pusht/s{seed}/plan.json   # the reference of H031
 
-stages: [search, select, evaluate_selected]
+stages: [search, select, evaluate_selected]   # 'efficiency' (its own block below) is run with them; select waits for it
+
+datasets:                  # the Push-T block of 024's config (data, frame cache, simulator); the planner is built per grid setting
+  pusht:
+    type: thread0
+    frameskip: 5
+    image_size: 224
+    encoder: dinov2_vits14
+    loader: datasets.pusht_dset.load_pusht_slice_train_val
+    loader_kwargs:
+      data_path: $DATASET_DIR/pusht_noise
+      n_rollout: null
+      normalize_action: true
+      with_velocity: true
+    frame_cache: {dir: $DINO_WORK/frame_cache/pusht_noise, required: true}   # built for 024 (lehami/frame_cache.py); speed only
+    env:
+      name: pusht
+      kwargs: {with_velocity: true, with_target: true}
+      vector: subproc
+    plan:
+      base: plan_pusht.yaml
+      overrides: {seed: 99, n_evals: 50, goal_source: dset, goal_H: 5}   # the evaluation pairs; the search run uses pairs.search.seed / n_evals
+      lehami_overrides:
+        objective: {alpha: 0}
 
 # ---- judged by lehami/verdict.py; proposed before any result (notes/hypotheses.md, 후보 X). Rules: spec section 7.9 ----
 criteria:
@@ -30,8 +54,8 @@ checkpoints:
   which: best              # as 024's plan stage
 
 pairs:                     # spec section 4.2: the setting is chosen on the search pairs only
-  search: {seed: 100, n_evals: 20}   # sampled as in 025; never the evaluation pairs
-  eval: {pairs_file: experiments/024_lehami_pusht_rope/outputs/pusht/plan_pairs.pkl}   # planning seed 99, 50 pairs
+  search: {seed: 100, n_evals: 20, file: experiments/028_b1_dinowm_pusht/outputs/pusht/search_pairs.pkl}   # 028's file; never the evaluation pairs
+  eval: {pairs_file: experiments/028_b1_dinowm_pusht/outputs/pusht/plan_pairs.pkl}   # 028's file: planning seed 99, 50 pairs (datasets.pusht.plan.overrides)
 
 budget: {env_actions: 50}            # executed actions per episode for every setting: max_iter = 50 / k
 success_check: {every_actions: 5}    # success is tested at the same 10 points for every setting, also for k < 5
@@ -60,7 +84,11 @@ selection:                 # one default for all seeds, written to outputs/selec
 evaluate_selected:         # the selected setting on the evaluation pairs, for each of 024's seeds (the U0 'tuned' rows used by 032)
   pairs: eval
 
-efficiency: {episodes: 1, plans: 5, discard_first: 1}   # planning ms per executed action of every grid setting (spec section 4.4)
+efficiency: {episodes: 1, plans: 5, discard_first: 1}   # planning ms per executed action of every grid setting (spec section 4.4): seeds[0]'s model, first search pair, CEM call only
+
+fetch:                     # --fetch-deps: rclone copyto of dependency files missing locally (NOT verified)
+  pairs: gdrive_rw:exp028_041_work/028_b1_dinowm_pusht/pusht/plan_pairs.pkl
+  pairs_search: gdrive_rw:exp028_041_work/028_b1_dinowm_pusht/pusht/search_pairs.pkl
 
 report:                    # spec section 4.6; reported next to the verdict, not part of any rule
   per_seed: true
@@ -72,8 +100,8 @@ smoke:
   seeds: [0, 1]
   checkpoints: {dir: experiments/024_lehami_pusht_rope/outputs_smoke}
   pairs:
-    search: {n_evals: 2}
-    eval: {pairs_file: experiments/024_lehami_pusht_rope/outputs_smoke/pusht/plan_pairs.pkl}
+    search: {n_evals: 2, file: experiments/028_b1_dinowm_pusht/outputs_smoke/pusht/search_pairs.pkl}
+    eval: {pairs_file: experiments/028_b1_dinowm_pusht/outputs_smoke/pusht/plan_pairs.pkl}
   budget: {env_actions: 10}
   fixed: {opt_steps: 2}
   grid:
@@ -81,3 +109,9 @@ smoke:
     c03: {H: 10, k: 5, S: 16, warm_start: true}
     c06: {H: 5, k: 1, S: 16, warm_start: true}
   efficiency: {plans: 2}
+  datasets:
+    pusht:
+      loader_kwargs: {n_rollout: 8}
+      frame_cache: null
+      plan:
+        overrides: {n_evals: 2, n_plot_samples: 2}

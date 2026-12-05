@@ -60,3 +60,9 @@ python experiments/030_b3_dinowm_ballcup/run.py --gpu 0           # 본 실행 (
 - DINO-WM 학습 비용 (100 epoch x 3 seed). 스모크로 재서 보고한다.
 - DINO-WM 이 3 프레임 이력으로 학습하고 계획 때 2 프레임을 받는 것이 문제 없는지 experimenter 가 코드로 확인한다. 안 되면 `num_hist` 2 로 바꾸고 `CHANGES.md` 에 적는다.
 - CEM 설정 (H 10, k 5, S 300, opt 10) 은 튜닝하지 않은 제안값이다.
+
+## 구현 상태 (실험자 B, 2026-12-05)
+
+코드는 029 와 같은 러너를 쓴다. `--selftest` 는 029 와 같은 공용 테스트. 스모크 미실행(029 의 CPU 학습 스모크가 끝나지 않았다). results 없음.
+
+세부 파일, 스펙과 다른 점, GPU 실행에 아직 필요한 것은 [CHANGES.md](CHANGES.md). `approved: false` 유지, 가설 후보 X 는 확정되지 않았다.

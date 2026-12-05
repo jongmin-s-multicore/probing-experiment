@@ -21,6 +21,7 @@ import os
 import pickle
 import shutil
 import sys
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -31,7 +32,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from .datasets import SyntheticPhysicsDataset, collate_trajectories
-from .eval_metrics import evaluate_mpc_suite
+from .eval_metrics import evaluate_mpc_suite, synchronize_planning_device
 from .evaluate import load_model
 from .models.lehami_world_model import LeHamiWorldModel
 from .train import set_seed
@@ -171,11 +172,20 @@ class SyntheticBenchmark:
         def env_fn(batch, t0, actions):
             return dataset.simulate(batch["pos"][:, t0], batch["vel"][:, t0], batch["anchors"], actions)
 
+        episode_times: List[float] = []
         metrics = evaluate_mpc_suite(
             model, loader, horizon=horizon, env_fn=env_fn, device=device,
-            generator=torch.Generator().manual_seed(self.seed), **cfg,
+            generator=torch.Generator().manual_seed(self.seed), episode_planning_ms=episode_times, **cfg,
         )
-        return {"protocol": dict(self.spec.get("plan", {}), planner="open-loop CEM, executed once"), "metrics": metrics}
+        return {
+            "protocol": dict(self.spec.get("plan", {}), planner="open-loop CEM, executed once"),
+            "metrics": metrics,
+            "episodes": {"planning_amortized_ms": episode_times},
+            "planning_timing": {
+                "definition": "synchronized planner call wall time divided by call batch size; not episode latency",
+                "scope": "cem_mpc_plan only; excludes encoding, evaluation and simulator",
+            },
+        }
 
 
 class SyntheticProprioDataset(SyntheticPhysicsDataset):
@@ -212,7 +222,7 @@ class SyntheticProprioBenchmark(SyntheticBenchmark):
     def check(self, stages) -> List[str]:
         fixed = fixed_pairs_file(self.spec.get("plan"))
         if fixed is not None and {"plan", "untrained"} & set(stages) and not fixed.is_file():
-            return [f"start/goal pair file not found: {fixed} (plan.pairs_file; pairs are never sampled here)"]
+            return [f"WAITING: start/goal pair file not found: {fixed} (plan.pairs_file; pairs are never sampled here; train and evaluate do not need it, the planning stages wait, exit code 2)"]
         return []
 
     def build_model(self, model_cfg: Dict[str, Any]) -> LeHamiWorldModel:
@@ -420,6 +430,93 @@ def mean_metrics(episodes: Dict[str, Any]) -> Dict[str, float]:
     }
 
 
+@contextmanager
+def recorded_planning_times(workspace_class):
+    """Instrument the planner invoked by thread0, including planning_main's workspace.
+
+    thread0 MPC calls its sub-planner with the *full*, fixed-order batch, including
+    already-successful slots; the subsequent action mask does not skip planning.
+    Record all those slots, not just unsuccessful episodes. The inner call includes
+    its own preprocessing, logging and any evaluator/simulator calls it performs;
+    MPC's outer evaluation, final evaluation and setup are excluded.
+
+    This temporarily patches the workspace class and is intended for the runner's
+    single-threaded, one-workspace-per-process execution.
+    """
+    record: Dict[str, Any] = {}
+    original = workspace_class.perform_planning
+
+    def performing(workspace, *args, **kwargs):
+        if record:
+            raise RuntimeError("planning timing expects one workspace per invocation")
+        outer = workspace.planner
+        target = getattr(outer, "sub_planner", outer)
+        original_plan = target.plan
+        had_instance_plan = "plan" in vars(target)
+        instance_plan = vars(target).get("plan")
+        n = len(workspace.state_0)
+        totals = [0.0] * n
+        calls = [0] * n
+        completed_calls = [0] * n
+        record.update(totals=totals, calls=calls, completed_calls=completed_calls)
+
+        def timed(obs_0, obs_g, actions=None):
+            size = obs_0["visual"].shape[0]
+            if size != n or size == 0:
+                raise ValueError("thread0 planning timing requires the full fixed-order episode batch")
+            completed = getattr(outer, "is_success", None) if target is not outer else None
+            completed = np.zeros(n, dtype=bool) if completed is None else np.asarray(completed, dtype=bool).copy()
+            if completed.shape != (n,):
+                raise ValueError("thread0 success mask does not match planning batch")
+            synchronize_planning_device(target.device)
+            start = time.perf_counter()
+            result = original_plan(obs_0=obs_0, obs_g=obs_g, actions=actions)
+            synchronize_planning_device(target.device)
+            share = 1000.0 * (time.perf_counter() - start) / size
+            for i in range(size):
+                totals[i] += share
+                calls[i] += 1
+                completed_calls[i] += int(completed[i])
+            return result
+
+        target.plan = timed
+        try:
+            result = original(workspace, *args, **kwargs)
+            if not any(calls):
+                raise RuntimeError("thread0 performed no instrumented planner calls")
+            return result
+        finally:
+            if had_instance_plan:
+                target.plan = instance_plan
+            else:
+                del target.plan
+
+    workspace_class.perform_planning = performing
+    try:
+        yield record
+    finally:
+        workspace_class.perform_planning = original
+
+
+def add_planning_times(metrics: Dict[str, Any], episodes: Dict[str, Any], timing: Dict[str, Any]) -> Dict[str, Any]:
+    """Add timing without changing existing environment metrics or their names."""
+    totals = timing["totals"]
+    if "success" in episodes and len(episodes["success"]) != len(totals):
+        raise ValueError("planning timing and final episode counts differ")
+    episodes["planning_amortized_ms"] = totals
+    episodes["planning_call_count"] = timing["calls"]
+    episodes["planning_completed_slot_call_count"] = timing["completed_calls"]
+    metrics["mean_planning_amortized_ms"] = float(np.mean(totals))
+    return {
+        "definition": "sum over calls of synchronized planner call wall time / call batch size; not episode latency",
+        "scope": "thread0 sub-planner call (or top-level planner if no sub-planner); includes its internal "
+                 "preprocessing, logging and evaluator/simulator calls; excludes outer MPC and final evaluation",
+        "slots": "all fixed-order batch slots participate, including already-successful slots; "
+                 "planning_completed_slot_call_count counts calls after prior success",
+        "clock": "perf_counter; synchronize planner CUDA device before and after each call",
+    }
+
+
 def run_planning(wm: nn.Module, trajectories, env_spec: Dict[str, Any], frameskip: int,
                  cfg: Dict[str, Any], out_dir: Path) -> Dict[str, Any]:
     """thread0's ``PlanWorkspace`` (start/goal pairs, planner, simulator evaluation) with ``wm``.
@@ -443,7 +540,7 @@ def run_planning(wm: nn.Module, trajectories, env_spec: Dict[str, Any], frameski
 
         envs = SubprocVectorEnv([make for _ in range(cfg["n_evals"])])
     try:
-        with working_dir(out_dir), recorded_final_states() as record:
+        with working_dir(out_dir), recorded_final_states() as record, recorded_planning_times(plan.PlanWorkspace) as timing:
             plan.seed(cfg["seed"])
             workspace = plan.PlanWorkspace(
                 cfg_dict=cfg, wm=wm, dset=trajectories, env=envs, env_name=env_spec["name"],
@@ -455,12 +552,14 @@ def run_planning(wm: nn.Module, trajectories, env_spec: Dict[str, Any], frameski
             start = envs.eval_state(goal, start_state)
             metrics = workspace.perform_planning()
             episodes = episode_metrics(record)
+            timing_info = add_planning_times(metrics, episodes, timing)
     finally:
         getattr(envs, "close", lambda: None)()
     return jsonable({
         "metrics": metrics,
         "episodes": episodes,
         "start": {"metrics": mean_metrics(start), "episodes": start},
+        "planning_timing": timing_info,
     })
 
 
@@ -505,7 +604,7 @@ class Thread0Benchmark:
             problems.append(f"planning config conf/{self.spec['plan']['base']} not found in thread0")
         fixed = fixed_pairs_file(self.spec.get("plan"))
         if planning and fixed is not None and not fixed.is_file():
-            problems.append(f"start/goal pair file not found: {fixed} (plan.pairs_file; pairs are never sampled here)")
+            problems.append(f"WAITING: start/goal pair file not found: {fixed} (plan.pairs_file; pairs are never sampled here; train and evaluate do not need it, the planning stages wait, exit code 2)")
         try:
             data_path = Path(expand_env(self.spec["loader_kwargs"]["data_path"]))
             if not data_path.exists():
@@ -625,6 +724,13 @@ class Thread0Benchmark:
 
         baseline = self.spec["baseline"]
         protocol = plan_protocol(self.thread0, self.spec["plan"])
+        fixed = fixed_pairs_file(self.spec["plan"])
+        if fixed is not None:  # plan.pairs_file: an external, existing file replaces the pairs of this output directory
+            if not fixed.is_file():
+                raise FileNotFoundError(f"start/goal pair file not found: {fixed} (pairs are never sampled here)")
+            if pair_count(fixed) != int(protocol["n_evals"]):
+                raise ValueError(f"{fixed} has {pair_count(fixed)} pairs but the config plans {protocol['n_evals']}")
+            pairs_file = fixed
         checkpoint = {
             "ckpt_base_path": expand_env(baseline["ckpt_base_path"]),
             "model_name": baseline["model_name"],
@@ -637,10 +743,15 @@ class Thread0Benchmark:
         from . import frame_cache
 
         frame_cache.activate(self.spec, need=("valid",))  # thread0 builds its own dataset here; same frames, from the cache
-        with working_dir(out_dir), recorded_final_states() as record:
+        with working_dir(out_dir), recorded_final_states() as record, recorded_planning_times(plan.PlanWorkspace) as timing:
             metrics = plan.planning_main(cfg)
             episodes = episode_metrics(record)
-        return jsonable({"protocol": protocol, "checkpoint": checkpoint, "metrics": metrics, "episodes": episodes})
+            timing_info = add_planning_times(metrics, episodes, timing)
+        out = {"protocol": protocol, "checkpoint": checkpoint, "metrics": metrics,
+               "episodes": episodes, "planning_timing": timing_info}
+        if fixed is not None:
+            out.update(pairs_file=str(self.spec["plan"]["pairs_file"]), pairs_sha256=file_sha256(fixed))
+        return jsonable(out)
 
 
 def make_benchmark(spec: Dict[str, Any], seed: int, thread0_dir: str):

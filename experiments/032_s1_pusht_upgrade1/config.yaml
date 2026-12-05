@@ -14,7 +14,8 @@ drive:
   flags: []
 
 depends_on:              # files of other experiments; a stage whose file is missing is recorded as 'waiting' (exit code 2)
-  pairs: experiments/024_lehami_pusht_rope/outputs/pusht/plan_pairs.pkl
+  pairs: experiments/028_b1_dinowm_pusht/outputs/pusht/plan_pairs.pkl   # 028's pairs stage makes it (planning seed 99, 50 pairs); read only, never sampled here
+  pairs_search: experiments/028_b1_dinowm_pusht/outputs/pusht/search_pairs.pkl   # 028's search pairs (seed 100, 20 pairs): timing of the 'wallclock' arm only
   tuned_planner: experiments/031_s1_pusht_cem_tune/outputs/selected_planner.json   # arms 'tuned', 'wallclock'
   u0_tuned: experiments/031_s1_pusht_cem_tune/outputs/results.json   # verdict
   dinowm: experiments/028_b1_dinowm_pusht/outputs/results.json   # arm 'wallclock' (time reference), report
@@ -101,7 +102,7 @@ datasets:
       vector: subproc
     plan:
       base: plan_pusht.yaml
-      pairs_file: experiments/024_lehami_pusht_rope/outputs/pusht/plan_pairs.pkl   # the evaluation pairs (planning seed 99, 50 pairs); read only, never sampled here
+      pairs_file: experiments/028_b1_dinowm_pusht/outputs/pusht/plan_pairs.pkl   # the evaluation pairs (planning seed 99, 50 pairs); read only, never sampled here
       budget: {env_actions: 50}            # executed actions per episode = 024's 10 iterations x 5 actions (250 env steps)
       success_check: {every_actions: 5}    # success is tested at the same 10 points for every planner setting (spec section 4.2)
       overrides: {seed: 99, n_evals: 50, goal_source: dset, goal_H: 5}
@@ -116,7 +117,13 @@ datasets:
           base_arm: tuned
           num_samples_grid: [300, 600, 1200, 2400, 4800]   # topk = 10% of S
           time_reference: {experiment: 028_b1_dinowm_pusht, model: vision_only, arm: default}
-          timing_pairs: {seed: 100, n: 2}  # time only; success is not looked at when S is chosen
+          timing_pairs: {seed: 100, n: 2, pairs_file: experiments/028_b1_dinowm_pusht/outputs/pusht/search_pairs.pkl}  # time only; success is not looked at when S is chosen
+
+fetch:                     # --fetch-deps: rclone copyto of dependency files missing locally (Drive path = <drive.remote>/<experiment name>/<file relative to its output dir>; NOT verified)
+  tuned_planner: gdrive_rw:exp028_041_work/031_s1_pusht_cem_tune/selected_planner.json
+  pairs: gdrive_rw:exp028_041_work/028_b1_dinowm_pusht/pusht/plan_pairs.pkl
+  timing_pairs: gdrive_rw:exp028_041_work/028_b1_dinowm_pusht/pusht/search_pairs.pkl
+  time_reference: gdrive_rw:exp028_041_work/028_b1_dinowm_pusht/pusht/efficiency_vision_only_default.json
 
 report:                    # spec section 4.6; reported next to the verdict, not part of any rule
   per_seed: true
@@ -126,6 +133,7 @@ report:                    # spec section 4.6; reported next to the verdict, not
 # Applied on top of everything above by --smoke -> results_smoke.json; the verdict of a smoke run is not_evaluable.
 smoke:
   seeds: [0, 1]
+  depends_on: {dinowm: experiments/028_b1_dinowm_pusht/outputs_smoke/results_smoke.json}
   train: {epochs: 1, batch_size: 4, max_train_batches: 3, max_val_batches: 2, num_workers: 2}
   evaluate: {batch_size: 4, max_batches: 2, num_workers: 2}
   rollout_long: {horizons: [2, 3], probe: {max_fit_frames: 64}}
@@ -135,9 +143,10 @@ smoke:
       loader_kwargs: {n_rollout: 8}
       frame_cache: null
       plan:
-        pairs_file: experiments/024_lehami_pusht_rope/outputs_smoke/pusht/plan_pairs.pkl
+        pairs_file: experiments/028_b1_dinowm_pusht/outputs_smoke/pusht/plan_pairs.pkl
         budget: {env_actions: 5}
         overrides: {n_evals: 2, n_plot_samples: 2}
         arms:
           default: {planner: {max_iter: 1, sub_planner: {num_samples: 16, topk: 4, opt_steps: 2}}}
-          wallclock: {num_samples_grid: [16, 32]}
+          tuned: {planner_file: experiments/031_s1_pusht_cem_tune/outputs_smoke/selected_planner.json}
+          wallclock: {num_samples_grid: [16, 32], timing_pairs: {n: 2, pairs_file: experiments/028_b1_dinowm_pusht/outputs_smoke/pusht/search_pairs.pkl}}

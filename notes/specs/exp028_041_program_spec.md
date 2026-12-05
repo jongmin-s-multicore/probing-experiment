@@ -70,6 +70,23 @@
 - 평가 쌍 / 초기 상태: 같은 파일. Push-T 는 024 의 `plan_pairs.pkl` (planning seed 99, 50쌍). DMControl 은 5절.
 - 학습량은 같게 맞출 수 없다 (모델과 학습 코드가 다르다). optimizer step 수, 표본당 프레임 수, 학습 wall-clock 을 모든 모델에 대해 기록한다.
 
+#### DINO-WM 학습 비용 절감 (요청 사항, 미구현)
+
+- 학습할 때 decoder 를 끄는 경로를 지원한다. `has_decoder: false` 와 함께
+  `model.train_decoder: false` 를 지정해야 체크포인트 저장 시 없는 decoder optimizer 를
+  참조하지 않는다. 기존 decoder 손실은 detach 된 latent 를 사용하지만, 초기화와 난수
+  사용까지 포함한 학습 동등성은 검증 전이다. 영상은 simulator 프레임으로 따로 만든다.
+- frozen DINO 특징 캐시는 결정적 변환과 동일한 encoder 가중치·모드·정밀도에서만 사용한다.
+  Push-T 기본 transform 은 resize, center crop, normalize 이다. 단, 기존 모델의
+  `train()` 은 frozen encoder 도 train 모드로 바꾸므로 특징의 결정성을 별도로 검증해야
+  한다. 캐시와 원 경로의 특징, loss, gradient 및 작은 학습 결과를 비교하고, 데이터 분할,
+  frame ID, 전처리, encoder 가중치 해시, 저장 dtype 이 다르면 거부한다.
+- 혼합정밀은 선택 옵션으로 구현하고 사용 여부와 dtype 을 기록한다. 수치적 차이가 있으므로
+  원 경로와 정확히 같다고 간주하지 않는다. 비용 절감이나 공정성은 검증 전 주장하지 않는다.
+- proprio Push-T 의 공개 체크포인트와 024 평가 결과는 입력 조건, 쌍, 설정 및 출처를 검증한
+  경우에만 재사용한다. vision-only 및 DMControl 기준선에는 해당하지 않는다.
+- 028/029/030 의 실제 학습 runner 와 위 최적화는 아직 구현되지 않았다.
+
 ### 4.2 Push-T 의 planning 예산과 성공 판정
 
 - 예산: 에피소드당 실행 행동 50개 (frameskip 5 에서 env step 250). 024 의 `max_iter 10 x n_taken_actions 5` 와 같다. `n_taken_actions = k` 이면 `max_iter = 50 / k`.
@@ -93,6 +110,10 @@
 
 - rollout 토큰 수: DINO-WM 은 프레임당 패치 토큰 수 x context 프레임 수 (코드에서 읽는다), LeHami 는 N_V + N_K (proprio 토큰 포함 시 따로 표기).
 - 계획 시간: MPC 의 계획 한 번 (CEM 전체) 의 wall-clock 을 `torch.cuda.synchronize()` 뒤에 재고, 실행 행동 수로 나눈 ms / 행동. world model rollout 만의 시간과 전체 (인코딩, 비용 계산 포함, 시뮬레이터 제외) 를 따로 기록한다. 에피소드 1개, 계획 5번의 중앙값, 첫 번은 버린다.
+- 추가 요청: 기존 배치 planning 의 누적 시간을 배치의 에피소드 수로 나눈 에피소드당
+  **배분 평균 시간**도 기록한다. 각 배치 크기, 측정 범위 및 simulator 평가 포함 여부를
+  함께 기록한다. 이는 독립 실행한 개별 에피소드의 실제 지연 시간이 아니며, 위의 단일
+  에피소드 효율 측정과 별개다. 이 추가 기록은 아직 구현되지 않았다.
 - GPU 메모리: 같은 구간의 `torch.cuda.max_memory_allocated()`.
 - 조건: 다른 작업이 없는 GPU, 같은 GPU 모델, 같은 arm 설정. GPU 이름과 드라이버를 결과에 적는다. GPU 모델이 다르면 서로 비교하지 않는다.
 

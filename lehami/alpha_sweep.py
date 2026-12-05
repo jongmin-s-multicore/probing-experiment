@@ -401,7 +401,9 @@ def collect(cfg: Dict[str, Any], out_dir: Path, errors: Dict[Unit, Dict[str, Any
                 table.append({"k": k, "alpha_multiplier": multipliers[k], **errors[unit]})
             elif path.is_file():
                 data = json.loads(path.read_text())
-                table.append({key: data[key] for key in ("k", "alpha_multiplier", "alpha", "success", "num_pairs", "stage_seconds")})
+                entry = {key: data[key] for key in ("k", "alpha_multiplier", "alpha", "success", "num_pairs", "stage_seconds")}
+                entry.update(_planning_timing_summary(data))
+                table.append(entry)
         node["search"] = table
         if select_file(cfg, seed).is_file():
             node["selected"] = json.loads(select_file(cfg, seed).read_text())["selected"]
@@ -412,6 +414,7 @@ def collect(cfg: Dict[str, Any], out_dir: Path, errors: Dict[Unit, Dict[str, Any
         elif test_path.is_file():
             test_data = json.loads(test_path.read_text())
             node["test"] = {key: test_data[key] for key in ("alpha", "alpha_multiplier", "success", "num_pairs", "stage_seconds")}
+            node["test"].update(_planning_timing_summary(test_data))
         ref, ref_error = reference_plan(cfg, seed)
         node["alpha0_reference"] = (
             {"success": float(np.mean(ref)), "num_pairs": len(ref), "source": str(reference_dir(cfg) / f"s{seed}" / "plan.json")}
@@ -426,6 +429,21 @@ def collect(cfg: Dict[str, Any], out_dir: Path, errors: Dict[Unit, Dict[str, Any
     if search_pairs_file(cfg).is_file() and test_pairs_file(cfg).is_file():
         out["pairs_overlap"] = pairs_overlap(search_pairs_file(cfg), test_pairs_file(cfg))
     out["verdict"] = {dataset_name(cfg): judge_sweep(cfg["criteria"][dataset_name(cfg)], cfg["seeds"], judge_input, smoke)}
+    return out
+
+
+def _planning_timing_summary(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Keep new timing in results.json, while accepting older stage files without it."""
+    episodes = data.get("episodes") or {}
+    keys = ("planning_amortized_ms", "planning_call_count", "planning_completed_slot_call_count")
+    timing_episodes = {key: episodes[key] for key in keys if key in episodes}
+    out: Dict[str, Any] = {}
+    if timing_episodes:
+        out["episodes"] = timing_episodes
+    if "planning_timing" in data:
+        out["planning_timing"] = data["planning_timing"]
+    if "mean_planning_amortized_ms" in (data.get("metrics") or {}):
+        out["mean_planning_amortized_ms"] = data["metrics"]["mean_planning_amortized_ms"]
     return out
 
 

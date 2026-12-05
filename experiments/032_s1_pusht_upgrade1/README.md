@@ -3,7 +3,7 @@
 1차 모델 (U1 = 024 모델 + AdaLN-Zero 행동 주입 + EMA 가중치) 을 Push-T 에서 3 seed 로 학습하고 031 이 고른 planner 로 평가한다.
 
 - 계획서 ID: Exp 027 (사용자 계획서 2026-12-05). 폴더 번호와 계획서 번호의 대응은 [공통 명세](../../notes/specs/exp028_041_program_spec.md) 1절.
-- 상태 (2026-12-05): 실제 Push-T 실험은 미실행이며 `results.json` 이 없다. `config.yaml` 은 `approved: false`. 합성 CPU selftest 통과 여부는 아래 실행 상태를 참조한다.
+- 상태 (2026-12-05): 코드 구현 완료 (train, evaluate, rollout_long, plan arm 3개, efficiency, 판정). GPU / 실제 Push-T 데이터로 실행한 적이 없고 `results.json` 이 없다. `config.yaml` 은 `approved: false`. 로컬에서는 CPU 합성 selftest 만 했다 ([CHANGES.md](CHANGES.md)).
 
 ## 검증할 가설
 
@@ -32,23 +32,23 @@
 
 ## 의존성과 구현 상태
 
-아래 의존성은 계획된 Push-T 실험 프로토콜이다. 현재 진입점은 이 프로토콜을 실행하지 않는다. 제공되는 명령은 `--check`와 합성 데이터만 쓰는 CPU `--selftest`/`--smoke`뿐이다. GPU 옵션이나 본 실행 모드는 없으며, 설정에 적힌 전체 Push-T 단계와 planner arm은 구현되지 않았다.
-
-- 계획상 `tuned`/`wallclock`은 031을, `wallclock` 시간 기준은 028을 기다리며, 판정은 031의 `evaluate_selected`를 참조한다. 이 의존성 처리는 현재 runner에 연결되지 않았다.
+- 구현: `lehami/pusht_runner.py` (단계 `train`, `evaluate`, `rollout_long`, `plan` 의 arm `default` / `tuned` / `wallclock`, `efficiency`, `wallclock_select`), `lehami/pusht_eval.py`, `lehami/pusht_protocol.py`, `lehami/pusht_mpc.py`. 상세와 편차는 [CHANGES.md](CHANGES.md).
+- 기다리는 파일 (없으면 그 단계만 `waiting`, 종료 코드 2): 028 의 `plan_pairs.pkl` (평가 쌍, 모든 planning / efficiency), 031 의 `selected_planner.json` (`tuned`, `wallclock`), 028 의 `search_pairs.pkl` 과 DINO-WM `efficiency_*_default.json` (`wallclock_select`). 판정은 `criteria` 의 기준 결과 파일을 읽고, 없으면 `not_evaluable`. 쌍 파일은 읽기 전용이며 여기서 만들지 않는다.
+- 실제 Push-T 경로 (thread0 의 PlanWorkspace, 시뮬레이터, DINOv2 인코더) 는 로컬에서 실행하지 못했다 (omegaconf, hydra, gym, einops 등이 로컬 conda 환경에 없다). 첫 GPU 스모크가 처음 시험이다.
 
 ## 실행 방법
 
-저장소 루트에서 실행한다. 아래 검사는 CPU와 내장 합성 데이터만 사용한다.
+저장소 루트에서, `thread0` 환경 안에서 (`source thread0/repro/env.sh`).
 
 ```bash
-python experiments/032_s1_pusht_upgrade1/run.py --check
-python experiments/032_s1_pusht_upgrade1/run.py --selftest
-python experiments/032_s1_pusht_upgrade1/run.py --smoke  # --selftest와 같은 CPU 합성 workflow
+python experiments/032_s1_pusht_upgrade1/run.py --selftest        # CPU, 합성 픽스처, thread0 / 데이터 / GPU 없이
+python experiments/032_s1_pusht_upgrade1/run.py --check           # 경로, 패키지, 의존 파일 (없으면 WAITING, 종료 코드 2)
+python experiments/032_s1_pusht_upgrade1/run.py --smoke --gpu 0   # 아주 작게 -> results_smoke.json (GPU 승인 필요)
+python experiments/032_s1_pusht_upgrade1/run.py --gpu 0           # 본 실행 (approved: true 와 사용자 승인 필요) -> results.json
 ```
 
-`--selftest`/`--smoke`는 임시 폴더에서 기존 `lehami.experiment`의 일반 `train → evaluate → plan` 경로를 호출한다. 데이터는 `synthetic_proprio` fixture이며, planner는 fixture의 stub이다. `device: cpu`, 비활성 CUDA, 임시 출력 폴더를 강제하고 실험용 `results.json`을 만들지 않는다. 이는 이 실험의 Push-T 프로토콜을 실행하는 것이 아니다.
+다른 인자: `--stages`, `--force`, `--no_upload`, `--fetch-deps`. 같은 명령을 다시 실행하면 끝난 단계는 건너뛴다. 종료 코드: 0 완료, 1 실패, 2 기다리는 단계가 있음.
 
-현재 제공되는 것은 `--check`와 합성 CPU selftest/smoke뿐이다. `--check`는 설정과 `approved: false`만 확인하며 데이터나 의존 경로 검사는 하지 않는다. 설정에 적힌 Push-T `train`, `evaluate`, `rollout_long`, planner arm, `efficiency`, `mean_gain` 판정의 완전한 실행 경로는 구현되지 않았다. 그러므로 실제 실험을 시작하는 명령은 없고, GPU 실행도 시작할 수 없다. selftest/smoke는 Push-T 결과를 검증하지 않는다.
 
 ## 이 실험으로 주장할 수 있는 것과 없는 것
 
@@ -67,4 +67,4 @@ python experiments/032_s1_pusht_upgrade1/run.py --smoke  # --selftest와 같은 
 
 ## 실행 상태
 
-2026-12-05: 부모 세션 보고에 따르면 네 폴더의 CPU-only selftest가 모두 성공했다. 이 통과는 합성 데이터 기반 runner smoke에만 해당하며, Push-T 데이터나 이 실험의 전체 설정 단계에 대한 검증은 아니다. 실제 실험 결과 `results.json`은 여전히 없다.
+GPU / 실제 데이터 실행 없음, `results.json` 없음. CPU 합성 selftest 결과는 [CHANGES.md](CHANGES.md).

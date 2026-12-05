@@ -1,50 +1,46 @@
-"""CPU-only selftest/smoke entry point for experiment 035.
+"""실험 035 진입점: 이 폴더의 config.yaml 로 lehami.pusht_runner 를 실행한다.
 
-The full Push-T protocol in config.yaml includes stages and planner arms which are
-not implemented by the current lehami.experiment runner. This entry point only
-offers a synthetic CPU workflow; it never starts a real-data or GPU run.
+    source thread0/repro/env.sh
+    python experiments/035_s2_pusht_upgrade2/run.py --selftest            # CPU, thread0 / 데이터 / GPU 없이
+    python experiments/035_s2_pusht_upgrade2/run.py --check               # 경로, 패키지, 의존 파일 (없으면 WAITING, 종료 코드 2)
+    python experiments/035_s2_pusht_upgrade2/run.py --smoke --gpu 0       # 아주 작게 -> results_smoke.json (GPU 승인 필요)
+    python experiments/035_s2_pusht_upgrade2/run.py --gpu 0               # 본 실행 (approved: true 필요) -> results.json
+
+다른 인자: --stages, --force, --no_upload, --fetch-deps. 종료 코드: 0 완료, 1 실패, 2 기다리는 단계가 있음.
+--gpu 는 torch 를 부르기 전에 CUDA_VISIBLE_DEVICES 를 정한다.
 """
 from __future__ import annotations
 
-import argparse
 import os
+import shutil
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
+sys.path.insert(0, str(HERE.parents[1]))
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--selftest", action="store_true", help="run the CPU-only synthetic integration test")
-    mode.add_argument("--smoke", action="store_true", help="alias for the CPU-only synthetic integration test")
-    mode.add_argument("--check", action="store_true", help="check the config and runner wiring only")
-    args = parser.parse_args(argv)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--selftest" in argv:
+        os.environ["CUDA_VISIBLE_DEVICES"] = ""  # before torch is imported
+        sys.path.insert(0, str(HERE))
+        import selftest
 
-    if args.check:
-        import yaml
+        return selftest.main()
+    if "--gpu" in argv:  # before torch is imported
+        os.environ["CUDA_VISIBLE_DEVICES"] = argv[argv.index("--gpu") + 1]
+    from lehami import pusht_runner
+    from lehami.experiment import load_config
 
-        cfg = yaml.safe_load((HERE / "config.yaml").read_text(encoding="utf-8"))
-        if cfg.get("approved") is not False:
-            raise SystemExit("refusing: this candidate must remain approved: false")
-        if cfg.get("name") != HERE.name or not cfg.get("seeds"):
-            raise SystemExit("config name/seeds do not match this experiment folder")
-        print(f"CHECK PASSED: {HERE.name}; approved=false; seeds={cfg['seeds']}")
-        planned = set(cfg.get("stages", [])) - {"train", "evaluate", "plan"}
-        if planned:
-            print(f"NOT IMPLEMENTED by lehami.experiment: {', '.join(sorted(planned))}")
-        print("No data, thread0, GPU, or experiment stages were accessed.")
-        return 0
-
-    os.environ["CUDA_VISIBLE_DEVICES"] = ""
-    import sys
-
-    sys.path.insert(0, str(REPO))
-    sys.path.insert(0, str(HERE))
-    import selftest
-
-    return selftest.main()
+    smoke = "--smoke" in argv
+    code = pusht_runner.main(["--config", str(HERE / "config.yaml"), *argv])
+    cfg, _ = load_config(HERE / "config.yaml", smoke)
+    name = "results_smoke.json" if smoke else "results.json"
+    source = Path(cfg["output_dir"]) / name
+    if "--check" not in argv and source.is_file():
+        shutil.copyfile(source, HERE / name)
+    return code
 
 
 if __name__ == "__main__":

@@ -60,3 +60,9 @@ python experiments/029_b2_dinowm_cartpole/run.py --gpu 0           # 본 실행 
 - DINO-WM 학습 비용 (100 epoch x 3 seed). 스모크로 재서 보고한다.
 - DINO-WM 이 3 프레임 이력으로 학습하고 계획 때 2 프레임을 받는 것이 문제 없는지 experimenter 가 코드로 확인한다. 안 되면 `num_hist` 2 로 바꾸고 `CHANGES.md` 에 적는다.
 - CEM 설정 (H 10, k 5, S 300, opt 10) 은 튜닝하지 않은 제안값이다.
+
+## 구현 상태 (실험자 B, 2026-12-05)
+
+`--selftest` 통과 (venv with thread0 packages: 8 passed, 0 skipped; DINO-WM 어댑터가 `VWorldModel.rollout` 과 최대 절대 차 0.0). CPU 스모크(`--smoke`)의 train 단계는 3 배치(batch 4)가 약 17분 안에 끝나지 않아 중단했다(VGG16 가중치 다운로드 후 첫 step 에서 진행 없음; 원인 미확인). 그래서 DINO-WM 의 rollout_long / plan / efficiency 단계는 이 머신에서 실행하지 못했다. results.json / results_smoke.json 없음.
+
+세부 파일, 스펙과 다른 점, GPU 실행에 아직 필요한 것은 [CHANGES.md](CHANGES.md). `approved: false` 유지, 가설 후보 X 는 확정되지 않았다.

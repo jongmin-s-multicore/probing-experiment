@@ -604,3 +604,22 @@
 - 결과: 없음. 계획서에 적힌 값 (024 평균 0.56, seed 별 0.68 / 0.40, vision-only DINO-WM 약 0.74) 은 로컬에 `results.json` 이 없어 확인하지 못했고 어떤 기준에도 쓰지 않았다.
 - 해석: 없음. 가설 후보 X 확정, 문턱, GPU 실행은 사람 승인 대기. 구현은 experimenter 가 3단계로 진행 (1단계: 모델과 Push-T LeHami 실험, 2단계: 028 DINO-WM, 3단계: DMControl).
 - 커밋: 하지 않았다.
+
+## 2026-12-05 / 042_dino_feature_cache / CPU 스모크
+- 변경점: `lehami/dino_feature_cache.py`에 frozen encoder 특징 캐시 구축·읽기와 opt-in Trainer 연결을 추가했다. 고정 배치를 사전 검증하고 선택적으로 배치 순서만 섞는다. 원본 thread0는 수정하지 않았고 028 러너에는 연결하지 않았다.
+- 결과: 합성 CPU 스모크 두 개 모두 통과했다. `experiments/042_dino_feature_cache/results.json`: train/valid 특징·loss·gradient 최대 절대 차이 각각 0.0. `results_fast.json`: 특징·loss·gradient 최대 절대 차이 각각 0.0, 사전 검증 encoder 호출 10회, 이후 캐시 사용 두 epoch와 검증에서 0회. 미검증 샘플 shuffle 배치와 epoch 경계의 가중치 변경은 오류로 처리되었다.
+- 한계: fast 스모크는 모의 모델과 모의 Trainer를 사용했다. 실제 DINO, GPU, 실데이터, 실제 Trainer 학습 경로는 미검증이다. 속도와 저장 공간은 미측정이다. epoch 중 `.data` 또는 공유 storage로 가중치를 바꾸면 즉시 감지된다는 보장은 없다. `approved: false`, 본 실행 없음.
+## 2026-12-05 / 028_b1_dinowm_pusht, 024_lehami_pusht_rope / 승인과 결정 기록 (메인 세션)
+- 사용자 승인: 028 의 1-GPU 스모크 1회 (`--smoke` 만; 본 실행 아님, `approved: false` 유지).
+- 사용자 확인: 024 의 출력 (plan_pairs.pkl, baseline.json, 체크포인트) 과 pod `rmloujd1og6qax` 의 파일 (env, 데이터, 공개 체크포인트, 프레임 캐시) 은 남아 있지 않다. 다시 만들어야 한다.
+- 결정: Push-T 평가 쌍은 028 의 `pairs` 단계가 thread0 방식 (planning seed 99, 50쌍) 으로 한 번 만들고, 이후 실험 (024 재실행, 031, 032 등) 이 같은 파일을 읽는다. DINO-WM 공개본의 `default` arm 은 028 에서 직접 실행한다.
+- 결정 (사용자 "yes"): 024 재실행 = 3회째이자 마지막 시도 (CLAUDE.md 재시도 한도). 기존 승인과 상한 $30 안. 028 의 쌍 파일을 읽는다. 순서: 028 코드 / CPU 점검 → 새 pod 설정 스크립트 → 028 스모크 → 024 재실행.
+- 해석: 없음 (결과 없음).
+- 결정 (사용자, 2026-12-05): GPU 배치 (a). 4-GPU pod 에서 GPU 0 = LeHami 작업 순차 (024 seed 0/1/2 → 031 → 032/035/036/037 → DMControl LeHami), GPU 1-3 = DINO-WM (028; 남는 GPU 는 040/041 수집 후 029/030). 028 의 2-GPU 데이터 병렬 학습을 선택 옵션으로 추가 (experimenter A, 기본값 1-GPU, global batch 32 유지 → GPU 3개는 불가).
+- 결정 (사용자, 2026-12-05): 1-GPU pod 를 거치지 않고 4-GPU pod 에서 바로 설정 (`pod_setup.sh`) 과 스모크를 한다. pod 는 실험자 A/B/C 의 코드가 끝나고 커밋 / push 된 뒤에 빌린다 (대기 중 과금 방지).
+- 결정 (사용자, 2026-12-05): 4-GPU pod 와 network volume 은 메인 세션이 runpodctl 로 만든다.
+
+## 2026-12-05 experimenter C: Push-T 실험 코드 완성 (실행 없음)
+- 변경: 024 3차 시도 (외부 쌍 파일 `plan.pairs_file` = 028 의 `plan_pairs.pkl`, 없으면 planning 단계만 waiting, sha256 기록), 031 (`lehami/pusht_tune.py`), 032/035/036/037 (`lehami/pusht_runner.py`, `pusht_eval.py`, `pusht_protocol.py`, `pusht_mpc.py`). 각 폴더의 CHANGES.md 에 파일, 편차, GPU 에 필요한 것.
+- 결과: 실행한 것은 CPU 합성 selftest 뿐이다. 024 16/0, 031 50/0, 032 80/0, 035 81/0, 036 82/0, 037 81/0. 기존 025 36/0, 026 74/0, 027 191/0, `lehami.evaluate --smoke_test`, frame_cache 20/0/1 은 변경 전후 같다. 새 옵션 없는 `lehami.train --synthetic` 은 9d6f23b 와 metrics / best.pt 가 비트 단위로 같다. GPU, pod, thread0 실제 경로, 실제 데이터는 실행하지 못했다. `results.json` 없음, 모든 config `approved: false` (024 는 true).
+- 결정 (사용자, 2026-12-05): 후보 X 확정 (notes/hypotheses.md). 028-041 의 코드 (experimenter A/B/C) 커밋 / push 승인. 040/041 수집은 로컬 CPU (약 6-7 시간 추정) 대신 GPU pod 에서 한다. config 의 `approved` 는 스모크로 비용을 잰 뒤 본 실행 승인 때 바꾼다.
