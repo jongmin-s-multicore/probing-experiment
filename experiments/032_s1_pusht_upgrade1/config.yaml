@@ -2,7 +2,7 @@ name: "032_s1_pusht_upgrade1"
 plan_id: "Exp 027"        # ID in the user's plan of 2026-12-05
 hypothesis: "H032-a, H032-b (notes/hypotheses.md '## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
 seeds: [0, 1, 2]         # LeHami training seeds; paired by number with the reference experiments. The planning seed is 99
-approved: false          # APPROVAL PENDING: hypothesis candidate X, its thresholds and the GPU run are not confirmed
+approved: true           # APPROVAL: user 2026-12-06 ~01:25 KST, main run on the 4x A100 pod (US-MD-1); DINO-WM at the equal 20k-step budget
 gpu: null                # one GPU per experiment: run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported
 spec: notes/specs/exp028_041_program_spec.md   # the shared protocol; this file fixes the values
 output_dir: experiments/032_s1_pusht_upgrade1/outputs   # relative to the repository root; not tracked by git
