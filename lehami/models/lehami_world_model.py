@@ -12,8 +12,14 @@ force and velocity fields are cross-attention blocks. The update has leapfrog
 structure but is not exactly symplectic: the force block is queried by ``Z_K`` and the
 velocity block by ``Z_V``, so the fields are not gradients of a separable Hamiltonian.
 
+Proprioception is optional (``proprio_dim > 0``; off by default, and then no module, buffer or
+random number of this file changes). It follows the same asymmetric rule as the frames: ``Z_V``
+gets one extra token made from the proprioception of the current frame, ``Z_K`` one extra token
+made from its differences between consecutive frames. The proprio token is always the last
+token of its stream, and a head reads the proprioception back from the predicted ``Z_V`` token.
+
 Shape symbols: B batch, T time, P patches, D_enc encoder width, D token width,
-N_K / N_V / N_U number of momentum / position / action tokens, A action dim.
+N_K / N_V / N_U number of momentum / position / action tokens, A action dim, D_p proprio dim.
 """
 
 from __future__ import annotations
@@ -67,6 +73,13 @@ class TokenExtractor(nn.Module):
     Frame differences are usually much smaller than the features themselves, so they are
     divided by ``diff_scale``, a running estimate of their RMS that is updated in training
     mode only. It is one scalar, so relative speeds between samples are preserved.
+
+    With ``proprio_dim > 0`` the extractor also needs ``proprio`` ``(B, T_in, D_p)`` and appends one
+    token to each stream (the last token; shapes ``(B, N_K + 1, D)`` and ``(B, N_V + 1, D)``). The
+    ``Z_V`` token is made from the proprioception of the last frame alone. The ``Z_K`` token is made
+    from the ``T_in - 1`` consecutive proprio differences (most recent first, zero-padded to
+    ``max_history - 1``, zeros when ``T_in == 1``), divided by ``prop_diff_scale``, which is kept like
+    ``diff_scale``.
     """
 
     def __init__(
@@ -82,8 +95,11 @@ class TokenExtractor(nn.Module):
         dropout: float = 0.0,
         pos_init_std: float = 0.5,
         diff_scale_momentum: float = 0.99,
+        proprio_dim: int = 0,
     ):
         super().__init__()
+        if proprio_dim < 0:
+            raise ValueError("proprio_dim must be >= 0")
         self.enc_dim = enc_dim
         self.num_patches = num_patches
         self.dim = dim
@@ -91,6 +107,7 @@ class TokenExtractor(nn.Module):
         self.num_v_tokens = num_v_tokens
         self.max_history = max_history
         self.diff_scale_momentum = diff_scale_momentum
+        self.proprio_dim = proprio_dim
 
         self.in_norm = nn.LayerNorm(enc_dim)
         self.v_proj = nn.Linear(enc_dim, dim)
@@ -104,6 +121,13 @@ class TokenExtractor(nn.Module):
         self.k_pool = _QueryPool(dim, num_k_tokens, num_heads, mlp_ratio, dropout)
         self.register_buffer("diff_scale", torch.ones(()))
         self.register_buffer("diff_scale_ready", torch.zeros((), dtype=torch.bool))
+        # Created last and only when used, so a model without proprio keeps its parameters and initialisation.
+        if proprio_dim > 0:
+            self.v_prop = _mlp(proprio_dim, dim, dim)
+            self.k_prop = _mlp(proprio_dim * max(max_history - 1, 1), dim, dim)
+            self.prop_norm = nn.LayerNorm(dim, elementwise_affine=False)
+            self.register_buffer("prop_diff_scale", torch.ones(()))
+            self.register_buffer("prop_diff_scale_ready", torch.zeros((), dtype=torch.bool))
 
     @torch.no_grad()
     def _update_diff_scale(self, diff: Tensor) -> None:
@@ -116,7 +140,36 @@ class TokenExtractor(nn.Module):
             self.diff_scale.copy_(rms)
             self.diff_scale_ready.fill_(True)
 
-    def forward(self, feats: Tensor) -> Tuple[Tensor, Tensor]:
+    @torch.no_grad()
+    def _update_prop_diff_scale(self, diff: Tensor) -> None:
+        rms = diff.float().pow(2).mean().sqrt()
+        if not torch.isfinite(rms) or rms <= 0:
+            return
+        if self.prop_diff_scale_ready:
+            self.prop_diff_scale.lerp_(rms, 1.0 - self.diff_scale_momentum)
+        else:
+            self.prop_diff_scale.copy_(rms)
+            self.prop_diff_scale_ready.fill_(True)
+
+    def _proprio_tokens(self, proprio: Tensor) -> Tuple[Tensor, Tensor]:
+        """``proprio`` ``(B, T_in, D_p)`` -> the proprio tokens of ``Z_K`` and ``Z_V``, each ``(B, 1, D)``."""
+        batch, t_in = proprio.shape[:2]
+        proprio = proprio.to(self.v_prop[0].weight.dtype)
+        v_token = self.prop_norm(self.v_prop(proprio[:, -1]))
+        slots = max(self.max_history - 1, 1)
+        if t_in > 1:
+            diff = proprio[:, 1:] - proprio[:, :-1]
+            if self.training:
+                self._update_prop_diff_scale(diff)
+            diff = (diff / self.prop_diff_scale.clamp_min(1e-6)).flip(1)  # index 0: the most recent difference
+            if diff.shape[1] < slots:
+                diff = torch.cat([diff, diff.new_zeros(batch, slots - diff.shape[1], self.proprio_dim)], dim=1)
+        else:
+            diff = proprio.new_zeros(batch, slots, self.proprio_dim)
+        k_token = self.prop_norm(self.k_prop(diff.flatten(1)))
+        return k_token[:, None], v_token[:, None]
+
+    def forward(self, feats: Tensor, proprio: Optional[Tensor] = None) -> Tuple[Tensor, Tensor]:
         if feats.dim() != 4:
             raise ValueError(f"expected features (B, T_in, P, D_enc), got {tuple(feats.shape)}")
         _, t_in, num_patches, enc_dim = feats.shape
@@ -126,6 +179,14 @@ class TokenExtractor(nn.Module):
             )
         if t_in > self.max_history:
             raise ValueError(f"T_in={t_in} exceeds max_history={self.max_history}")
+        if self.proprio_dim > 0:
+            expected = (feats.shape[0], t_in, self.proprio_dim)
+            if proprio is None:
+                raise ValueError(f"this extractor uses proprio: pass proprio of shape (B, T_in, D_p) = {expected}")
+            if tuple(proprio.shape) != expected:
+                raise ValueError(f"expected proprio (B, T_in, D_p) = {expected}, got {tuple(proprio.shape)}")
+        elif proprio is not None:
+            raise ValueError("proprio was passed to an extractor built without proprio (proprio_dim=0)")
 
         x = self.in_norm(feats)
         z_v = self.v_pool(self.v_proj(x[:, -1]) + self.v_patch_pos)
@@ -143,11 +204,24 @@ class TokenExtractor(nn.Module):
         motion = self.k_proj(diff)
         keys = motion + self.k_patch_pos.unsqueeze(1) + time_emb[None, :, None, :]
         z_k = self.k_pool(keys.flatten(1, 2), motion.flatten(1, 2))
+        if self.proprio_dim > 0:
+            k_token, v_token = self._proprio_tokens(proprio)
+            z_k = torch.cat([z_k, k_token.to(z_k.dtype)], dim=1)
+            z_v = torch.cat([z_v, v_token.to(z_v.dtype)], dim=1)
         return z_k, z_v
 
-    def extract_from_pair(self, feat_prev: Tensor, feat_curr: Tensor) -> Tuple[Tensor, Tensor]:
-        """Tokens from two consecutive frames, each ``(B, P, D_enc)``."""
-        return self.forward(torch.stack([feat_prev, feat_curr], dim=1))
+    def extract_from_pair(
+        self,
+        feat_prev: Tensor,
+        feat_curr: Tensor,
+        proprio_prev: Optional[Tensor] = None,
+        proprio_curr: Optional[Tensor] = None,
+    ) -> Tuple[Tensor, Tensor]:
+        """Tokens from two consecutive frames, each ``(B, P, D_enc)`` (and their proprio, each ``(B, D_p)``)."""
+        if (proprio_prev is None) != (proprio_curr is None):
+            raise ValueError("pass the proprio of both frames or of neither")
+        proprio = None if proprio_prev is None else torch.stack([proprio_prev, proprio_curr], dim=1)
+        return self.forward(torch.stack([feat_prev, feat_curr], dim=1), proprio)
 
 
 class CrossAttentionBlock(nn.Module):
@@ -295,6 +369,9 @@ class LeHamiCrossLoss(nn.Module):
       target position change must be predictable from the predicted momentum (token-mean
       summaries, two small heads).
     * ``loss_orth``: mean squared cross-correlation between token-mean ``Z_K`` and ``Z_V``.
+    * ``loss_proprio`` (only when ``proprio_pred`` and ``proprio_tgt`` are passed): horizon-weighted MSE
+      of the proprioception read from the predicted state against the real one, at every rollout step;
+      added with ``proprio_weight``.
 
     With ``detach_targets`` the regression targets of ``loss_pred`` and ``loss_cross`` are
     stop-gradient. ``loss_pred`` still reaches the extractor through the initial tokens and,
@@ -314,8 +391,10 @@ class LeHamiCrossLoss(nn.Module):
         temperature: float = 0.1,
         horizon_discount: float = 1.0,
         detach_targets: bool = True,
+        proprio_weight: float = 1.0,
     ):
         super().__init__()
+        self.proprio_weight = proprio_weight
         self.pred_weight = pred_weight
         self.nce_weight = nce_weight
         self.cross_weight = cross_weight
@@ -383,8 +462,13 @@ class LeHamiCrossLoss(nn.Module):
         z_k_tgt: Tensor,
         z_v_tgt: Tensor,
         z_v_init: Optional[Tensor] = None,
+        proprio_pred: Optional[Tensor] = None,
+        proprio_tgt: Optional[Tensor] = None,
     ) -> Dict[str, Tensor]:
-        """Predictions and targets are ``(B, T, N, D)``; ``z_v_init`` is ``(B, N_V, D)``."""
+        """Predictions and targets are ``(B, T, N, D)``; ``z_v_init`` is ``(B, N_V, D)``; ``proprio_pred`` and
+        ``proprio_tgt`` (both or neither) are ``(B, T, D_p)``."""
+        if (proprio_pred is None) != (proprio_tgt is None):
+            raise ValueError("pass both proprio_pred and proprio_tgt, or neither")
         z_k_pred, z_v_pred = z_k_pred.float(), z_v_pred.float()
         z_k_tgt, z_v_tgt = z_k_tgt.float(), z_v_tgt.float()
         if z_v_init is not None:
@@ -405,7 +489,7 @@ class LeHamiCrossLoss(nn.Module):
             + self.cross_weight * loss_cross
             + self.orth_weight * loss_orth
         )
-        return {
+        out = {
             "loss": loss,
             "loss_pred": loss_pred,
             "loss_pred_k": loss_pred_k,
@@ -414,6 +498,15 @@ class LeHamiCrossLoss(nn.Module):
             "loss_cross": loss_cross,
             "loss_orth": loss_orth,
         }
+        if proprio_pred is not None:
+            per_step = (proprio_pred.float() - proprio_tgt.float()).pow(2).mean(dim=(0, 2))
+            weights = self.horizon_discount ** torch.arange(
+                per_step.shape[0], device=per_step.device, dtype=per_step.dtype
+            )
+            loss_proprio = (per_step * weights).sum() / weights.sum()
+            out["loss"] = loss + self.proprio_weight * loss_proprio
+            out["loss_proprio"] = loss_proprio
+        return out
 
 
 class LeHamiWorldModel(nn.Module):
@@ -427,6 +520,13 @@ class LeHamiWorldModel(nn.Module):
     ``actions[:, t]`` is the action applied between frames ``t`` and ``t + 1``.
     ``static_init_prob`` trains part of each batch from a single-frame start (see
     :meth:`rollout_with_targets`).
+
+    ``proprio_dim > 0`` switches proprioception on: every method that extracts tokens then needs
+    ``proprio`` ``(B, T, D_p)`` aligned with the frames (a missing one is an error), each stream carries
+    one more token (the last one), and ``proprio_head`` reads the proprioception from the proprio token
+    of ``Z_V`` (:meth:`read_proprio`), which the loss compares with the real one at every rollout step.
+    With ``proprio_dim == 0`` (default) a ``proprio`` that is passed in is dropped, so batches that
+    always carry one work with either kind of model.
     """
 
     def __init__(
@@ -450,12 +550,15 @@ class LeHamiWorldModel(nn.Module):
         loss_kwargs: Optional[Dict[str, Any]] = None,
         encoder: Optional[nn.Module] = None,
         freeze_encoder: bool = True,
+        proprio_dim: int = 0,
     ):
         super().__init__()
         if history < 1:
             raise ValueError("history must be >= 1")
         if not 0.0 <= static_init_prob <= 1.0:
             raise ValueError("static_init_prob must be in [0, 1]")
+        if proprio_dim < 0:
+            raise ValueError("proprio_dim must be >= 0")
         # Everything needed to rebuild the model from a checkpoint, except the encoder.
         self.config: Dict[str, Any] = dict(
             enc_dim=enc_dim,
@@ -475,11 +578,13 @@ class LeHamiWorldModel(nn.Module):
             num_action_tokens=num_action_tokens,
             static_init_prob=static_init_prob,
             loss_kwargs=dict(loss_kwargs or {}),
+            proprio_dim=proprio_dim,
         )
         self.history = history
         self.rollout_horizon = rollout_horizon
         self.action_dim = action_dim
         self.static_init_prob = static_init_prob
+        self.proprio_dim = proprio_dim
 
         self.encoder = encoder
         self.freeze_encoder = freeze_encoder
@@ -496,6 +601,7 @@ class LeHamiWorldModel(nn.Module):
             num_heads=num_heads,
             max_history=max(history, 2),
             dropout=dropout,
+            proprio_dim=proprio_dim,
         )
         self.predictor = SymplecticCrossAttentionPredictor(
             dim,
@@ -509,6 +615,8 @@ class LeHamiWorldModel(nn.Module):
             num_action_tokens=num_action_tokens,
         )
         self.loss_fn = LeHamiCrossLoss(dim, **(loss_kwargs or {}))
+        if proprio_dim > 0:  # after every other module, see TokenExtractor
+            self.proprio_head = _mlp(dim, dim, proprio_dim)
 
     def train(self, mode: bool = True) -> "LeHamiWorldModel":
         super().train(mode)
@@ -527,9 +635,27 @@ class LeHamiWorldModel(nn.Module):
             raise ValueError(f"encoder must return (B * T, P, D_enc), got {tuple(feats.shape)}")
         return feats.unflatten(0, (batch, steps))
 
-    def encode_tokens(self, obs: Tensor) -> Tuple[Tensor, Tensor]:
-        """A window of ``T_in`` observations -> ``(Z_K, Z_V)`` for its last frame."""
-        return self.token_extractor(self.encode_features(obs))
+    def _used_proprio(self, proprio: Optional[Tensor]) -> Optional[Tensor]:
+        """``proprio`` for a model with proprio (required), None for one without (whatever was passed)."""
+        if self.proprio_dim == 0:
+            return None
+        if proprio is None:
+            raise ValueError(f"this model uses proprio (proprio_dim={self.proprio_dim}) but none was passed")
+        return proprio
+
+    def encode_tokens(self, obs: Tensor, proprio: Optional[Tensor] = None) -> Tuple[Tensor, Tensor]:
+        """A window of ``T_in`` observations (and their proprio) -> ``(Z_K, Z_V)`` for its last frame."""
+        return self.token_extractor(self.encode_features(obs), self._used_proprio(proprio))
+
+    def visual_tokens(self, z: Tensor) -> Tensor:
+        """``Z_K`` or ``Z_V`` ``(..., N, D)`` without the proprio token (unchanged for a model without proprio)."""
+        return z[..., :-1, :] if self.proprio_dim > 0 else z
+
+    def read_proprio(self, z_v: Tensor) -> Tensor:
+        """The proprioception ``(..., D_p)`` read from the proprio token of ``Z_V`` ``(..., N_V + 1, D)``."""
+        if self.proprio_dim == 0:
+            raise ValueError("this model was built without proprio (proprio_dim=0)")
+        return self.proprio_head(z_v[..., -1, :])
 
     def predict_step(self, z_k: Tensor, z_v: Tensor, action: Tensor) -> Tuple[Tensor, Tensor]:
         return self.predictor(z_k, z_v, action)
@@ -556,6 +682,7 @@ class LeHamiWorldModel(nn.Module):
         actions: Tensor,
         horizon: Optional[int] = None,
         static_init: Optional[bool] = None,
+        proprio: Optional[Tensor] = None,
     ) -> Dict[str, Tensor]:
         """Rolls out from the first ``T_in`` frames and extracts the matching target tokens.
 
@@ -566,8 +693,18 @@ class LeHamiWorldModel(nn.Module):
         ``T_in - 1`` alone, no motion information), which is all a planner has when it is given
         one start image. The targets are unchanged. If ``static_init`` is None, a model in
         training mode does this for a random ``static_init_prob`` share of the batch.
+
+        A model with proprio needs ``proprio`` ``(B, T_total, D_p)`` (one row per frame of ``obs``); every
+        window is extracted with the proprio of its frames. The result then also has ``proprio_pred``
+        ``(B, H, D_p)`` (read from the predicted ``Z_V``), ``proprio_tgt`` (the proprio of frames
+        ``T_in .. T_in + H - 1``) and ``proprio_init`` (the proprio of frame ``T_in - 1``).
         """
         feats = self.encode_features(obs)
+        proprio = self._used_proprio(proprio)
+        if proprio is not None and tuple(proprio.shape[:2]) != tuple(feats.shape[:2]):
+            raise ValueError(
+                f"proprio {tuple(proprio.shape)} does not match the {feats.shape[0]} x {feats.shape[1]} frames"
+            )
         t_in = self.history
         requested = self.rollout_horizon if horizon is None else horizon
         horizon = min(requested, feats.shape[1] - t_in, actions.shape[1] - (t_in - 1))
@@ -577,7 +714,10 @@ class LeHamiWorldModel(nn.Module):
                 f"for history={t_in}"
             )
         windows = torch.stack([feats[:, h : h + t_in] for h in range(horizon + 1)], dim=1)
-        z_k_all, z_v_all = self.token_extractor(windows.flatten(0, 1))
+        proprio_windows = None
+        if proprio is not None:
+            proprio_windows = torch.stack([proprio[:, h : h + t_in] for h in range(horizon + 1)], dim=1).flatten(0, 1)
+        z_k_all, z_v_all = self.token_extractor(windows.flatten(0, 1), proprio_windows)
         z_k_all = z_k_all.unflatten(0, (feats.shape[0], horizon + 1))
         z_v_all = z_v_all.unflatten(0, (feats.shape[0], horizon + 1))
         z_k_init, z_v_init = z_k_all[:, 0], z_v_all[:, 0]
@@ -587,10 +727,12 @@ class LeHamiWorldModel(nn.Module):
             prob = float(static_init)
         if t_in > 1 and prob > 0:
             static = torch.rand(feats.shape[0], device=feats.device) < prob
-            z_k_static, _ = self.token_extractor(feats[:, t_in - 1 : t_in])
+            z_k_static, _ = self.token_extractor(
+                feats[:, t_in - 1 : t_in], None if proprio is None else proprio[:, t_in - 1 : t_in]
+            )
             z_k_init = torch.where(static[:, None, None], z_k_static.to(z_k_init.dtype), z_k_init)
         z_k_pred, z_v_pred = self.rollout(z_k_init, z_v_init, actions[:, t_in - 1 : t_in - 1 + horizon])
-        return {
+        out = {
             "z_k_init": z_k_init,
             "z_v_init": z_v_init,
             "z_k_pred": z_k_pred,
@@ -598,12 +740,19 @@ class LeHamiWorldModel(nn.Module):
             "z_k_tgt": z_k_all[:, 1:],
             "z_v_tgt": z_v_all[:, 1:],
         }
+        if proprio is not None:
+            out["proprio_pred"] = self.read_proprio(z_v_pred)
+            out["proprio_tgt"] = proprio[:, t_in : t_in + horizon]
+            out["proprio_init"] = proprio[:, t_in - 1]
+        return out
 
     def compute_loss(self, batch: Dict[str, Tensor], horizon: Optional[int] = None) -> Dict[str, Tensor]:
-        """``batch`` needs ``"obs"`` ``(B, T_total, ...)`` and ``"actions"`` ``(B, >= T_total - 1, A)``."""
-        out = self.rollout_with_targets(batch["obs"], batch["actions"], horizon)
+        """``batch`` needs ``"obs"`` ``(B, T_total, ...)`` and ``"actions"`` ``(B, >= T_total - 1, A)``; a model
+        with proprio also needs ``"proprio"`` ``(B, T_total, D_p)`` (ignored by a model without)."""
+        out = self.rollout_with_targets(batch["obs"], batch["actions"], horizon, proprio=batch.get("proprio"))
         return self.loss_fn(
-            out["z_k_pred"], out["z_v_pred"], out["z_k_tgt"], out["z_v_tgt"], z_v_init=out["z_v_init"]
+            out["z_k_pred"], out["z_v_pred"], out["z_k_tgt"], out["z_v_tgt"], z_v_init=out["z_v_init"],
+            proprio_pred=out.get("proprio_pred"), proprio_tgt=out.get("proprio_tgt"),
         )
 
     def forward(self, batch: Dict[str, Tensor]) -> Dict[str, Tensor]:

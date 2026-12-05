@@ -97,8 +97,10 @@ def measure_ratio(model, loader: DataLoader, horizon: int, device: torch.device)
     chunks: Dict[str, List[torch.Tensor]] = {k: [] for k in ("k0", "v0", "k_ext", "v_ext", "k0s", "k_pred", "v_pred")}
     for batch in loader:
         obs, actions = batch["obs"].to(device), batch["actions"].to(device)
-        real = model.rollout_with_targets(obs, actions, horizon, static_init=False)
-        static = model.rollout_with_targets(obs, actions, horizon, static_init=True)
+        proprio = batch.get("proprio")  # dropped by a model without proprio
+        proprio = None if proprio is None else proprio.to(device)
+        real = model.rollout_with_targets(obs, actions, horizon, static_init=False, proprio=proprio)
+        static = model.rollout_with_targets(obs, actions, horizon, static_init=True, proprio=proprio)
         if real["z_k_tgt"].shape[1] != horizon or static["z_k_pred"].shape[1] != horizon:
             raise ValueError(f"windows too short for horizon {horizon}: {tuple(real['z_k_tgt'].shape)}")
         for key, tensor in (

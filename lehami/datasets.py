@@ -5,6 +5,7 @@ Every item is a dict of tensors with the time axis first:
 * ``obs``     ``(T_total, P, D_enc)`` spatial patch features
 * ``actions`` ``(T_total - 1, A)``; ``actions[t]`` acts between frames ``t`` and ``t + 1``
 * ``pos`` / ``vel`` ``(T_total, N, 2)`` ground truth (always for synthetic data, optional on disk)
+* ``proprio`` ``(T_total, D_p)`` optional, one row per frame (used by models built with ``proprio_dim > 0``)
 """
 
 from __future__ import annotations
@@ -326,7 +327,7 @@ def build_dataset(
 def collate_trajectories(batch: List[Dict[str, torch.Tensor]]) -> Dict[str, torch.Tensor]:
     """Stacks trajectory dicts, cropping time-indexed entries to the shortest sequence."""
     steps = min(item["obs"].shape[0] for item in batch)
-    lengths = {"obs": steps, "pos": steps, "vel": steps, "actions": steps - 1}
+    lengths = {"obs": steps, "pos": steps, "vel": steps, "proprio": steps, "actions": steps - 1}
     out = {}
     for key in batch[0]:
         values = [item[key] for item in batch]

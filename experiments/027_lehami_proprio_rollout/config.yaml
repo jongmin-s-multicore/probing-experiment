@@ -1,0 +1,212 @@
+name: "027_lehami_proprio_rollout"
+hypothesis: "H027-P, H027-C (notes/hypotheses.md '## 후보 W: LeHami 개선판, proprio 결합과 평가 구간을 덮는 multi-step rollout loss'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
+seeds: [0, 1, 2]         # LeHami training seeds; paired by number with experiment 024 (PushT) and 026 (cloth-move)
+approved: false          # APPROVAL PENDING: hypothesis W, its thresholds and the GPU run are not confirmed (notes/hypotheses.md, 후보 W)
+thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner)
+device: auto
+run_order: [pusht, cloth]   # the sections of `benchmarks` that run.py runs by default; the ablation sections run only when named
+
+drive:
+  remote: gdrive_rw:exp027_work   # each section's output directory is copied to <remote>/<section name> at the end; null disables the upload
+  flags: []
+
+# ---- model: experiment 024 / 026 plus proprio. Common to every section; a section may override single keys. ----
+# What is new against 024 / 026 (the full list is in CHANGES.md):
+#   proprio: true          Z_V gets one extra token made from the proprio of the current frame (one frame),
+#                          Z_K gets one extra token made from the proprio difference of consecutive frames (zero with one frame).
+#   loss_kwargs.proprio_weight   weight of the multi-step proprio read-out loss (proprio read from the predicted Z_V proprio token
+#                          at every rollout step).
+#   train.rollout_horizon  (per section) the multi-step rollout loss covers the horizon that the evaluation uses.
+# Unchanged: Z_V from the last frame only and Z_K from frame differences only (already so in 024), all other values.
+model:
+  dim: 128
+  num_k_tokens: 8
+  num_v_tokens: 8
+  num_heads: 4
+  history: 2               # frames per extracted state; Z_K comes from their difference
+  num_substeps: 1
+  damping: false
+  static_init_prob: 0.5    # share of training rollouts started from one frame, as the planner and the cloth read-out start
+  proprio: true
+  loss_kwargs: {proprio_weight: 1.0}   # not tuned
+
+benchmarks:
+  # ================================================================================================ PushT (runner: lehami.experiment)
+  # Train like 024 (same optimizer steps, batch, lr), plan on 024's start/goal pairs, judge against 024's plan result of the same seed.
+  pusht:
+    runner: planning
+    name: "027_lehami_proprio_rollout_pusht"
+    output_dir: experiments/027_lehami_proprio_rollout/outputs/pusht   # relative to the repository root; not tracked by git
+    stages: [train, evaluate, plan]
+
+    # judged by lehami/verdict.py (rule gain_over_reference); proposed before any result (notes/hypotheses.md, 후보 W, H027-P)
+    # per training seed: success rate(027) - success rate(024 LeHami of the same seed, from 024's plan.json) >= margin, on the same
+    # pair file and the same planning protocol; 3/3 -> criterion_met, any miss -> criterion_not_met, anything missing -> not_evaluable.
+    criteria:
+      pusht: {metric: success, rule: gain_over_reference, margin: 0.10}
+    reference:
+      dir: experiments/024_lehami_pusht_rope/outputs   # 024's output directory: <dir>/pusht/s<seed>/plan.json, <dir>/pusht/plan_pairs.pkl
+      datasets: {pusht: pusht}                         # dataset of this config -> dataset folder of the reference
+
+    train:                     # as 024 except rollout_horizon
+      epochs: 10
+      batch_size: 32
+      rollout_horizon: 6       # 024: 4. The planner rolls out goal_H = 5 steps; the shortest episode (49 frames = 9 at frameskip 5) allows at most 7
+      lr: 3.0e-4
+      weight_decay: 0.01
+      amp: true
+      num_workers: 12          # RunPod L40S pod: cgroup cpu.max 13.6 cores, memory.max 125 GB (024)
+      max_train_batches: 2000  # per epoch
+      max_val_batches: 100
+
+    evaluate:
+      horizons: [1, 2, 4, 6]
+      batch_size: 32
+      num_workers: 12
+      max_batches: 50
+
+    datasets:
+      pusht:                   # the PushT block of 024's config, without the DINO-WM baseline (024's baseline result is reported from the reference)
+        type: thread0
+        frameskip: 5
+        image_size: 224
+        encoder: dinov2_vits14
+        loader: datasets.pusht_dset.load_pusht_slice_train_val
+        loader_kwargs:
+          data_path: $DATASET_DIR/pusht_noise
+          n_rollout: null
+          normalize_action: true
+          with_velocity: true  # proprio = agent position (2) + velocity (2), normalised by thread0 with the dataset statistics
+        frame_cache: {dir: $DINO_WORK/frame_cache/pusht_noise, required: true}   # built for 024 (lehami/frame_cache.py); speed only
+        env:
+          name: pusht
+          kwargs: {with_velocity: true, with_target: true}
+          vector: subproc
+        plan:
+          base: plan_pusht.yaml
+          pairs_file: experiments/024_lehami_pusht_rope/outputs/pusht/plan_pairs.pkl   # read only; a missing file is an error, pairs are never sampled here
+          overrides:           # as 024
+            seed: 99
+            n_evals: 50
+            goal_source: dset
+            goal_H: 5
+            planner: {max_iter: 10}
+          lehami_overrides:
+            objective: {alpha: 0}   # as 024: the cost is the MSE of Z_V (which now contains the proprio token); 025's result was not used
+
+    smoke:                     # 024's smoke outputs are the reference (seeds 0 and 1 exist there)
+      seeds: [0, 1]
+      reference: {dir: experiments/024_lehami_pusht_rope/outputs_smoke}
+      train: {epochs: 1, batch_size: 4, max_train_batches: 3, max_val_batches: 2, num_workers: 2}
+      evaluate: {batch_size: 4, max_batches: 2, num_workers: 2}
+      datasets:
+        pusht:
+          loader_kwargs: {n_rollout: 8}
+          frame_cache: null
+          plan:
+            pairs_file: experiments/024_lehami_pusht_rope/outputs_smoke/pusht/plan_pairs.pkl
+            overrides:
+              n_evals: 2
+              n_plot_samples: 2
+              planner: {max_iter: 1, sub_planner: {num_samples: 16, topk: 4, opt_steps: 2}}
+
+  # ================================================================================================ cloth-move (runner: lehami.cloth_experiment)
+  # Train like 026 (same episodes, same optimizer steps, batch, lr), read the cloth size out of the open-loop rollout like 026,
+  # judge against 026's LeHami read-out of the same seed. DINO-WM's numbers are copied from 026 and reported, not judged.
+  cloth:
+    runner: cloth
+    name: "027_lehami_proprio_rollout_cloth"
+    output_dir: experiments/027_lehami_proprio_rollout/outputs/cloth
+    stages: [train, extract_lehami, probe]
+
+    # judged by lehami/verdict.py judge_paired; proposed before any result (notes/hypotheses.md, 후보 W, H027-C)
+    # per training seed at rollout step 12: r2_unseen(027 LeHami) - r2_unseen(026 LeHami) >= 0.10; precondition as 026 for both.
+    criteria:
+      cloth_size:
+        rule: paired_difference
+        models: [lehami, lehami_026]
+        metric: r2_unseen
+        step: 12
+        margin: 0.10
+        precondition: {step: 0, margin: 0.10, control_metric: perm_r2_unseen}
+    reference:
+      dir: experiments/026_lehami_cloth_size/outputs   # <dir>/s<seed>/probe.json
+      models: {lehami_026: lehami, dinowm: dinowm}     # name in this experiment's results -> model in 026's probe.json
+
+    data:                      # as 026, plus proprio
+      root: $DATASET_DIR/cloth_sim
+      levels: [a026, a040, a060, a080, ind, a125, a160, a200, a248]
+      area_ratio: {a026: 0.259, a040: 0.399, a060: 0.599, a080: 0.801, ind: 1.0, a125: 1.249, a160: 1.6, a200: 2.0, a248: 2.479}
+      train_levels: [a060, a080, a125, a160]
+      select: {modulus: 40, residues: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], expected_per_level: 950}
+      val: {residues: [19]}
+      action_dims: [0, 1, 2, 4, 5, 6]
+      action_stats_split: ind_train
+      frameskip: 5
+      image_size: 224
+      probe_train_per_level: 225
+      test_per_level: 100
+      frame_cache: {dir: $DINO_WORK/frame_cache/cloth_sim}   # built for 026 (lehami/cloth_cache.py); the same episodes are needed
+      # cloth-sim has no proprio (metadata.pt holds actions only; DINO-WM uses a zero dummy). Proposed stand-in: the running sum of the
+      # raw actions of action_dims from frame 0 (the cumulative displacement of the two pickers, 6 numbers; all zeros at frame 0),
+      # normalised with the statistics of action_stats_split. It is a function of the actions the model is given anyway.
+      proprio: {source: cumulative_action}
+
+    encoder: {kind: dinov2, name: dinov2_vits14}
+
+    train:                     # as 026 except rollout_horizon and the split of the same 61,875 steps into epochs
+      total_steps: 61875       # = DINO-WM mid4 and 026
+      steps_per_epoch: 625     # 99 epochs. With 13-frame clips an episode has 5 start offsets: 3,800 x 5 = 19,000 clips = 791 batches per pass
+      reference_total_steps: 61875
+      batch_size: 24
+      rollout_horizon: 11      # 026: 4. The read-out is at step 12; 65 frames at frameskip 5 with history 2 allow at most 11
+      lr: 3.0e-4
+      weight_decay: 0.01
+      amp: true
+      num_workers: 12
+      max_val_batches: 100
+      val_start_stride: 1      # 026: 8. With 13-frame clips there are only 5 start offsets per episode; all are used (200 x 5 clips)
+
+    rollout:
+      steps: 12
+      batch_episodes: 32
+      checkpoint: last
+
+    probe:                     # as 026; only this experiment's LeHami is probed here, the others are copied from the reference
+      models: [lehami]
+      ridge_alphas: [0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]
+      inner_folds: 3
+      seeds: [0, 1, 2, 3, 4]
+      permute_seed_base: 1000
+
+    smoke:                     # 026's smoke outputs are the reference: the limits below are 026's, so the probe rows are the same
+      seeds: [0, 1]
+      reference: {dir: experiments/026_lehami_cloth_size/outputs_smoke}
+      data:
+        limit: {train_per_level: 16, val_per_level: 4, probe_train_per_level: 8, test_per_level: 4}
+      train: {total_steps: 40, steps_per_epoch: 20, batch_size: 8, num_workers: 4, max_val_batches: 4}
+      rollout: {batch_episodes: 8}
+
+  # ================================================================================================ single-factor ablations (not in run_order)
+  # Each trains three more models. They are judged by the same rule as their base section, but hypothesis W is decided by
+  # `pusht` and `cloth` only. `base` = the section whose settings are taken first; the keys below are merged over it.
+  pusht_noproprio:             # rollout horizon 6, no proprio
+    base: pusht
+    name: "027_lehami_proprio_rollout_pusht_noproprio"
+    output_dir: experiments/027_lehami_proprio_rollout/outputs/pusht_noproprio
+    model: {proprio: false}
+  pusht_h4:                    # proprio, rollout horizon 4 as 024
+    base: pusht
+    name: "027_lehami_proprio_rollout_pusht_h4"
+    output_dir: experiments/027_lehami_proprio_rollout/outputs/pusht_h4
+    train: {rollout_horizon: 4}
+  cloth_noproprio:             # rollout horizon 11, no proprio
+    base: cloth
+    name: "027_lehami_proprio_rollout_cloth_noproprio"
+    output_dir: experiments/027_lehami_proprio_rollout/outputs/cloth_noproprio
+    model: {proprio: false}
+  cloth_h4:                    # proprio, rollout horizon 4 and the epoch split of 026
+    base: cloth
+    name: "027_lehami_proprio_rollout_cloth_h4"
+    output_dir: experiments/027_lehami_proprio_rollout/outputs/cloth_h4
+    train: {rollout_horizon: 4, steps_per_epoch: 4125, val_start_stride: 8}

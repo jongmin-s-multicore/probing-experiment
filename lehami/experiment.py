@@ -25,6 +25,10 @@ directory is copied to ``<drive.remote>/<name>`` with rclone.
 
 ``--smoke`` applies the config's ``smoke`` section on top of it and appends ``_smoke`` to the name and the
 output directory. Relative ``output_dir`` and ``thread0_dir`` are relative to the repository root.
+
+A config with ``benchmarks`` holds several runs in one file; ``--section NAME`` picks one (see ``load_config``).
+With ``reference`` in the config the plan results of an earlier experiment are read (``load_reference``), stored
+in ``results.json`` and handed to the verdict (rule ``gain_over_reference``).
 """
 
 from __future__ import annotations
@@ -44,9 +48,9 @@ from typing import Any, Dict, List, Optional, Tuple
 import torch
 import yaml
 
-from .benchmarks import deep_merge, jsonable, make_benchmark
+from .benchmarks import deep_merge, file_sha256, jsonable, make_benchmark
 from .eval_metrics import compute_collapse_metrics, compute_rollout_metrics
-from .evaluate import collect_rollouts, find_non_finite, null_non_finite
+from .evaluate import collect_rollouts, find_non_finite, null_non_finite, proprio_rollout_metrics
 from .train import fit, resolve_device, set_seed
 from .verdict import judge
 
@@ -63,6 +67,8 @@ def log(message: str) -> None:
 def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=str, required=True)
+    parser.add_argument("--section", type=str, default=None,
+                        help="section of the config's 'benchmarks' (required when the config has them)")
     parser.add_argument("--smoke", action="store_true", help="tiny settings from the config's smoke section")
     parser.add_argument("--check", action="store_true", help="only check paths, packages and the upload target")
     parser.add_argument("--datasets", type=str, nargs="+", default=None, help="subset of the config's datasets")
@@ -74,9 +80,43 @@ def parse_args(argv=None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def load_config(path, smoke: bool):
-    """The config and the smoke overrides that were applied (empty without ``--smoke``)."""
+def select_section(raw: Dict[str, Any], section: Optional[str]) -> Dict[str, Any]:
+    """The config of one section of ``raw["benchmarks"]``.
+
+    A section may name another one as ``base``; the base's settings are taken first (recursively) and the
+    section's own keys are merged over them. The result is merged over the top level of the file (without
+    ``benchmarks``), nested dicts key by key, and ``section`` records the name.
+    """
+    sections = raw["benchmarks"]
+    if not section:
+        raise ValueError(f"this config has 'benchmarks' sections: pass --section, one of {list(sections)}")
+    chain: List[str] = []
+    name: Optional[str] = section
+    while name is not None:
+        if name not in sections:
+            raise KeyError(f"no section {name!r} in 'benchmarks'; there are {list(sections)}")
+        if name in chain:
+            raise ValueError(f"circular 'base' in the sections {chain + [name]}")
+        chain.append(name)
+        name = (sections[name] or {}).get("base")
+    merged: Dict[str, Any] = {}
+    for name in reversed(chain):
+        merged = deep_merge(merged, sections[name] or {})
+    cfg = deep_merge({key: value for key, value in raw.items() if key != "benchmarks"}, merged)
+    cfg["section"] = section
+    return cfg
+
+
+def load_config(path, smoke: bool, section: Optional[str] = None):
+    """The config and the smoke overrides that were applied (empty without ``--smoke``).
+
+    ``section`` selects one entry of the file's ``benchmarks`` (``select_section``); it is required when the file
+    has ``benchmarks`` and an error when it has none."""
     cfg = yaml.safe_load(Path(path).read_text())
+    if "benchmarks" in cfg:
+        cfg = select_section(cfg, section)
+    elif section:
+        raise ValueError(f"--section {section!r} was given but {path} has no 'benchmarks'")
     overrides = cfg.pop("smoke", None) or {}
     if smoke:
         cfg = deep_merge(cfg, overrides)
@@ -155,6 +195,10 @@ def stage_evaluate(bench, settings, dataset_dir: Path, seed: int, device: torch.
             result[label]["collapse"] = compute_collapse_metrics(
                 rollouts["z_k_init"], rollouts["z_v_init"],
                 z_k_rollout=rollouts["z_k_pred"], z_v_rollout=rollouts["z_v_pred"],
+            )
+        if "proprio_pred" in rollouts:  # a model with proprio only
+            result[label]["proprio"] = proprio_rollout_metrics(
+                rollouts["proprio_pred"], rollouts["proprio_tgt"], rollouts["proprio_init"], horizons
             )
     result["num_sequences"] = int(rollouts["z_k_init"].shape[0])
     return result
@@ -283,7 +327,7 @@ def _git(path: Path, *scope: Path) -> Optional[Dict[str, Any]]:
 
 
 def provenance(cfg: Dict[str, Any], config_path: Path, smoke: bool) -> Dict[str, Any]:
-    return {
+    out = {
         "smoke": smoke,
         "started_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "command": " ".join(sys.argv),
@@ -294,6 +338,58 @@ def provenance(cfg: Dict[str, Any], config_path: Path, smoke: bool) -> Dict[str,
         "git": _git(REPO_ROOT, REPO_ROOT / "lehami", config_path.parent),
         "thread0_git": _git(Path(cfg["thread0_dir"])),
     }
+    if cfg.get("section"):
+        out["section"] = cfg["section"]
+    return out
+
+
+def _read_json(path: Path) -> Optional[Dict[str, Any]]:
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def load_reference(cfg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The plan results of an earlier experiment that this one is judged against, or None without ``reference``.
+
+    ``cfg["reference"]``: ``dir`` (the earlier experiment's output directory, relative to the repository root) and
+    ``datasets`` (``{dataset of this config: dataset folder there}``). Per dataset: ``pairs_sha256`` of
+    ``<dir>/<ds>/plan_pairs.pkl``; per training seed ``episodes``, ``start``, ``protocol`` and ``pairs`` of
+    ``<dir>/<ds>/s<seed>/plan.json``; and, when present, the ``episodes`` of ``baseline.json`` and
+    ``untrained.json``. Nothing is raised for a missing or unreadable pair file or plan result: its path goes
+    to ``missing`` (per dataset and for all of them), which makes the verdict ``not_evaluable``.
+    """
+    spec = cfg.get("reference")
+    if not spec:
+        return None
+    root = REPO_ROOT / spec["dir"]
+    out: Dict[str, Any] = {"dir": str(root), "datasets": {}, "missing": []}
+    for name, folder_name in (spec.get("datasets") or {}).items():
+        folder = root / folder_name
+        node: Dict[str, Any] = {"dataset": folder_name, "seeds": {}, "missing": []}
+        pairs = folder / "plan_pairs.pkl"
+        if pairs.is_file():
+            node["pairs_file"], node["pairs_sha256"] = str(pairs), file_sha256(pairs)
+        else:
+            node["missing"].append(str(pairs))
+        for seed in cfg["seeds"]:
+            path = folder / f"s{seed}" / "plan.json"
+            data = _read_json(path)
+            if data is None:
+                node["missing"].append(str(path))
+                continue
+            node["seeds"][str(seed)] = dict(
+                {key: data.get(key) for key in ("episodes", "start", "protocol", "pairs")}, source=str(path)
+            )
+        for stage in ("baseline", "untrained"):
+            data = _read_json(folder / f"{stage}.json")
+            if data is not None and isinstance(data.get("episodes"), dict):
+                node[stage] = {"episodes": data["episodes"], "source": str(folder / f"{stage}.json")}
+        out["datasets"][name] = node
+        out["missing"] += node["missing"]
+    return out
 
 
 def _is_rclone_remote(target: str) -> bool:
@@ -330,9 +426,12 @@ def upload(out_dir: Path, drive: Dict[str, Any], name: str) -> Dict[str, Any]:
 def main(argv=None) -> int:
     args = parse_args(argv)
     config_path = Path(args.config).resolve()
-    cfg, smoke_overrides = load_config(config_path, args.smoke)
+    cfg, smoke_overrides = load_config(config_path, args.smoke, args.section)
+    if cfg.get("runner") not in (None, "planning"):
+        raise SystemExit(f"section {args.section!r} is for the runner {cfg['runner']!r}, not for lehami.experiment")
     if args.unit:
         return run_unit(cfg, smoke_overrides, args.unit)
+    section_args = ["--section", args.section] if args.section else []
 
     names = args.datasets or list(cfg["datasets"])
     requested = args.stages or cfg["stages"]
@@ -345,6 +444,9 @@ def main(argv=None) -> int:
     benchmarks = {name: make_benchmark(cfg["datasets"][name], seeds[0], cfg["thread0_dir"]) for name in names}
 
     problems = [f"{name}: {problem}" for name, bench in benchmarks.items() for problem in bench.check(stages)]
+    reference = load_reference(cfg)
+    if reference is not None and "plan" in stages:
+        problems += [f"reference result not found: {path}" for path in reference["missing"]]
     problems += check_upload(drive)
     for problem in problems:
         log(f"PROBLEM {problem}")
@@ -361,13 +463,15 @@ def main(argv=None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True))
     results: Dict[str, Any] = {"name": cfg["name"], "seeds": seeds, "provenance": provenance(cfg, config_path, args.smoke)}
+    if reference is not None:
+        results["reference"] = reference
     errors: Dict[Unit, Dict[str, Any]] = {}
 
     def save() -> None:
         results["datasets"] = collect(cfg, out_dir, errors)
         results["failed_stages"] = [f"{name}/{'-' if seed is None else seed}/{stage}" for name, seed, stage in errors]
         if cfg.get("criteria"):
-            results["verdict"] = judge(cfg["criteria"], results["datasets"], seeds, args.smoke)
+            results["verdict"] = judge(cfg["criteria"], results["datasets"], seeds, args.smoke, reference=reference)
         write_json(out_dir / "results.json", results)
 
     log(f"{cfg['name']}: datasets {names}, seeds {seeds}, stages {stages}, output {out_dir}")
@@ -392,7 +496,7 @@ def main(argv=None) -> int:
             log(f"{label}: NOT RUN ({missing})")
         else:
             log(f"{label}: started")
-            command = [sys.executable, "-u", "-m", "lehami.experiment", "--config", str(config_path),
+            command = [sys.executable, "-u", "-m", "lehami.experiment", "--config", str(config_path), *section_args,
                        "--unit", name, seed_text, stage] + (["--smoke"] if args.smoke else [])
             log_path = out_dir / "logs" / f"{name}_{tag}_{stage}.log"
             start = time.time()

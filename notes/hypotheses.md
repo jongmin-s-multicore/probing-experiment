@@ -636,6 +636,18 @@
 - 순서: 020 → 문턱 고정 → 018. AdaLN 변형(arm A + 상수 조건 A0)은 018 기본 결과 이후, 별도 승인.
 - 미해결: 018 CHANGES 14번이 말하는 Colab 0단계 실행의 산출물이 로컬과 log.md 에 없음. 사용자 확인 대기.
 
+## 후보 R: 롤아웃 스텝 x predictor 블록 크기 판독 히트맵 (step_block_heatmap, 실험 022) (기술용, 판정 없음; 사용자 등록 승인 2026-11-25)
+- 작성: 메인 세션, 2026-11-25. 승인 문구: 사용자 "1, 2 둘다 실행. 실제 히트맵을 눈으로 볼 수 있게 시각화도 진행해줘" (1 = 판정 없는 기술용 실험으로 등록하고 experimenter 가 구현, 2 = GPU 실행 승인). 메인 세션이 "스모크로 비용을 잰 뒤 본 실행 전에 다시 묻겠다" 고 했으므로 **스모크까지 진행하고, 본 실행은 실측 비용 보고 후 다시 확인**한다.
+- 질문: 롤아웃 step k (1..12) 와 predictor 깊이 l (입력, 블록 1..6, 최종 norm 출력) 에서 천 크기를 선형으로 읽을 수 있는 정도가 어떻게 생겼는가.
+- 이 실험 전에 본 결과: 006 (최종 출력의 step 곡선), 004 (실제 입력의 블록 축, (b) 만), 009/012/013, 그리고 006/004 로 그린 탐색 히트맵 (experiments/006_size_readout_reanalysis/analysis/step_heatmap). 따라서 022 는 **기술용**이고 확증이 아니다. 성공/실패 문턱을 두지 않는다.
+- 측정: 002 (a) single_ind, (b) multi_60_ind_160 x 학습 seed 0/1/2, model_latest, 학습 0. 모드 OL (open-loop, t=0 한 장) 와 TF (매 step 실제 프레임에서 1-step). 패치 평균 z 부분(앞 384). probe = 002 linear_pooled, 칸마다 재학습 (학습 행 a060/ind/a160 각 300, 평가 test 9 레벨 x 100, 006 과 같은 행). 보조 = 같은 블록의 TF hidden 전체 step 으로 맞춘 고정 probe 를 OL 칸에 적용.
+- 보고: 칸별 R2 (unseen/trained/all), MAE, 공통 라벨 분산 R2 (008 정의), 레벨별 예측 평균, OL - TF, 블록당 변화, seed 별 값.
+- 측정 전 점검 (통과 못 하면 결과를 쓰지 않고 멈춰 보고): (1) 최종 norm 출력이 model.predict / 006 rollout 과 일치, (2) step 경계 항등: step k 의 입력 z = step k-1 최종 출력의 z, (3) step 1 의 OL 과 TF 가 같음, (4) 최종 출력 칸의 R2 가 006 results.json 과 재현 (허용차는 config, 결과 전 고정).
+- 구조상 미리 아는 것: num_hist 1 이므로 (k, l) 의 특징은 (z_{k-1}, a) 의 결정론적 함수다. 블록이 입력에 없는 크기 정보를 만들 수 없고 (행동 경로 제외), R2 상승은 선형으로 다시 읽히게 됨을 뜻한다.
+- 해석 제한: 선형 판독 가능성만 본다. "사용" 이 아니고, R2 가 낮아도 정보가 없다는 뜻이 아니다. 재학습 probe 는 정보가 약하면 예측이 평균으로 끌린다. 학습 행은 predictor 학습 데이터와 겹칠 수 있다 (006 skeptic). 020 판정을 바꾸지 않는다.
+- 제안 2, 3 (스텝별 소거, 잔차 위치 분해) 은 022 에 넣지 않는다. 별도 등록 대상.
+- 설정 확정 기록 (2026-11-25, 사용자 답변; 022 결과 없음): 추가 대조 = proprio 재설정 롤아웃 (매 step 예측 proprio 10 차원을 실제 인코딩 값으로 교체), random-init predictor 는 넣지 않음. 천 이미지 위 패치별 14x14 지도를 넣음 (레벨 a026/ind/a248, 레벨당 rank 0, 1 에피소드, 학습 seed 0; 세부값은 메인 세션 제안). 스모크 뒤 실측 비용을 보고하고 **본 실행 전에 사용자에게 다시 묻는다** (gpu_main: false).
+
 ## 후보 S: frame-0 학습 질의 조건화 "Know what you are dealing with" (phys_query, 실험 023) (Claude 작성, 사용자 위임 2026-12-01; 023 결과 없음)
 - 출처: 사용자가 붙여 넣은 아이디어 (객체 탐지 + 물리 learnable query 로 k=1 전에 물체 파악). 설계: [notes/specs/phys_query_design.md](specs/phys_query_design.md).
 - 위임 기록 (2026-12-01, 사용자 "For the options that I have to choose, you go ahead and choose whats the best on your own. Also, write the hypothesis on your own and write the codes."): arm, 문턱, 학습량, 평가는 Claude 가 골랐다. **승인 범위 = 코드 작성과 CPU selftest.** GPU 스모크와 본 실행은 비용 보고 후 별도 승인 (CLAUDE.md).
@@ -646,6 +658,9 @@
 - H023-e1 (부): H023-a 규칙을 E1 (k=1) 에 적용.
 - 반증: 설계 문서 4절 문구. 해석 제한: 미세조정 결과, 데이터의 물체 속성은 크기뿐이라 "물리 추론" 이라 쓰지 않는다.
 - 사람 확인 대기: 위 문턱과 arm 은 결과 전 고정이며, 사용자가 바꾸려면 GPU 실행 전에 바꾼다.
+- 확정 기록 (2026-12-01, 사용자 "confirm and do the smoke test. once the moke test is done, do the main run automatically"; 023 결과 없음): H023-a/b/c/e1 와 문턱 (5%, 0.5배, 2%) 확정. 설계 문서 (lr 정정 포함, 커밋 1df52f1) 확정. GPU 승인: Colab L4 스모크, 그리고 스모크 성공 시 본 실행 (캐시 전체, 9 run 미세조정, 평가, 집계) 자동 진행.
+- 스모크 "성공" 정의 (메인 세션, 스모크 전 고정; 측정 지표 값은 보지 않는다): (1) Colab selftest 실패 0 (로컬에서 건너뛴 2건 포함), (2) cache/train/evaluate 단계 종료 코드 0, 캐시 상대 차 점검 < 1e-3 통과, slice 수 assert 통과, (3) 외삽한 본 실행 비용 ≤ 9 CU 이고 스모크 후 잔액의 80% 이하. 하나라도 어긋나면 본 실행을 하지 않고 사용자에게 보고. 단계당 재시도 최대 3회.
+- GPU 변경 기록 (2026-12-01, 023 결과 전): L4 세션 요청 5회 실패 (Service Unavailable). 사용자 "I'll just allow T4" 로 T4 허용 (L4 대신 또는 L4 실패 시). 코드, 판정 규칙, 문턱, 스모크 성공 정의 (본 실행 외삽 비용 ≤ 9 CU, 스모크 후 잔액의 80% 이하) 는 그대로. 021 이 같은 환경 (torch 2.0.1+cu117) 으로 T4 에서 돌았다.
 
 ## 후보 T: LeHami 식 leapfrog cross-attention world model 의 planning (lehami_pusht_rope, 실험 024) (가설과 성공 기준 확정; 024 결과 없음)
 - 작성: 메인 세션 (Copilot), 2026-12-04. 사용자 선택: 주 판정 = 시작 상태 대비 planning 개선, 학습 seed 0/1/2, Rope 에서도 DINO-WM 비교, Drive `gdrive_rw:exp024_work`. 사용자는 2026-12-04 질문 폼에서 아래 가설과 두 대조군 및 0.10 성공 기준을 승인했다. 학습 설정과 GPU 본 실행은 별도 승인 대기.
@@ -682,3 +697,24 @@
 - H026: 학습 seed 0/1/2 각각에서 R2_LeHami(step 12) − R2_DINO-WM(step 12) ≥ 0.10 (같은 seed 번호끼리 짝). 3/3 이면 criterion_met, 하나라도 미달이면 criterion_not_met, 필요한 단계가 실패했거나 전제가 미달이면 not_evaluable. step 1..11 곡선은 판정 없이 보고한다.
 - 해석 제한: (1) seed 3개, 유의성 주장 안 함. (2) 두 모델의 특징 차원과 구조가 달라 (256 대 384, 토큰 pooling 대 패치 평균) probe 용량이 다르다. 판독 R2 차이는 "선형으로 읽히는 정도" 의 차이일 뿐 정보량 차이가 아니다. (3) 학습량, optimizer, 학습 코드가 다르다. (4) 효과가 있어도 leapfrog 구조나 Z_K 가 원인이라는 주장은 할 수 없다 (구조를 뺀 대조 없음). (5) planning 성공은 재지 않는다 (PyFleX 없음).
 - 확정 기록 (2026-12-05, 사용자 "confirm hypothesis. budget is not the probem. continue on after 025 finishes automatically"; 026 결과 없음): H026, 전제, 문턱 0.10 확정. GPU: 같은 RunPod L40S pod 에서 025 가 끝난 뒤 자동 진행, 예산 상한은 사용자가 문제 삼지 않음. 스모크 성공 (종료 코드 0) 뒤에만 본 실행 (024, 025 와 같은 규칙).
+
+## 후보 W: LeHami 개선판, proprio 결합과 평가 구간을 덮는 multi-step rollout loss (lehami_proprio_rollout, 실험 027) (미확정, 사람 승인 대기; 027 결과 없음)
+- 작성: 메인 세션 (Copilot), 2026-12-05. 사용자 지시 (2026-12-05): "실험 024, 025를 토대로 'TokenExtractor 비대칭 입력 (Z_V: 단일 프레임 / Z_K: 차분) + Proprioception 결합 + Multi-step rollout loss' 와 같은 개선판", "push-t, cloth-move 에 맞게 (026 참조)", "너의 최선의 판단으로 진행해". 아래 설계 선택, 가설, 문턱은 모두 메인 세션의 제안값이고 사용자 확정 전이다. `approved: false`.
+- 이 가설 작성 전에 본 결과: 024, 025, 026 의 측정 결과는 보지 않았다 (로컬에 `results.json` 이 없다). 본 것은 `notes/log.md` 의 운영 기록 (PushT 학습 epoch 시간 등) 뿐이다.
+- 지시 문구와 기존 코드의 대응 (코드로 확인):
+  - 비대칭 입력은 024 모델에 이미 있다. `lehami/models/lehami_world_model.py` 의 `TokenExtractor` 는 Z_V 를 창의 마지막 프레임 한 장에서, Z_K 를 연속 프레임 차분에서만 뽑는다.
+  - multi-step rollout loss 도 이미 있다. 학습은 `rollout_horizon` (024, 026 모두 4) step 의 open-loop rollout 을 매 step 추출 토큰과 비교한다 (teacher forcing 아님).
+  - proprio 는 없다 (024, 026 모두 미사용).
+- 027 의 변경 (세 가지를 한 모델에 묶는다):
+  1. proprio 결합, 같은 비대칭 규칙으로. Z_V 에 현재 프레임 한 장의 proprio 에서 만든 토큰 1개, Z_K 에 연속 프레임 proprio 차분에서 만든 토큰 1개를 붙인다 (프레임이 한 장이면 차분은 0).
+  2. rollout loss 의 구간을 평가가 쓰는 구간까지 늘린다. PushT 4 → 6 (planner 의 계획 구간은 5 step), cloth 4 → 11 (판독은 step 12; 65 프레임, frameskip 5, history 2 에서 가능한 최대가 11).
+  3. rollout 의 매 step 에서 예측된 Z_V 의 proprio 토큰으로 proprio 를 읽는 loss 를 더한다 (multi-step proprio loss).
+- proprio 의 출처: PushT 는 thread0 로더의 proprio (agent 위치 2 + 속도 2, 데이터셋 통계로 정규화). cloth-sim 에는 proprio 가 없다 (`metadata.pt` 에 행동뿐, DINO-WM 은 0 더미를 쓴다). 제안: 행동의 누적합 (프레임 0 기준 두 picker 의 누적 변위, 6 차원) 을 proprio 로 쓴다. 모델이 이미 받는 행동의 함수이므로 새 정보가 아니고, 프레임 0 에서는 모든 에피소드가 같은 값이다. 실제 picker 위치와 같은지는 확인하지 않았다 (추정).
+- planning 비용: 024 와 같이 alpha 0 (Z_V 의 MSE 만). 025 의 결과를 보지 않았으므로 alpha 를 바꾸지 않는다. Z_V 에 proprio 토큰이 들어가므로 목표의 agent 위치는 alpha 0 에서도 비용에 들어간다.
+- H027-P (PushT): 학습 seed 0/1/2 각각에서, 024 의 평가 쌍 (`plan_pairs.pkl`, 50쌍, planning seed 99) 위의 success rate(027) − success rate(024 LeHami, 같은 seed 번호, 024 의 plan 결과) ≥ 0.10. 3/3 이면 criterion_met, 하나라도 미달이면 criterion_not_met.
+- H027-C (cloth-move): 학습 seed 0/1/2 각각에서, 026 과 같은 probe (같은 행, 같은 라벨, role `unseen`) 의 step 12 에서 R2(027 LeHami) − R2(026 LeHami, 같은 seed 번호, 026 의 probe 결과) ≥ 0.10. 전제는 026 과 같다 (두 모델 모두 step 0 의 R2 − label permute R2 ≥ 0.10). 3/3 이면 criterion_met.
+- not_evaluable: 기준이 되는 024 / 026 결과가 없거나 실패, 쌍 수나 쌍 파일이 다름, planning 설정이 다름, probe 행이 다름, 필요한 단계 실패, 전제 미달, 스모크. 기준을 사후에 바꾸지 않는다.
+- 나란히 보고 (판정 없음): DINO-WM (024 의 baseline, 026 의 dinowm), 시작 상태, rollout 의 proprio 예측 오차, step 1..11 곡선.
+- 문턱 근거: 024, 026 과 같은 0.10. 탐색적 값이고 유의성 기준이 아니다 (PushT 50쌍의 이항 표준오차 약 0.02 - 0.07).
+- 해석 제한: (1) 세 변경을 한꺼번에 넣으므로 어느 것이 원인인지 주장할 수 없다. 단일 요인 대조 (proprio 만 뺀 것, 구간만 4 로 둔 것) 는 config 에 정의만 하고 기본 실행에 넣지 않았다. (2) 024 / 026 의 결과에 의존하고 기준값을 다시 재지 않는다. (3) seed 3개, 유의성 주장 안 함. (4) optimizer step 수는 024 / 026 과 같지만 표본당 프레임 수가 늘어난다 (PushT 8 대 6, cloth 13 대 6). 학습이 본 프레임 수가 다르다. (5) PushT 에서 DINO-WM 도 proprio 를 쓴다. 027 이 024 보다 좋아도 leapfrog 구조의 이득이라는 주장은 할 수 없다. (6) cloth 의 proprio 는 유도값이다. (7) cloth 의 판독 특징은 026 과 같은 정의 (시각 토큰 평균) 를 쓰고 proprio 토큰은 넣지 않는다.
+- 사람 확인 대기: (a) 가설 H027-P / H027-C 와 문턱 0.10, (b) cloth 의 proprio 정의 (행동 누적합) 또는 cloth 에서는 proprio 없이 진행, (c) rollout 구간 6 / 11, (d) 단일 요인 대조를 함께 돌릴지 (학습 비용이 섹션마다 더해진다), (e) GPU 본 실행.

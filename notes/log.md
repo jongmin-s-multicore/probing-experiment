@@ -522,6 +522,37 @@
 - 실행하지 않은 것: colab 명령 전부, GPU, Drive, 커밋/푸시. 스모크와 본 실행 없음. 실제 모델에서 020 C3 재현 (재현 점검 1e-3) 은 미확인. 코드 번들 sha256 ea8ef057e3be5b1b9ea15e46d9923beb018c2fcffea3618eeca64b6bfd47519e (~/mylab_cache/exp021/code_bundle/code021.tgz, 미커밋 코드, 이후 파일을 고치면 다시 만들어야 함).
 - 결과: 없음. 해석: 없음. 사람의 확인 필요 목록은 experiments/021_c3_decompose/CHANGES.md.
 
+## 2026-11-25: 021_c3_decompose 본 실행 (Colab T4; 해석 없음, 리뷰 전)
+- 변경: L4 요청 4회, T4 요청 1회 실패(503) 뒤 T4 2번째 요청에서 세션이 열렸다. 사용자 승인 "yes proceed with t4". 코드, 판정 규칙, 허용오차는 그대로. pilot false, approved.gpu true (커밋 faef2fd, 번들 bf3bda1d). 번들에 든 `018_size_oracle_cond/src` 는 git 에 없어 커밋만으로는 코드가 고정되지 않는다(번들 sha256 이 고정).
+- 실행: 스모크 통과(재현 검사는 스모크에서 안 됨: not_checked_smoke). 메인 세션이 "스모크가 재현 여부를 보여 준다"고 사용자에게 잘못 말했고, 대신 모델 1개만 먼저 뽑아 full arm 만 020 과 비교했다(32칸 통과, 최대차 0.000305). 이후 나머지 5 모델, analyze, pack.
+- 결과(results.json, sha256 86ca7128): 재현 검사 pass (192칸, 실패 0, 최대차 0.00066). 기계 라벨 **unresolved**. 판정 12칸 중 B_only 흔들림 0, C_only 흔들림 10 (안 흔들린 2칸: 시드 1 의 k=8, RD 와 RK). test_side 는 C_only 12/12 가 조건이라 성립하지 않았다.
+- 비용: 잔량 15.01 → 14.50 CU (0.51, 상한 3). 세션 종료 확인. readout_params.npz 를 `~/mylab_cache/exp021/main_dl/` 에 보관.
+- 해석: 없음. `/review-experiment 021_c3_decompose` 대기. 020 판정과 문턱은 바뀌지 않는다.
+
+## 2026-11-25 / 021_c3_decompose / 리뷰 종합 보고서 작성 (reporter)
+- 변경점: reports/021_c3_decompose.md 신규. 코드, 설정, results.json, 리뷰 파일, 기존 log 항목 수정 없음. 새 측정이나 재계산 없음 (리포터가 직접 대조한 것: results.json 의 verdict_main 12칸, reproduction_check, error_split_table 일부 패치 수, provenance, gpu).
+- 결과(results.json): 라벨 unresolved (B_only 흔들림 0/12, C_only 10/12; 안 흔든 칸은 seed 1 k=8 의 RD, RK), 재현 점검 pass (192칸, 최대차 0.00066), T4, 0.51 CU. 020 판정과 문턱, 021 판정 규칙은 바꾸지 않았고 020 에 소급하지 않았다.
+- 해석(리뷰 근거만): 일치 = 라벨과 재현 정확, B_only 문턱의 약 1/58 이하, C 는 196 중 약 113 패치로 "천 근처" 아님, 라벨은 판독기/전제 결함의 증명이 아님, 12칸은 독립 아님. 갈림 = B_only 0 의 의미와 배경 오차 설명의 약화 정도 (prior 약화 / stats 구성상 거의 보장 추정 / skeptic 좁은 음성 결과, 천 읽기 미시험), C 증가 원인, own 팔 해석. 한 명만 = skeptic (test_side 가 사전 산술상 닿기 어려웠음, C_only 는 full 재진술, 사전 등록 시점과 재시도 규칙 문제), stats (공여 군집 CI 에서 C 하한>0 이 8/12, RK 면적 증가 97% 이상이 C 안 천 없는 패치), prior (문헌, 018/019 함의). 읽은 범위 차이: skeptic 은 npz 미독, prior 는 a026 k=12 중심.
+- 사람 결정: 021 후속, 018 S_12 처리와 019 승인 (미결, 추천 없음), 절차 판정.
+
+## 2026-11-25 / 022_step_block_heatmap / 코드 작성과 스모크, 본 실행 없음 (experimenter)
+- 변경점: experiments/022_step_block_heatmap 신규 (run.py, src/exp022, colab 드라이버, config `impl:` 절 추가, README, CHANGES). 006/004/002 코드는 import 만 (수정 없음). config 설계 값 변경 없음, pilot true, approved.gpu_main false.
+- 실행: CPU selftest 77/77 (점검 4개 실패 케이스 포함). Colab L4 스모크 (single_ind s0, 78 행): 점검 1-3 통과, 점검 4 not_checked_smoke, 패치 지도 assert 통과. extract 21.8 s, peak VRAM 0.88 GiB, Colab analyze 102 s. 세션 종료 확인, CU 14.50 -> 13.42. Drive 마운트 실패로 입력은 로컬 rclone 으로 만들어 업로드 (CHANGES 16).
+- 본 실행 외삽 (실측 기반 추정): extract 6 모델 약 30 분, 데이터 복사 약 2-3 분 (021 실측 133 s / 8.9 GB), 세션 약 40-45 분 (CU 약 1.3-1.5), Colab 에서 analyze 까지 하면 +20-40 분 (CU 약 2.1-2.8, 상한 3). 다운로드: pooled.npy 6 x 0.8 GB = 4.8 GB (로컬 분석 시) 또는 분석을 Colab 에서 하면 수십 MB.
+- 결과: 본 실행 없음. 해석: 없음.
+
+## 2026-11-25 / 022_step_block_heatmap / 본 실행 (Colab L4; 해석 없음, 리뷰 전)
+- 변경점: config pilot false / approved.gpu_main true (사용자 "승인해", 커밋 28fb354), selftest 항목 수정 (214db20, 번들 sha256 ecc7af1b...). 사용자가 Drive 마운트. 추출 체인 실행은 권한 시스템이 2회 거부 (사용자 재승인 "계쏙 승인" 뒤에도) 해서 사용자가 직접 실행했다. 우회 없음.
+- 결과 (사실만): extract 6 모델 모두 완료 (모델당 293-297 s, peak VRAM 0.877 GiB). 점검 1: out vs predict/rollout 상대차 0.0 전 모델. 점검 2: 최악 상대차 1.7e-7 ~ 3.3e-7. 점검 3: step 1 세 모드 abs 차 0.0 (전 행, 전 모델). 점검 4 (006 재현, 288 비교): 최대 abs 차 7.3e-7 (transfer OL 8.0e-8, TF 8.4e-8, retrained OL 7.3e-7, TF 6.7e-7; 허용 0.005). 패치 지도 assert 통과. results.json 6.3 MB (interpretation, verdict null), 그림 20개 analysis/main/.
+- 비용: 이 세션 잔량 13.42 (스모크 뒤) -> 11.21 CU (본 실행 세션은 코디네이터 기록상 08:09 UTC 시작 (13.42), 권한 거부 대기 중 유휴 과금 포함). 세션 종료 확인.
+- 해석: 없음. `/review-experiment 022_step_block_heatmap` 대기.
+
+## 2026-11-25 / 022_step_block_heatmap / 리뷰와 보고서 완료 (reporter)
+- 사실: notes/reviews/022_prior.md, 022_stats.md, 022_skeptic.md 완료, reports/022_step_block_heatmap.md 작성. 새 측정 없음, 판정 없음 (후보 R 기술용).
+- 정정: 비용은 실험 전체 3.29 CU (스모크 1.08 + 본 실행 2.21), config compute.cap_cu 3 을 실험 전체로 보면 초과. 본 실행만 보면 2.21.
+- 확인 사실 (메인 세션): 스모크 872687e 와 본 실행 214db20 의 차이는 config 승인 플래그 2줄, selftest.py 1곳, 문서/로그/스모크 산출물. 후보 R 등록문 (notes/hypotheses.md) 은 미커밋. 권한 분류기 추출 시작 거부 2회, 사용자 수동 실행.
+- 의견: 세 리뷰 일치(점검 4 는 파이프라인 동일성 확인, 기술용 유지, TF h0 하락은 입력 성질, OL 의 step/블록 하락은 같은 양, proprio 재설정 효과 없음은 자리표시자 파이프라인 한정, 패치 지도는 값 포화로 크기로 읽지 않음). 갈린 점은 OL 블록 안 하락의 해석 범위, retrained 대 fixed_ruler 블록 축 방향, single 대 multi 격차의 원인 귀속, 004 와의 비교 (보고서 5.2 에 나란히).
+
 ## 2026-12-01 / 023_phys_query / 코드 작성과 CPU selftest (experimenter)
 - 변경점: experiments/023_phys_query 신규 (config.yaml 설계 문서 값 그대로, pilot true, approved.gpu_smoke / gpu_main false; run.py 단계 check / manifest / cache / train / evaluate / aggregate / selftest, GPU 단계는 승인 플래그 없으면 종료 코드 4; src/exp023 query, data, finetune, evalcore, stages, verdict, selftest; colab/ 스모크 드라이버, 번들 스크립트, 스모크 입력 도우미 (실행 안 함); README.md, CHANGES.md 에 설계 문서가 고정하지 않은 구현 선택 17개를 "확인 필요" 로 기록). 설계 문서 notes/specs/phys_query_design.md 와 hypotheses.md 후보 S 등록문을 함께 커밋.
 - 결과 (selftest 와 check 의 개수만): `conda run -n lab07 python run.py selftest` 통과 22, 실패 0, 건너뜀 2 (브랜치 VWorldModel / datasets.traj_dset import 에 torchvision, einops 가 필요한데 현재 lab07 에 없음; Colab 에서 실행). `run.py check` 통과 (설정 일치 10, 브랜치 코드 가정 6, 마스크 설정). 데이터, 체크포인트, GPU 를 쓰는 실행은 하지 않았다. results.json 없음.
@@ -543,3 +574,26 @@
   - 실행하지 않은 것: 실제 PushT / Rope 데이터, GPU 와 AMP, Rope planning (FleX 없음), DINO-WM 체크포인트 로딩, 실제 Drive 업로드, Python 3.9 + torch 2.3 (문법 호환만 검사). results.json 없음.
 - 작성 중 고친 것: 대조 단계 이름을 `null` 로 두었더니 YAML 이 빈 값으로 읽어 단계가 조용히 빠졌다. 이름을 `untrained` 로 바꾸고 config 의 모르는 단계 이름은 오류로 처리한다.
 - 해석: 없음 (결과 없음). 가설 확정, 학습 설정, GPU 본 실행은 사람 승인 대기.
+
+## 2026-12-04~05 / 024_lehami_pusht_rope, 025_lehami_alpha_sweep / RunPod 실행 준비와 PushT 본 실행 시작, 진행 중 (메인 세션)
+- 승인: 024 `approved: true` (89fb36d, 사용자 "Smoke, then main if passing", 상한 $30), 025 가설 U 확정과 `approved: true` (f2ebc56, 사용자 "confirmation of the hypothesis on 025"). 실행 순서 PushT 024 → 025 → Rope (사용자 아침 마감, 2026-12-04).
+- pod: 메인 세션이 만든 pod 는 모두 시작 실패 또는 품절로 삭제 (A40 1, L40S 3 (그중 1개는 생성 루프 버그로 생긴 중복), A100 1; A6000/L40 품절). 실제 실행은 사용자가 콘솔에서 만든 L40S pod `rmloujd1og6qax` ($1.09/h, 컨테이너 디스크 300 GB, cgroup cpu.max 13.6 코어, memory.max 125 GB). 메인 세션의 자동 설정 스크립트는 install_env 의 mujoco tar 소유권 오류로 3회 실패 후 중단, 이후 사용자가 수동 설정 (`--no-same-owner`).
+- 실행 환경 (실행 중 프로세스의 /proc 환경, `/root/exp024/run_env.sh`): DINO_ENV=/workspace/dinowm/envs/dino_wm, DATASET_DIR=/workspace/dinowm/data, DINO_CKPT=/workspace/dinowm/checkpoints, DINO_WORK=/root/exp024/dinowm (TORCH_HOME, 프레임 캐시), thread0 11ba488.
+- 스모크: PushT `--smoke --datasets pusht` 의 failed_stages `[]` (사용자 화면 확인). 이후 PushT 본 실행 시작 (f2ebc56 → bbe08b1).
+- 속도 변경 (결과 데이터 불변 주장, 근거는 아래): num_workers 16 → 64 (eb220ae) 에서 seed 0 train 이 DataLoader worker SIGKILL 로 실패 (cgroup memory.peak = memory.max). 12 로 변경 (bbe08b1). epoch 1/2/3 time_s 1745/1799/2052 (epoch 3 은 캐시 빌드와 CPU 공유). 원인: 샘플마다 mp4 디코딩 (thread0/datasets/pusht_dset.py), 13.6 코어 상한.
+- 프레임 캐시 (사용자 승인 2026-12-05): `lehami/frame_cache.py` (ddd3a52, 3b3b99e). 무압축 예상 327.9 GiB 가 여유 260.7 GiB 를 넘어 거부, 프레임별 zlib level 1 로 변경. 빌드 18685 + 21 에피소드, 12.1 GiB, 오류 0. `--verify 200`: 프레임 200, 아이템 36 비교, 불일치 0. `--check` 통과. epoch 3 저장 (16:39 UTC) 직후 중단, 3b3b99e 로 재시작 (16:40 UTC), "resuming after epoch 3", epoch 4 time_s 257.
+- PushT 본 실행 시도 횟수 (CLAUDE.md 재시도 한도 기준): 1회째 64 workers 실패, 2회째 12 workers (캐시 적용 위해 epoch 경계에서 중단, 이어 하기).
+- 해석: 없음 (결과 없음, 진행 중).
+
+## 2026-12-05 / 027_lehami_proprio_rollout / 코드 작성과 CPU 회귀 확인, 실제 데이터 실행 없음 (experimenter 작성, 메인 세션 실행)
+- 변경점: `lehami/` 9개 파일에 proprio (기본값 끔), config 섹션 (`--section`), 기준 실험 결과와의 비교 (`gain_over_reference`, `paired_difference` 의 `models`, cloth probe 의 기준 복사) 를 넣었다 (1단계, 다른 experimenter 세션). `experiments/027_lehami_proprio_rollout` 신규: config.yaml 과 README 뼈대 (메인 세션; seeds 0/1/2, `approved: false`), run.py, selftest.py, .gitignore, CHANGES.md, README 의 세 절 (2단계). 파일별 이전 / 이후 동작, 024 / 025 / 026 대비 config 차이, 명세와 다른 점은 `experiments/027_lehami_proprio_rollout/CHANGES.md` 에 있다. hypotheses.md 의 후보 W 는 메인 세션이 미확정으로 등록했다. 024 / 025 / 026 폴더와 thread0 는 수정하지 않았다.
+- 결과 (통과 여부만, 측정 지표는 기록하지 않음; WSL, conda lab07, CPU, 변경 전 커밋 c0847a1 과 비교):
+  - 비트 동일 학습 (`python -m lehami.train --synthetic ...` 2 epoch, 변경 전후): `metrics.jsonl` 이 `time_s` 를 빼고 같음, `best.pt` 의 `model_state` 72 개 텐서 모두 `torch.equal`, `model_config` 는 `proprio_dim: 0` 만 더해짐. 비교 스크립트 0 failed.
+  - 변경 전 `best.pt` 가 새 `load_model` 로 읽힘.
+  - 기존 selftest (변경 전과 같은 수): `lehami.evaluate --smoke_test` SMOKE TEST PASSED, 025 selftest 36 passed 0 failed, 026 selftest 74 passed 0 failed, `lehami.frame_cache_selftest` 20 passed 0 failed 1 skipped.
+  - 1단계 새 기능 점검 스크립트 (`/tmp/exp027_step1_check_d.py`): 123 passed, 0 failed. 바뀐 `lehami` 파일 9개의 CR 바이트 0.
+  - 새 selftest (`experiments/027_lehami_proprio_rollout/run.py --selftest`): 191 passed, 0 failed. 첫 실행은 189 passed, 2 failed (새 파일의 CRLF 줄바꿈을 잡은 검사 2건), LF 로 바꾼 뒤 다시 실행한 값.
+  - 커밋 상태: 작업 중 다른 세션의 커밋 bcb9482 (cloth_data 의 spawn 변경) 에 이 실험의 `lehami/cloth_data.py` proprio 변경이 함께 들어가 origin/master 에 올라갔다. 나머지 `lehami` 파일 8개와 027 폴더는 커밋하지 않았다.
+- 실행하지 않은 것: 실제 PushT / cloth 데이터, GPU 와 AMP, pod, thread0 의 실제 로더 / `Preprocessor` / planner (proprio 경로, `plan.pairs_file`), 024 / 026 의 실제 기준 결과 읽기, 실제 Drive 업로드, Python 3.9 + torch 2.3 (문법 파싱만 검사), 스모크와 본 실행. results.json 없음.
+- 해석: 없음 (결과 없음). 가설 후보 W 확정, GPU 실행은 사람 승인 대기.
+- 커밋하지 않음 (저장소 index 에 사용자의 다른 작업이 staged 되어 있다는 메인 세션의 지시).

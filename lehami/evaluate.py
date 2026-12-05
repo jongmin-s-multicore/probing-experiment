@@ -28,6 +28,7 @@ from .eval_metrics import compute_collapse_metrics, compute_rollout_metrics, eva
 from .models.lehami_world_model import LeHamiWorldModel
 
 ROLLOUT_KEYS = ("z_k_init", "z_v_init", "z_k_pred", "z_v_pred", "z_k_tgt", "z_v_tgt")
+PROPRIO_KEYS = ("proprio_pred", "proprio_tgt", "proprio_init")  # present only for a model with proprio
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -82,17 +83,39 @@ def collect_rollouts(
     static_init: bool = False,
     max_batches: Optional[int] = None,
 ):
-    """Open-loop rollouts and target tokens for the sequences of the loader, on CPU."""
+    """Open-loop rollouts and target tokens for the sequences of the loader, on CPU.
+
+    A batch's ``"proprio"`` is passed on; for a model with proprio the result also has ``PROPRIO_KEYS``."""
     chunks: Dict[str, List[torch.Tensor]] = {key: [] for key in ROLLOUT_KEYS}
     for index, batch in enumerate(loader):
         if max_batches is not None and index >= max_batches:
             break
+        proprio = batch.get("proprio")
         out = model.rollout_with_targets(
-            batch["obs"].to(device), batch["actions"].to(device), horizon, static_init=static_init
+            batch["obs"].to(device), batch["actions"].to(device), horizon, static_init=static_init,
+            proprio=None if proprio is None else proprio.to(device),
         )
         for key in ROLLOUT_KEYS:
             chunks[key].append(out[key].float().cpu())
+        for key in PROPRIO_KEYS:
+            if key in out:
+                chunks.setdefault(key, []).append(out[key].float().cpu())
     return {key: torch.cat(value, dim=0) for key, value in chunks.items()}
+
+
+def proprio_rollout_metrics(pred: torch.Tensor, target: torch.Tensor, init: torch.Tensor, horizons) -> Dict[str, float]:
+    """Proprio error of an open-loop rollout, in units of the normalised proprio, mean over samples and dims.
+
+    ``pred`` / ``target`` ``(N, H, D_p)``, ``init`` ``(N, D_p)`` (the proprio of the start frame). Per horizon ``h``:
+    ``mse_h{h}`` = predicted vs actual proprio at step ``h``; ``copy_mse_h{h}`` = the start proprio vs the actual one
+    (the error of assuming nothing moves; a reference, not a model output). Horizons beyond ``H`` are left out.
+    """
+    out: Dict[str, float] = {}
+    for h in horizons:
+        if 1 <= h <= pred.shape[1]:
+            out[f"mse_h{h}"] = float((pred[:, h - 1] - target[:, h - 1]).pow(2).mean())
+            out[f"copy_mse_h{h}"] = float((init - target[:, h - 1]).pow(2).mean())
+    return out
 
 
 def find_non_finite(obj: Any, prefix: str = "") -> List[str]:
