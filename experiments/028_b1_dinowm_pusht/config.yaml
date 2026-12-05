@@ -55,7 +55,7 @@ dinowm:                    # trained with thread0/train.py, unchanged code
     checkpoint: latest
     eval_checkpoint: latest   # model_<this>.pth of the trained model that rollout_long / plan / efficiency load; 'step<N>' picks a fraction checkpoint
     # ---- training-cost switches (added by the experimenter, spec 4.1 request). Every default = released behaviour ----
-    has_decoder: true         # false: has_decoder and model.train_decoder false (no decoder, no decoder loss / optimizer)
+    has_decoder: false        # user 2026-12-06 ~01:50 KST (cost): decoder trained on detached latents, unused for planning; predictor training unchanged. Was true. Note: false: has_decoder and model.train_decoder false (no decoder, no decoder loss / optimizer)
     mixed_precision: "no"     # "no" | "bf16" | "fp16" (accelerate; recorded in train.json). Not combinable with feature_cache
     max_optimizer_steps: 20000 # user 2026-12-06: equal to LeHami (10 epochs x 2000 batches). null = null: epochs x steps per epoch (released). A number caps the run (never extends it)
     checkpoint_fractions: [0.25, 0.5, 1.0]  # e.g. [0.25, 0.5, 1.0]: extra checkpoints model_step<N>.pth at these fractions of the capped budget

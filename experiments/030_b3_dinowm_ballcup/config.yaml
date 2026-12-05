@@ -1,7 +1,7 @@
 name: "030_b3_dinowm_ballcup"
 plan_id: "B-3"        # ID in the user's plan of 2026-12-05
 hypothesis: "G030 (gate only; a measurement, no hypothesis) (notes/hypotheses.md '## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
-seeds: [0, 1, 2]         # DINO-WM training seeds (training.seed of thread0/train.py). The planning seed is 99
+seeds: [0]               # user 2026-12-06 ~01:50 KST (cost): 1 DINO-WM seed, as 028 (spec: 3). Was [0, 1, 2]. DINO-WM training seeds (training.seed of thread0/train.py). The planning seed is 99
 approved: true           # APPROVAL: user 2026-12-06 ~01:25 KST, main run on the 4x A100 pod (US-MD-1); DINO-WM at the equal 20k-step budget
 gpu: null                # one GPU per experiment: run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported
 spec: notes/specs/exp028_041_program_spec.md   # the shared protocol; this file fixes the values
@@ -39,6 +39,7 @@ dinowm:                    # trained with thread0/train.py, unchanged code; the 
     frameskip: 1
     epochs: 100            # upstream default, as the Rope / Granular runs of thread0; the cost is measured by the smoke run
     batch_size: 32
+    has_decoder: false     # user 2026-12-06 ~01:50 KST (cost): the decoder is trained on detached latents (thread0 visual_world_model.py) and is not used for planning, so the predictor's training is unchanged
     max_optimizer_steps: 20000   # user 2026-12-06: equal to LeHami (10 epochs x 2000 batches); caps the 100 epochs
     checkpoint_fractions: [0.25, 0.5, 1.0]
     learning_rates: upstream   # encoder 1e-6 (frozen), decoder 3e-4, predictor 5e-4, action encoder 5e-4 (thread0/conf/train.yaml)
