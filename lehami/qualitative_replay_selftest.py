@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -48,6 +49,149 @@ class MockReplayer:
 
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def replan_checks() -> None:
+    import pickle
+
+    import torch
+
+    from . import action_record as ar
+    from . import qualitative_replan as rp
+
+    # --- action_record: off by default
+    ar.begin({})
+    ar.put_dmc(1, np.zeros((4, 1)))
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        check("action_record off by default: nothing written", ar.flush(tmp / "u.json") is None and not list(tmp.iterdir()))
+        ar.begin({"record_actions": True})
+        check("config record_actions turns it on", ar.enabled())
+        ar.begin({})
+        os.environ["LEHAMI_RECORD_ACTIONS"] = "1"
+        check("env LEHAMI_RECORD_ACTIONS=1 turns it on", ar.begin({}))
+        os.environ.pop("LEHAMI_RECORD_ACTIONS")
+        # Push-T planner wrapper: (b, t, f*d) normalised -> (b, t*f, d) denormalised; inf action_len -> all steps
+        class Pre:
+            def denormalize_actions(self, a):
+                return a * 2.0 + 1.0
+
+        class Planner:
+            def plan(self, *a, **k):
+                x = torch.arange(2 * 3 * 4, dtype=torch.float32).reshape(2, 3, 4)  # f = 2, d = 2
+                return x, np.array([1.0, np.inf])
+
+        ws = type("W", (), {})()
+        ws.planner, ws.evaluator = Planner(), type("E", (), {"preprocessor": Pre()})()
+        ar.enable()
+        undo = ar.wrap_pusht_planner(ws, 2)
+        out = ws.planner.plan()
+        undo()
+        check("planner restored after undo", "plan" not in vars(ws.planner))
+        side = ar.flush(tmp / "plan_default.json", [7, 9])
+        z = np.load(side)
+        x = np.arange(24, dtype=np.float32).reshape(2, 3, 2, 2).reshape(2, 6, 2) * 2 + 1
+        check("sidecar content: shape, denormalised values, ids, action_len (inf -> 6, 1 -> 2)",
+              z["actions"].shape == (2, 6, 2) and np.allclose(z["actions"], x) and list(z["episode_ids"]) == [7, 9]
+              and list(z["action_len"]) == [2, 6], str(z["action_len"]))
+        check("planner return value unchanged", out[0].shape == (2, 3, 4))
+        # DMC run_episode: metrics identical with recording off / on, actions recorded when on
+        from .dmc_mpc import CemConfig, run_episode
+
+        class Env:
+            action_dim, record_steps, reward_min = 1, 10, 0.5
+
+            def reset(self, seed=None):
+                self.t = 0
+
+            def render(self):
+                return np.zeros((8, 8, 3), np.uint8)
+
+            def step(self, a):
+                self.t += 1
+                r = float(abs(a[0]) < 0.5)
+                return None, r, r, [r] * 4, self.t >= 10
+
+        class Ad:
+            action_dim = 1
+            rollout_seconds = 0.0
+
+            def context(self, frames, prev):
+                return None
+
+            def cost(self, ctx, goal, actions):
+                return actions.abs().sum((1, 2))
+
+        cem = CemConfig(horizon=4, n_taken_actions=2, num_samples=16, topk=4, opt_steps=2)
+        dev = torch.device("cpu")
+        ar.begin({})
+        m0 = run_episode(Env(), Ad(), None, cem, 5, 99, dev, 2, 10)
+        check("DMC run_episode records nothing when off", ar.flush(tmp / "a.json") is None)
+        ar.enable()
+        m1 = run_episode(Env(), Ad(), None, cem, 5, 99, dev, 2, 10)
+        side = ar.flush(tmp / "b.json")
+        z = np.load(side)
+        same = all(m0[k] == m1[k] for k in ("return", "reach", "hold", "env_steps", "init_seed", "n_plans"))
+        check("DMC metrics identical with recording on / off", same)
+        check("DMC sidecar: (1, 10, 1), id 5", z["actions"].shape == (1, 10, 1) and list(z["episode_ids"]) == [5] and list(z["action_len"]) == [10])
+        # subset pairs
+        pk = tmp / "pairs.pkl"
+        pickle.dump({"obs_0": {"visual": np.arange(10)[:, None] * np.ones((10, 1))}, "obs_g": {"visual": np.arange(10.0)}, "state_0": np.arange(10),
+                     "state_g": np.arange(10) * 2, "gt_actions": None, "goal_H": 5}, open(pk, "wb"))
+        sp = rp.write_subset_pairs(pk, [3, 1, 8], tmp / "sub" / "p.pkl")
+        d = pickle.load(open(sp, "rb"))
+        check("subset pairs: picked rows in order, goal_H kept", list(d["state_0"]) == [3, 1, 8] and list(d["state_g"]) == [6, 2, 16]
+              and d["goal_H"] == 5 and d["gt_actions"] is None and list(d["obs_g"]["visual"]) == [3.0, 1.0, 8.0])
+
+        # --- replan end to end with mock targets
+        exp, out = tmp / "exp", tmp / "outputs"
+        exp.mkdir()
+        (out / "s0").mkdir(parents=True)
+        (exp / "config.yaml").write_text(yaml.safe_dump({"output_dir": str(out), "seeds": [0], "seed": 0, "name": "mock"}))
+        ids = list(range(200, 210))
+        ok = [1, 0, 1, 1, 1, 0, 0, 0, 1, 1]
+        orig = out / "s0" / "plan_eval_m1.json"
+        orig.write_text(json.dumps({"episodes": [{"init_seed": i, "reach": float(o), "return": 6.0 if o else -6.0, "plan_seconds_total": 30.0}
+                                                  for i, o in zip(ids, ok)], "plan_seed": 99}))
+        orig_hash = sha(orig)
+        calls = []
+
+        def run(sel, work, pairs):
+            calls.append(list(sel))
+            ar.clear()
+            for i in sel:
+                ar.put_dmc(i, np.full((12, 1), 0.5 if ok[i - 200] else -0.5))
+            return {"episodes": [{"init_seed": i, "reach": float(ok[i - 200]), "return": 6.0 if ok[i - 200] else -6.0} for i in sel]}
+
+        rp.build_targets = lambda cfg, e, seed: [rp.Target("m1", orig, "dmc", run)]
+        lst = rp.replan(exp, 3, 0, None, True, False)
+        check("--list: planned ids, estimate (6 x 30 s + 1 min = 4.0), writes nothing",
+              lst["units"][0]["episode_ids"] == [200, 202, 203, 201, 205, 206] and lst["units"][0]["estimated_gpu_minutes"] == 4.0
+              and not (out / "qualitative").exists() and not calls, str(lst["units"][0]["estimated_gpu_minutes"]))
+        rep = rp.replan(exp, 3, 0, None, False, False, replayer_factory=lambda cfg: MockReplayer(cfg))
+        q = out / "qualitative"
+        check("replan ran once with exactly the picked ids", calls == [[200, 202, 203, 201, 205, 206]])
+        check("replan unit json + sidecar written under qualitative/units/",
+              (q / "units" / "s0" / "plan_eval_m1.json").is_file() and (q / "units" / "s0" / "plan_eval_m1.actions.npz").is_file())
+        check("6 episodes rendered, recorded vs replanned fields present, no differs",
+              len(rep["episodes"]) == 6 and all("replanned" in e for e in rep["episodes"]) and rep["n_differs"] == 0
+              and rep["n_replanned_differs"] == 0 and not rep["errors"], f"{rep['n_differs']} {rep['n_replanned_differs']} {rep['errors']}")
+        check("original unit json untouched; no files outside qualitative/ added",
+              sha(orig) == orig_hash and sorted(p.name for p in out.iterdir()) == ["qualitative", "s0"] and sorted(p.name for p in (out / "s0").iterdir()) == ["plan_eval_m1.json"])
+        rep2 = rp.replan(exp, 3, 0, None, False, False, replayer_factory=lambda cfg: MockReplayer(cfg))
+        check("second run reuses existing re-plan (no second call)", len(calls) == 1 and rep2["units"][0].get("reused_existing") is True)
+        # lock
+        import fcntl
+
+        held = open(q / ".replan.lock", "w")
+        fcntl.flock(held, fcntl.LOCK_EX)
+        try:
+            rp.replan(exp, 3, 0, None, False, True, replayer_factory=lambda cfg: MockReplayer(cfg))
+            locked = False
+        except SystemExit:
+            locked = True
+        held.close()
+        check("second process is refused while the lock is held", locked)
 
 
 def main() -> int:
@@ -141,6 +285,7 @@ def main() -> int:
     except ImportError as err:
         print("[skip] random_actions comparison:", err)
 
+    replan_checks()
     print(f"{sum(RESULTS)}/{len(RESULTS)} checks passed")
     return 0 if all(RESULTS) else 1
 

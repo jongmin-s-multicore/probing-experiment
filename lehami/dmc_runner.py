@@ -638,6 +638,9 @@ def run_unit(cfg, smoke: bool, unit: List[str]) -> int:
 
     stage = unit[0]
     precision = planning_precision.apply(cfg, stage in ("plan", "efficiency"))  # before any model is built or loaded
+    from . import action_record
+
+    action_record.begin(cfg)  # off unless config record_actions / LEHAMI_RECORD_ACTIONS=1
     seed = None if unit[1] == "-" else int(unit[1])
     sub = unit[2]
     start = time.time()
@@ -665,6 +668,7 @@ def run_unit(cfg, smoke: bool, unit: List[str]) -> int:
     tmp = out.with_suffix(".tmp")
     tmp.write_text(json.dumps(null_non_finite(jsonable(result)), indent=2, allow_nan=False))
     tmp.replace(out)
+    action_record.flush(out)
     return 0
 
 

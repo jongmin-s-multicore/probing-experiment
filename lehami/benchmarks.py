@@ -550,7 +550,14 @@ def run_planning(wm: nn.Module, trajectories, env_spec: Dict[str, Any], frameski
             if start_state.ndim != goal.ndim:  # deformable: flat particle states from the dataset
                 start_state = start_state.reshape(len(start_state), -1, goal.shape[-1])
             start = envs.eval_state(goal, start_state)
-            metrics = workspace.perform_planning()
+            from . import action_record
+
+            undo = action_record.wrap_pusht_planner(workspace, frameskip) if action_record.enabled() else None
+            try:
+                metrics = workspace.perform_planning()
+            finally:
+                if undo:
+                    undo()
             episodes = episode_metrics(record)
             timing_info = add_planning_times(metrics, episodes, timing)
     finally:

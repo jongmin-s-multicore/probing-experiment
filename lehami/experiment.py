@@ -249,6 +249,9 @@ def run_unit(cfg: Dict[str, Any], overrides: Dict[str, Any], unit: List[str]) ->
     from . import planning_precision
 
     precision = planning_precision.apply(cfg, stage in ("plan", "untrained", "baseline"))  # before any model is built
+    from . import action_record
+
+    action_record.begin(cfg)  # off unless config record_actions / LEHAMI_RECORD_ACTIONS=1
     seed = None if seed_text == "-" else int(seed_text)
     model_seed = cfg["seeds"][0] if seed is None else seed
     bench = make_benchmark(cfg["datasets"][name], model_seed, cfg["thread0_dir"])
@@ -265,6 +268,7 @@ def run_unit(cfg: Dict[str, Any], overrides: Dict[str, Any], unit: List[str]) ->
         result.update(precision)
     result["non_finite_keys"] = find_non_finite(result)
     write_json(unit_dir(dataset_dir, seed) / f"{stage}.json", result)
+    action_record.flush(unit_dir(dataset_dir, seed) / f"{stage}.json")
     return 0
 
 

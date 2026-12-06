@@ -271,6 +271,9 @@ def run_unit(cfg, config_path: Path, smoke: bool, unit: List[str]) -> int:
 
     stage = unit[0]
     precision = planning_precision.apply(cfg, stage in ("search", "evaluate_selected", "efficiency"))  # before any model is loaded
+    from . import action_record
+
+    action_record.begin(cfg)  # off unless config record_actions / LEHAMI_RECORD_ACTIONS=1
     cid = None if unit[1] == "-" else unit[1]
     seed = None if unit[2] == "-" else int(unit[2])
     ids = grid_ids(cfg, config_path, smoke)
@@ -332,6 +335,7 @@ def run_unit(cfg, config_path: Path, smoke: bool, unit: List[str]) -> int:
         result.update(precision)
     result["non_finite_keys"] = find_non_finite(result)
     write_json_atomic(out_file, result)
+    action_record.flush(out_file)
     return 0
 
 

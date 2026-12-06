@@ -267,6 +267,12 @@ def generator_for(device: torch.device, plan_seed: int, init_seed: int) -> torch
     return g
 
 
+def _recording() -> bool:
+    from . import action_record
+
+    return action_record.enabled()
+
+
 def run_episode(env, adapter, goal, cem: CemConfig, init_seed: int, plan_seed: int, device: torch.device,
                 obs_history: int = 2, record_steps: Optional[int] = None, last_env_steps: int = 200,
                 on_plan: Optional[Callable[[Dict[str, Any]], None]] = None) -> Dict[str, Any]:
@@ -281,6 +287,7 @@ def run_episode(env, adapter, goal, cem: CemConfig, init_seed: int, plan_seed: i
     frames: Deque[np.ndarray] = deque([frame] * n_hist, maxlen=n_hist)
     prev: Deque[np.ndarray] = deque([np.zeros(env.action_dim, np.float32)] * max(n_hist - 1, 0), maxlen=max(n_hist - 1, 1))
     rewards: List[float] = []
+    executed_all: List[np.ndarray] = []  # kept only for lehami.action_record (off by default); not read otherwise
     plans: List[Dict[str, Any]] = []
     mu_next: Optional[torch.Tensor] = None
     t = 0
@@ -298,6 +305,7 @@ def run_episode(env, adapter, goal, cem: CemConfig, init_seed: int, plan_seed: i
             on_plan(plans[-1])
         take = min(k, T - t)
         executed = actions[:take].detach().cpu().numpy()
+        executed_all.append(executed)
         for j in range(take):
             _, _, _, env_r, done = env.step(executed[j])
             rewards.extend(env_r)
@@ -310,6 +318,10 @@ def run_episode(env, adapter, goal, cem: CemConfig, init_seed: int, plan_seed: i
         else:
             mu_next = None
     metrics = episode_metrics(rewards, env.reward_min, last_env_steps)
+    if _recording():
+        from . import action_record
+
+        action_record.put_dmc(init_seed, np.concatenate(executed_all, axis=0))
     secs = [p["plan_seconds"] for p in plans]
     metrics.update(init_seed=int(init_seed), n_plans=len(plans), plan_seconds_total=float(sum(secs)),
                    wm_rollout_seconds_total=float(sum(p["wm_rollout_seconds"] for p in plans)),

@@ -351,6 +351,9 @@ def run_unit(cfg, smoke: bool, unit: List[str], reuse: bool) -> int:
 
     stage = unit[0]
     precision = planning_precision.apply(cfg, stage in ("plan", "efficiency"))  # before any model is built or loaded
+    from . import action_record
+
+    action_record.begin(cfg)  # off unless config record_actions / LEHAMI_RECORD_ACTIONS=1
     model = None if unit[1] == "-" else unit[1]
     arm = None if unit[2] == "-" else unit[2]
     p = paths(cfg)
@@ -447,6 +450,7 @@ def run_unit(cfg, smoke: bool, unit: List[str], reuse: bool) -> int:
     tmp = out_file.with_suffix(".tmp")
     tmp.write_text(json.dumps(null_non_finite(jsonable(result)), indent=2, allow_nan=False))
     tmp.replace(out_file)
+    action_record.flush(out_file)
     return 0
 
 

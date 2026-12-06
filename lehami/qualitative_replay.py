@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
@@ -226,9 +227,10 @@ def random_actions(plan_seed: int, init_seed: int, steps: int, action_dim: int) 
     return np.stack([rng.uniform(-1.0, 1.0, size=action_dim) for _ in range(int(steps))])
 
 
-def actions_source(unit: Path, data: Dict[str, Any], info: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """The stored-action source of a unit, or None. ``fn(index in the unit json) -> (actions, extra)``."""
-    side = unit.with_name(unit.stem + ".actions.npz")
+def actions_source(unit: Path, data: Dict[str, Any], info: Dict[str, Any], side: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    """The stored-action source of a unit, or None. ``fn(index in the unit json, action_dim) -> (actions, extra)``.
+    ``side`` overrides the sidecar path (the re-plan puts its sidecar under qualitative/)."""
+    side = side or unit.with_name(unit.stem + ".actions.npz")
     if side.is_file():
         z = np.load(side)
         pos = {int(e): k for k, e in enumerate(z["episode_ids"])}
@@ -259,6 +261,38 @@ def replan_estimate(info: Dict[str, Any], picks: List[Tuple[int, str]]) -> Dict[
             "note": "estimate from the unit json's timing fields (Push-T: planning_amortized_ms = batch time / batch size, so "
                     "re-planning single episodes may cost more per episode; DMC: plan_seconds_total per episode), model "
                     "load / simulator not included"}
+
+
+def render_unit(replayer, qdir: Path, rel: str, info: Dict[str, Any], picks: List[Tuple[int, str]], src: Dict[str, Any],
+                report: Dict[str, Any], replanned: Optional[Dict[int, Dict[str, Any]]] = None,
+                actions_origin: Optional[str] = None) -> None:
+    """Replays the picked episodes of one unit and appends their records to ``report["episodes"]``.
+    ``replanned``: {episode id: {"success", "return"}} of a qualitative re-plan, recorded next to the original numbers."""
+    group = qdir / rel.replace("/", "_").removesuffix(".json")
+    group.mkdir(parents=True, exist_ok=True)
+    for j, outcome in picks:
+        eid = info["ids"][j]
+        actions, extra = src["fn"](j, int(replayer.env.action_dim))
+        r = replayer.replay(eid, actions, extra)
+        stem = f"ep{eid:04d}_{outcome}"
+        write_gif(r["frames"], group / f"{stem}.gif")
+        idx = write_grid(r["frames"], r["goal"], group / f"{stem}.png")
+        ret_diff = None if (r["return"] is None or info["ret"][j] is None) else abs(r["return"] - info["ret"][j])
+        differs = bool(r["success"] != info["success"][j] or (ret_diff is not None and ret_diff > RETURN_TOL))
+        rec = {
+            "unit": rel, "episode_id": eid, "index_in_unit": j, "outcome_recorded": outcome,
+            "actions_source": actions_origin or src["source"],
+            "n_actions": int(len(actions)), "gif": str((group / f"{stem}.gif").relative_to(qdir)),
+            "png": str((group / f"{stem}.png").relative_to(qdir)), "grid_frame_indices": idx,
+            "recorded": {"success": info["success"][j], "return": info["ret"][j]},
+            "replayed": {"success": r["success"], "return": r["return"]}, "return_abs_diff": ret_diff, "differs": differs}
+        if replanned is not None:
+            rp = replanned.get(eid)
+            rec["replanned"] = rp
+            if rp is not None:
+                rrd = None if (rp.get("return") is None or info["ret"][j] is None) else abs(rp["return"] - info["ret"][j])
+                rec["replanned_differs_from_recorded"] = bool(rp["success"] != info["success"][j] or (rrd is not None and rrd > RETURN_TOL))
+        report["episodes"].append(rec)
 
 
 def run(experiment: Path, n: int, out: Optional[Path], list_only: bool = False,
@@ -292,23 +326,7 @@ def run(experiment: Path, n: int, out: Optional[Path], list_only: bool = False,
             continue
         if replayer is None:
             replayer = replayer_factory(cfg)
-        group = qdir / rel.replace("/", "_").removesuffix(".json")
-        group.mkdir(parents=True, exist_ok=True)
-        for j, outcome in picks:
-            eid = info["ids"][j]
-            actions, extra = src["fn"](j, int(replayer.env.action_dim))
-            r = replayer.replay(eid, actions, extra)
-            stem = f"ep{eid:04d}_{outcome}"
-            write_gif(r["frames"], group / f"{stem}.gif")
-            idx = write_grid(r["frames"], r["goal"], group / f"{stem}.png")
-            ret_diff = None if (r["return"] is None or info["ret"][j] is None) else abs(r["return"] - info["ret"][j])
-            differs = bool(r["success"] != info["success"][j] or (ret_diff is not None and ret_diff > RETURN_TOL))
-            report["episodes"].append({
-                "unit": rel, "episode_id": eid, "index_in_unit": j, "outcome_recorded": outcome, "actions_source": src["source"],
-                "n_actions": int(len(actions)), "gif": str((group / f"{stem}.gif").relative_to(qdir)),
-                "png": str((group / f"{stem}.png").relative_to(qdir)), "grid_frame_indices": idx,
-                "recorded": {"success": info["success"][j], "return": info["ret"][j]},
-                "replayed": {"success": r["success"], "return": r["return"]}, "return_abs_diff": ret_diff, "differs": differs})
+        render_unit(replayer, qdir, rel, info, picks, src, report)
     report["n_replayed"] = len(report["episodes"]) if not list_only else 0
     report["n_differs"] = sum(1 for e in report["episodes"] if e.get("differs"))
     report["n_units_needing_replanning"] = len(report["needs_replanning"])
@@ -324,7 +342,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--max-episodes", type=int, default=3, help="N successful + N failed episodes per unit file (default 3)")
     ap.add_argument("--out", default=None, help="default <output_dir>/qualitative")
     ap.add_argument("--list", action="store_true", help="only list what is replayable / needs re-planning; render nothing, write nothing")
+    ap.add_argument("--replan", action="store_true", help="re-run the default arm on the subset with action recording, then render (lehami.qualitative_replan)")
+    ap.add_argument("--seed", type=int, default=0, help="training seed for --replan (default 0)")
+    ap.add_argument("--force", action="store_true", help="--replan: run again even if qualitative/units/... exist")
     a = ap.parse_args(argv)
+    if a.replan:
+        for var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+            os.environ.setdefault(var, "4")  # modest CPU use next to other jobs; set before torch / numpy do heavy work
+        from .qualitative_replan import replan
+
+        rep = replan(Path(a.experiment), a.max_episodes, a.seed, Path(a.out) if a.out else None, a.list, a.force)
+        print(json.dumps(rep, indent=2, default=str) if a.list else json.dumps(
+            {k: rep.get(k) for k in ("experiment", "n_replayed", "n_differs", "n_replanned_differs")} | {"errors": len(rep["errors"])}))
+        return 1 if rep["errors"] else 0
     rep = run(Path(a.experiment), a.max_episodes, Path(a.out) if a.out else None, a.list)
     print(json.dumps({k: rep[k] for k in ("experiment", "n_replayed", "n_differs", "n_units_needing_replanning")}))
     if a.list:

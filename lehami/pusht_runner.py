@@ -234,6 +234,9 @@ def run_unit(cfg, smoke: bool, unit: List[str]) -> int:
 
     stage = unit[0]
     precision = planning_precision.apply(cfg, stage in ("plan", "efficiency", "wallclock_select"))  # before any model is built
+    from . import action_record
+
+    action_record.begin(cfg)  # off unless config record_actions / LEHAMI_RECORD_ACTIONS=1
     seed = None if unit[1] == "-" else int(unit[1])
     arm = None if unit[2] == "-" else unit[2]
     p = paths(cfg)
@@ -298,6 +301,7 @@ def run_unit(cfg, smoke: bool, unit: List[str]) -> int:
                   finished_at=datetime.datetime.now().isoformat(timespec="seconds"))
     result["non_finite_keys"] = find_non_finite(result)
     write_json_atomic(out_file, result)
+    action_record.flush(out_file)
     return 0
 
 
