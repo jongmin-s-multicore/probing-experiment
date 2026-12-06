@@ -91,3 +91,58 @@ is specific (e.g. fix the SDPA backend, render once and reuse); decide after the
    first_divergence_step None for all seeds.
 CPU variant: with `DMC_STUB_ENCODER=1`, `CUDA_VISIBLE_DEVICES=` and the `outputs_smoke` of an experiment, step 1 runs on CPU if dm_control is
 installed (it is not in lab07 here, so I did not run it); on CPU the stages are expected to be bit-identical, which would show the GPU path is the source.
+
+
+## Update 2026-12-06 ~22:10 KST: diag_dmc_stages on the pod (all three variants identical)
+
+weights, goal, context_x (context of a FIXED frame), plan_x (CEM on build 0's pieces) are bit-identical across 4 builds, in default
+TF32, `--deterministic` and `--fp32`. `frame` (env build + `reset(1000)` + `render()`) has 4 distinct hashes in 4 builds; `context`
+and `plan` differ because their input frame differs. So the model, the goal encoding and the CEM are not the source; the start
+observation is, independent of GPU flags. The earlier "ulp amplification in the model" ranking (candidate 1, 3 above) is withdrawn.
+
+### Reading: the physics state after `reset(seed)` should be reproducible
+- `DmcEnv.reset` (`dmc_env.py:107-111`): `self.env.task.random.seed(int(seed))` then `self.env.reset()`. `task.random` is the task's own
+  `RandomState` (`dm_control/suite/base.py:48-56`: `Task.random` returns `_random`, built from the `random` kwarg of `suite.load`;
+  `dmc_env.py:85` passes `task_kwargs={"random": 0}` for every env, so the env is seeded 0 at build and re-seeded by `reset(seed)`).
+- `control.Environment.reset` (`dm_control/rl/control.py:82-97`): `with physics.reset_context(): task.initialize_episode(physics)`.
+  Cartpole swing-up (`suite/cartpole.py:177-195`) draws qpos / qvel only from `self.random` (`randn`), ball_in_cup likewise (its
+  initialisation loops on `self.random` draws until there is no contact). There is no warm-up step, no random action, no time seed;
+  `reset_context` resets `qacc_warmstart`. `action_repeat` acts only in `DmcEnv.step`, not in reset.
+- So the start qpos / qvel are a function of the seed alone. I checked it locally (lab07, dm_control 1.0.50, mujoco 3.17.0, software EGL,
+  cartpole swingup, reset(1000)): over 3 fresh builds and over a repeated reset on one env, qpos / qvel / task-random-state hashes and the
+  rendered frame are identical (frame hash 8586e8cef89c every time; rendering the same state again is identical too). So (c) is excluded
+  by reading and by that run; (a) holds here.
+- Therefore on the pod the 4 distinct frame hashes are, by elimination, probably the renderer / GL context (b) (estimate): NVIDIA EGL
+  on a GPU shared with another job, vs the deterministic software EGL used locally. Not shown; the new diagnostic separates (a) from (b)
+  on the pod itself.
+
+### Diagnostic (new, scratch-only): `lehami/diag_dmc_render.py`
+No model. Per build: sha of qpos, qvel, qacc_warmstart, data.time, xpos, xmat, cam_xpos, cam_xmat and of the task random state after
+`reset(seed)`; the frame; repeated renders of an unchanged state with pixel statistics (count, max diff, bbox); a build's frame after
+`set_state(qpos, qvel of build 0)`; a repeated reset on one env; GL_RENDERER / GL_VERSION, dm_control and mujoco versions. It prints a
+`verdict_hint`. Reading it: all physics keys `distinct == 1` and `render_across_builds.distinct > 1` => (b) renderer; any physics key
+`distinct > 1` => (a), and the key names the quantity.
+
+    MUJOCO_GL=egl CUDA_VISIBLE_DEVICES=2 python -m lehami.diag_dmc_render --experiment experiments/033_s1_cartpole_upgrade1 --out /workspace/diag033_render
+    MUJOCO_GL=osmesa python -m lehami.diag_dmc_render --experiment experiments/033_s1_cartpole_upgrade1 --out /workspace/diag033_render_osmesa   # CPU software GL, for comparison
+
+(`diag_dmc_render` falls back to the default cartpole env block only if the dataset manifest is missing; on the pod the manifest exists.)
+
+### Proposed minimal fix (not applied; depends on the pod result)
+- If (b): the start frames of the runner itself are not reproducible on the pod, so a unit cannot be reproduced bit-wise by anyone, in
+  any process. Options, cheapest first: (1) accept it and compare distributions (the closed loop makes the policy chaotic anyway);
+  (2) for qualitative tools only: nothing to fix, report the spread; (3) for a reproducible protocol in future experiments: render with
+  a deterministic GL (`MUJOCO_GL=osmesa`, CPU, slower) or find the nondeterministic GL setting; changes the observations the model sees, so it
+  is not a drop-in for runs already done.
+- If (a): the failing key names the culprit (e.g. task_random_state: reseed ordering); the fix is then in `DmcEnv.reset` (seed the same
+  generator that `initialize_episode` reads, before `reset`), but the reading above says it already does.
+
+### Consequence for paired comparisons (029 / 030 / 033 / 034 / 038 / 039 / 044)
+Every one of these calls the same `dmc_mpc.run_episode` -> `env.reset(seed=init_seed)` (`dmc_mpc.py:285`) with the eval init seeds from
+the config (`eval_init_seeds`, 1000..1019); the model, arm, lambda and training seed do not enter the reset. By the code reading and the
+local run, the same init seed therefore gives the same physical start state (qpos, qvel) for every arm, model and training seed, so the
+pairing "same init seed = same start state" holds at the physics level (to be confirmed on the pod by the `physics_across_builds` part of the
+new diagnostic). What does NOT hold, if (b) is true, is that two runs see bit-identical start PIXELS: each run's first observation (and the
+following renders) carries renderer noise, which the planner turns into different trajectories. That is run-to-run noise on top of the
+paired design, present in every arm alike; it is one more reason why single-episode paired differences are noisy, and it is not a bias
+towards one arm (estimate: it is symmetric, not demonstrated).
