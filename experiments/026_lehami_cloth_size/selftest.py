@@ -25,6 +25,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 
 from lehami import cloth_data as cd  # noqa: E402
+from lehami import cloth_qualitative as cq  # noqa: E402
+from lehami import planning_precision as pp  # noqa: E402
 from lehami import cloth_experiment as ce  # noqa: E402
 from lehami import cloth_probe as cp  # noqa: E402
 from lehami import experiment as exp  # noqa: E402
@@ -238,6 +240,85 @@ def test_extractors() -> None:
     _ = obs_other
 
 
+def test_precision_and_qualitative_units() -> None:
+    """Precision key (026, user request 2026-12-06) and the pieces of the qualitative stage, without the pipeline."""
+    check("config: precision tf32, qualitative stage listed, qualitative block with the subset rule",
+          REAL_CFG["precision"] == "tf32" and REAL_CFG["stages"][-1] == "qualitative" and REAL_CFG["qualitative"]["per_level"] == 2
+          and "qualitative" in REAL_CFG["smoke"] and REAL_CFG["train"]["amp"] is True)
+    check("config: train length, seeds, thresholds untouched by the request",
+          REAL_CFG["train"]["total_steps"] == 61875 and REAL_CFG["seeds"] == [0, 1, 2] and REAL_CFG["criteria"]["cloth_size"]["margin"] == 0.10)
+    saved = (torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32)
+    try:
+        torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32 = False, True
+        r = pp.apply_stage({})
+        check("apply_stage: missing key touches nothing and says so",
+              (torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32) == (False, True)
+              and r["precision"].startswith("not set") and r["allow_tf32"] is False and r["allow_tf32_cudnn"] is True)
+        r = pp.apply_stage({"precision": "tf32"})
+        check("apply_stage: tf32 sets both flags", torch.backends.cuda.matmul.allow_tf32 and torch.backends.cudnn.allow_tf32
+              and r == {"precision": "tf32", "allow_tf32": True, "allow_tf32_cudnn": True})
+        r = pp.apply_stage({"precision": "fp32"})
+        check("apply_stage: fp32 clears both flags", not torch.backends.cuda.matmul.allow_tf32 and not torch.backends.cudnn.allow_tf32
+              and r["precision"] == "fp32")
+        try:
+            pp.apply_stage({"precision": "bf16"})
+            check("apply_stage: bad value raises", False)
+        except ValueError:
+            check("apply_stage: bad value raises", True)
+        torch.backends.cuda.matmul.allow_tf32 = False
+        pp.apply({"planning_precision": "tf32"}, planning=False)
+        check("existing planning_precision.apply unchanged (non-planning unit touches nothing)", torch.backends.cuda.matmul.allow_tf32 is False)
+    finally:
+        torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32 = saved
+    # subset rule
+    levels = REAL_CFG["data"]["levels"]
+    rows = [{"part": "train", "level": "a060"}] * 5 + [{"part": "test", "level": l, "number": n} for l in levels for n in range(6)]
+    idx = cq.select_subset(rows, 5, levels, 2)
+    check("subset: 2 per level x 9 levels, the first two test episodes of each level, levels in config order",
+          len(idx) == 18 and [rows[i]["level"] for i in idx] == [l for l in levels for _ in range(2)]
+          and [rows[i]["number"] for i in idx] == [0, 1] * 9)
+    try:
+        cq.select_subset(rows, 5, levels, 7)
+        check("subset: per_level above the available test rows is refused", False)
+    except ValueError:
+        check("subset: per_level above the available test rows is refused", True)
+    # latents helpers vs the feature functions
+    from lehami.models.lehami_world_model import LeHamiWorldModel
+
+    torch.manual_seed(1)
+    enc = ce.StubEncoder(16, 16)
+    model = LeHamiWorldModel(enc.emb_dim, enc.num_patches, 30, dim=32, num_k_tokens=4, num_v_tokens=4, num_heads=4, history=2, encoder=enc).eval()
+    obs0, acts = torch.randn(3, 1, 3, 16, 16), torch.randn(3, 12, 30)
+    lat = cq.lehami_latents(model, obs0, acts)
+    pooled = torch.cat([lat["z_v"].mean(2), lat["z_k"].mean(2)], -1)
+    check("lehami latents (13 steps, step 0 = extracted state) pool to ce.lehami_features",
+          tuple(lat["z_k"].shape) == (3, 13, 4, 32) and torch.allclose(pooled, ce.lehami_features(model, obs0, acts), atol=1e-6))
+    wm = ce.StubDinoWM(ce.StubEncoder(16, 16), 30, 0).eval()
+    vis = cq.dinowm_visual_latents(wm, obs0, acts, 16)
+    check("dinowm visual latents (B, 13, P, 16) patch-mean (fp16) = ce.dinowm_features",
+          tuple(vis.shape) == (3, 13, 16, 16) and torch.allclose(vis.half().float().mean(2), ce.dinowm_features(wm, obs0, acts, 16), atol=1e-6))
+    ok, why = cq.decoder_status(wm)
+    check("decoder_status: stub without decoder -> not available, reason given", not ok and "no decoder" in why, why)
+
+    class Dec(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.lin = torch.nn.Linear(16, 3 * 4 * 4)
+
+        def forward(self, z):  # (n, 1, P, V) -> ((n, 3, 16, 16), diff), as thread0's decoder (P = 16 patches of 4 x 4 pixels)
+            n = z.shape[0]
+            x = self.lin(z.flatten(0, 1)).reshape(n, 4, 4, 3, 4, 4)  # (n, gy, gx, c, y, x)
+            return x.permute(0, 3, 1, 4, 2, 5).reshape(n, 3, 16, 16), torch.zeros(())
+
+    wm.decoder = Dec()
+    ok, why = cq.decoder_status(wm)
+    dec = cq.decode_visual(wm, vis[:2], chunk=5)
+    check("decoder_status with a decoder, decode_visual (B, T, 3, H, W), chunked == unchunked",
+          ok and tuple(dec.shape) == (2, 13, 3, 16, 16) and torch.allclose(dec, cq.decode_visual(wm, vis[:2], chunk=100), atol=1e-6))
+    u8 = cq.to_u8(torch.tensor([-2.0, 0.0, 2.0]).reshape(1, 3, 1, 1).expand(1, 3, 2, 2))
+    check("to_u8 clips to [-1, 1] and maps to 0..255 channel last", u8.shape == (1, 2, 2, 3) and u8[0, 0, 0].tolist() == [0, 128, 255])
+
+
 # ------------------------------------------------------------------------------------------------ pipeline fixture
 
 
@@ -308,6 +389,19 @@ def build_fixture_cache(data_root: Path, cache_dir: Path, ratio) -> None:
     again = cd.build_cache(plan, str(cache_dir), 16, workers=1) if False else None  # decode is faked only above
     _ = again
     return plan
+
+
+class Dec16(torch.nn.Module):
+    """Stub decoder with thread0's call convention: (n, 1, P, V) -> ((n, 3, 16, 16), diff)."""
+
+    def __init__(self):
+        super().__init__()
+        self.lin = torch.nn.Linear(16, 3 * 4 * 4)
+
+    def forward(self, z):
+        n = z.shape[0]
+        x = self.lin(z.flatten(0, 1)).reshape(n, 4, 4, 3, 4, 4)
+        return torch.tanh(x.permute(0, 3, 1, 4, 2, 5).reshape(n, 3, 16, 16)), torch.zeros(())
 
 
 def run_cli(config: Path, *extra: str) -> int:
@@ -402,6 +496,109 @@ def test_pipeline() -> None:
         check("failed stage -> verdict not_evaluable", r2["verdict"]["cloth_size"]["status"] == "not_evaluable")
         (root / "last1.pt").rename(out / "s1" / "train" / "last.pt")
         check("retry after restoring the checkpoint exit 0", run_cli(config) == 0 and (out / "s1" / "probe.json").is_file())
+
+        # ---- precision key and qualitative stage (user request 2026-12-06)
+        tr0 = json.loads((out / "s0" / "train.json").read_text())
+        check("every stage json records the precision (tf32, flags True)", all(
+            json.loads((out / f"s{s}" / f"{st}.json").read_text()).get("precision") == "tf32"
+            and json.loads((out / f"s{s}" / f"{st}.json").read_text()).get("allow_tf32") is True
+            and json.loads((out / f"s{s}" / f"{st}.json").read_text()).get("allow_tf32_cudnn") is True for s in (0, 1) for st in ce.STAGES))
+        check("provenance records precision tf32", res["provenance"]["precision"] == "tf32" and tr0["amp"] is False)
+        qd = out / "qualitative"
+        q0 = json.loads((out / "s0" / "qualitative.json").read_text())
+        check("qualitative: 18 subset episodes (2 x 9 levels), rule recorded, 'not part of the verdict'",
+              len(q0["subset"]) == 18 and [e["level"] for e in q0["subset"]] == [l for l in REAL_CFG["data"]["levels"] for _ in range(2)]
+              and "not part of the verdict" in q0["note"] and q0["subset_rule"].startswith("first 2 test episodes"))
+        strips = sorted((qd / "episodes").glob("*_real.png"))
+        from PIL import Image
+        im = Image.open(strips[0])
+        check("qualitative: 18 real strips, 13 frames wide (16 px each)", len(strips) == 18 and im.size == (13 * 16, 16), str(im.size))
+        for s in (0, 1):
+            fs_ = [qd / f"s{s}" / n for n in ("area_ratio_per_episode.png", "area_ratio_by_level.png", "loss_curves.png", "predictions.json", "rollout_latents.npz")]
+            check(f"qualitative seed {s}: plots, predictions.json and latents written", all(f.is_file() and f.stat().st_size > 0 for f in fs_))
+        pj = json.loads((qd / "s0" / "predictions.json").read_text())
+        pr0 = res["datasets"]["cloth_size"]["seeds"]["0"]["probe"]
+        ref_levels = pr0["lehami"]["steps"]["12"]["level_mean_pred"]
+        check("qualitative predictions.json: 9 levels x 12 episodes at step 12, finite, 13 steps per episode",
+              set(pj["by_level"]["lehami"]["12"]) == set(REAL_CFG["data"]["levels"]) and len(pj["predicted_area_ratio_per_episode"]["dinowm"][0]) == 13
+              and all(math.isfinite(v["mean"]) and v["n"] == 12 for v in pj["by_level"]["lehami"]["12"].values()) and len(ref_levels) == 9)
+        chk = q0["probe_refit"]["check_vs_probe_json"]
+        check("qualitative: refit r2_unseen of probe seed 0 equals probe.json's (diff < 1e-9), alphas equal, both models",
+              all(chk[m]["max_abs_r2_unseen_diff_vs_probe_json"] is not None and chk[m]["max_abs_r2_unseen_diff_vs_probe_json"] < 1e-9
+                  and chk[m]["alpha_equal_to_probe_json"] is True and chk[m]["n_checked_fits"] == 13 for m in ("lehami", "dinowm")), str(chk))
+        # independent: per-episode prediction of the first subset episode at step 12 from a fresh ridge fit
+        from exp002 import directions as D
+        feats = np.load(out / "s0" / "features_lehami.npz")["feats"]
+        yy = np.array([r["nominal_log_area"] for r in rows])
+        m_ = D.ridge_fit(feats[:n_train, 12].astype(np.float64), yy[:n_train], np.arange(n_train), REAL_CFG["probe"]["ridge_alphas"], 3, 0)
+        h_ = D.ridge_predict(m_, feats[n_train:, 12])
+        first = q0["subset"][0]["row"] - n_train
+        check("qualitative: per-episode predicted area ratio = exp of an independent ridge fit (probe seed 0)",
+              abs(pj["predicted_area_ratio_per_episode"]["lehami"][0][12] - math.exp(h_[first])) < 1e-4 * math.exp(h_[first]))
+        lz = np.load(qd / "s0" / "rollout_latents.npz")
+        check("qualitative latents: LeHami (18, 13, 4, 32) x2, DINO-WM (18, 13, 16, 16) float16, episode ids",
+              lz["lehami_z_k"].shape == (18, 13, 4, 32) and lz["lehami_z_v"].shape == (18, 13, 4, 32)
+              and lz["dinowm_visual_z"].shape == (18, 13, 16, 16) and lz["dinowm_visual_z"].dtype == np.float16 and len(lz["episode_number"]) == 18)
+        # the features file and the latents of the same episode agree (same checkpoint, same inputs)
+        i0 = q0["subset"][0]["row"]
+        pooled = np.concatenate([lz["lehami_z_v"][0].mean(1), lz["lehami_z_k"][0].mean(1)], -1)
+        check("qualitative latents pool to the features file of the extract stage", np.allclose(pooled, feats[i0], atol=1e-4))
+        check("qualitative: stub DINO-WM has no decoder -> decoded frames skipped with the reason recorded",
+              "dinowm_decoded" in q0["skipped"] and "no decoder" in q0["skipped"]["dinowm_decoded"] and not (qd / "s0" / "dinowm_decoded").exists())
+        check("results.json collects the qualitative stage and the verdict is as without it",
+              "qualitative" in res["datasets"]["cloth_size"]["seeds"]["0"] and res["verdict"]["cloth_size"]["status"] in ("criterion_met", "criterion_not_met", "not_evaluable"))
+        # --unit in this process, a decoder, and skip rule of the main call
+        orig_load = ce.load_dinowm
+
+        def with_decoder(cfg, seed, device):
+            m, e = orig_load(cfg, seed, device)
+            m.decoder = Dec16()
+            return m, e
+
+        ce.load_dinowm = with_decoder
+        try:
+            (out / "s0" / "qualitative.json").unlink()
+            check("--unit 0 qualitative (in process) exit 0", run_cli(config, "--unit", "0", "qualitative") == 0)
+        finally:
+            ce.load_dinowm = orig_load
+        q0b = json.loads((out / "s0" / "qualitative.json").read_text())
+        dec_pngs = sorted((qd / "s0" / "dinowm_decoded").glob("*.png"))
+        im = Image.open(dec_pngs[0]) if dec_pngs else None
+        check("qualitative with a decoder: 18 PNGs, two rows (real over decoded), mse by step recorded",
+              len(dec_pngs) == 18 and im.size == (13 * 16, 32) and len(q0b["dinowm_decoded"]["mse_to_real_by_step_0_1_scale"]) == 13
+              and "dinowm_decoded" not in q0b["skipped"], str(im.size if im else None))
+        stamp = (out / "s0" / "qualitative.json").stat().st_mtime_ns
+        check("main call skips finished qualitative units", run_cli(config) == 0 and (out / "s0" / "qualitative.json").stat().st_mtime_ns == stamp)
+        check("missing_prerequisite: qualitative is runnable when train, extracts and probe are done",
+              ce.missing_prerequisite(dict(yaml.safe_load(config.read_text()), output_dir=str(out)), 1, "qualitative") is None)
+        (out / "s1" / "probe.json").unlink()
+        check("missing_prerequisite: no probe.json -> qualitative 'probe is not done'",
+              ce.missing_prerequisite(dict(yaml.safe_load(config.read_text()), output_dir=str(out)), 1, "qualitative") == "probe is not done")
+        (out / "s1" / "qualitative.json").unlink()
+        check("rerun after deleting probe and qualitative: both redone", run_cli(config) == 0 and (out / "s1" / "probe.json").is_file()
+              and (out / "s1" / "qualitative.json").is_file())
+        # a config without the qualitative stage / precision runs as before
+        bare = yaml.safe_load(config.read_text())
+        bare.pop("precision")
+        bare["stages"] = ["train", "extract_lehami", "extract_dinowm", "probe"]
+        bare["output_dir"] = str(root / "out_bare")
+        bpath = root / "bare.yaml"
+        bpath.write_text(yaml.safe_dump(bare))
+        check("config without precision and qualitative: exit 0, no qualitative files, precision 'not set'",
+              run_cli(bpath) == 0 and not (root / "out_bare" / "qualitative").exists() and not (root / "out_bare" / "s0" / "qualitative.json").exists()
+              and json.loads((root / "out_bare" / "s0" / "probe.json").read_text())["precision"].startswith("not set")
+              and json.loads((root / "out_bare" / "results.json").read_text())["provenance"]["precision"].startswith("not set"))
+        badp = dict(yaml.safe_load(config.read_text()), precision="half")
+        bpath.write_text(yaml.safe_dump(badp))
+        check("precision: bad value is a --check problem (exit 2)", run_cli(bpath, "--check") == 2)
+        os_env = __import__("os").environ
+        os_env["CLOTH_NUM_WORKERS"] = "1"
+        try:
+            (out / "s0" / "train.json").unlink()
+            check("CLOTH_NUM_WORKERS override is recorded in train.json", run_cli(config, "--unit", "0", "train") == 0
+                  and json.loads((out / "s0" / "train.json").read_text())["num_workers"] == 1)
+        finally:
+            del os_env["CLOTH_NUM_WORKERS"]
         # cache incomplete -> check problem
         victim = next((cache_dir / "a060_train").glob("ep_*.zfr"))
         victim.rename(root / "victim.zfr")
@@ -428,6 +625,7 @@ def main() -> int:
     test_probe()
     test_verdict()
     test_extractors()
+    test_precision_and_qualitative_units()
     test_pipeline()
     print(f"\nselftest: {len(PASS)} passed, {len(FAIL)} failed", flush=True)
     for name in FAIL:

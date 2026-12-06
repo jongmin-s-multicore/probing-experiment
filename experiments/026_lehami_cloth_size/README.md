@@ -1,5 +1,5 @@
 # 실험 설명: 026_lehami_cloth_size
-- 상태: 코드와 설정, CPU selftest 만 완료. GPU/RunPod 실행 없음, 결과 없음 (이 문서의 어떤 수치도 결과가 아니다).
+- 상태 (2026-12-06): 코드와 설정, CPU selftest 만 완료. GPU/RunPod 실행 없음, 결과 없음 (이 문서의 어떤 수치도 결과가 아니다). 사용자 요청 2026-12-06 ("queue 026 with tf32 and save qualitative results for it") 으로 추가한 것: (1) config `precision: tf32` (모든 stage 의 프로세스에서 TF32 matmul/cudnn, 모델 생성 전에 설정, 각 stage json 과 provenance 에 기록; 키가 없으면 이전 동작), `amp: true` 는 그대로; (2) stage `qualitative` (probe 뒤, 판정과 무관); (3) 이 pod (A100 x4) 용 실행: seed 별 `--unit` 프로세스를 GPU 별로, `pod_026.sh` 는 스모크까지만. 가설, 기준, 문턱, seed, 데이터 규칙, 학습 길이는 바꾸지 않았다.
 - 검증할 가설: H026, notes/hypotheses.md "## 후보 V: LeHami rollout 의 천 크기 보존" (사용자 선택 2026-12-05, 가설 확인 2026-12-05 은 메인 세션 전달). 가설, 문턱, 사용자 선택은 바꾸지 않았다.
 - 질문: 같은 천 크기 (mid4: a060, a080, a125, a160) 로 학습한 LeHami 와 DINO-WM 중, t=0 한 장에서 시작한 open-loop rollout 이 길어질 때 천 크기를 선형으로 더 잘 유지하는 쪽은 어느 쪽인가.
 
@@ -40,11 +40,28 @@
 ## 성공 기준
 - 위 판정. 전제 통과 + 3 seed 모두 step 12 의 `r2_unseen` 차이 >= 0.10 이면 `criterion_met`.
 
+## Run on the A100 pod (4x A100 80 GB, repo /workspace/mylab; 2026-12-06)
+- 환경: `source /workspace/dinowm/pod_env.sh` (DATASET_DIR, DINO_TRAIN, DINO_WORK, DINO_ENV; DINOWM_SRC 는 비어 있어도 된다, 스크립트가 `$DINO_WORK/ood_pull_src` 로 정한다).
+- (a) setup + smoke (GPU 없이 가능한 부분은 `STOP_AFTER=cache` 로 먼저): `cd /workspace/mylab && STOP_AFTER=cache bash experiments/026_lehami_cloth_size/pod_026.sh` -> (GPU 가 비면) `CUDA_VISIBLE_DEVICES=<g> bash experiments/026_lehami_cloth_size/pod_026.sh` (다운로드/캐시는 이어서 건너뜀, 이어서 `--check`, `--smoke`; 스모크 뒤 멈춘다, 본 실행은 시작하지 않는다). 환경 변수: `EXP026_CACHE_WORKERS` (기본 8), `EXP026_SMOKE_WORKERS` (4), `WAIT_FOR_025` (기본 0), `STOP_AFTER=ckpts|cache|check|smoke`. 단계마다 3회 재시도, 종료 코드 0/1/3/4/5/10/11 (머리말), 로그 `pod_026.log`.
+- (b) seed S 학습 (GPU g): `cd /workspace/mylab && source /workspace/dinowm/pod_env.sh && export DINOWM_SRC=${DINOWM_SRC:-$DINO_WORK/ood_pull_src} && CUDA_VISIBLE_DEVICES=g CLOTH_NUM_WORKERS=12 $DINO_ENV/bin/python experiments/026_lehami_cloth_size/run.py --unit S train >> experiments/026_lehami_cloth_size/train_sS.log 2>&1`. `--unit S train` = `train` stage 한 개를 이 프로세스에서 (stage 서브프로세스는 만들지 않음); `train/last.pt` 에서 이어가므로 중단되면 같은 명령을 다시 실행한다. 끝나면 `outputs/sS/train.json`. `CLOTH_NUM_WORKERS` 는 `train.num_workers` (12) 를 덮어쓰고 train.json 의 `num_workers` 에 기록된다 (CPU 상한 때문에 16 이하로). 세 seed 는 서로 다른 GPU 에서 동시에 돌려도 된다 (seed 별 폴더 `outputs/s<S>/` 만 쓴다).
+- (c) 나머지 stage: `cd /workspace/mylab && source /workspace/dinowm/pod_env.sh && export DINOWM_SRC=${DINOWM_SRC:-$DINO_WORK/ood_pull_src} && CUDA_VISIBLE_DEVICES=g $DINO_ENV/bin/python experiments/026_lehami_cloth_size/run.py` (인자 없음 = 본 실행, `approved: true`). 끝난 단위 (stage json 이 있는 것) 는 건너뛰므로, 세 `train.json` 이 있으면 extract_lehami, extract_dinowm, probe, qualitative 만 seed 0, 1, 2 순서로 돌고, `results.json` 과 판정을 쓰고 `gdrive_rw:exp026_work/` 로 올린다. 학습이 안 끝난 seed 가 있으면 이 호출이 그 학습을 이어서 한다.
+- 스모크 단위 한 개만: `... run.py --smoke --unit 0 qualitative` 등 (`--smoke` 는 `outputs_smoke/`).
+
+## qualitative stage (사용자 요청 2026-12-06; 판정과 무관)
+- 위치: `outputs/qualitative/` (seed 별은 `s<seed>/`), 끝난 표시는 `outputs/s<seed>/qualitative.json`. 선행: 해당 seed 의 train, extract_lehami, extract_dinowm, probe 가 끝나 있어야 한다.
+- 부분집합 규칙 (config `qualitative`): 9 크기 각각 test episode 의 앞 `per_level` (2) 개 (episode 번호 순) = 18 episode, 같은 episode 를 모든 seed 와 두 모델이 쓴다.
+- `episodes/<level>_<number>_real.png`: 실제 프레임 rollout step 0..12 (영상 프레임 5 x step) 가로 띠 (13 프레임, 224 px).
+- `s<seed>/area_ratio_per_episode.png`: episode 별 두 모델의 예측 면적비 (step 0..12) 와 실제 면적비; `s<seed>/area_ratio_by_level.png`: step 0, 4, 8, 12 에서 크기별 예측 면적비 평균 (+-1 SD, test 100 episode) 대 실제; 수치는 `s<seed>/predictions.json`. 예측 = probe stage 와 같은 코드 (`cloth_probe.fit_predict`), 같은 행, 같은 features 파일로 ridge 를 다시 적합한 값 (probe stage 는 적합 결과를 저장하지 않는다), probe seed = config `qualitative.probe_seeds` ([0], probe stage 의 seed 0), 예측 면적비 = exp(예측 log 면적). `qualitative.json` 의 `probe_refit.check_vs_probe_json` 에 probe.json 의 `r2_unseen_probe_seeds` 와의 최대 차이와 alpha 일치 여부가 기록된다.
+- `s<seed>/loss_curves.png`: LeHami 학습/검증 loss (`train/metrics.jsonl`, epoch 별, 지표마다 한 패널).
+- `s<seed>/rollout_latents.npz`: LeHami `lehami_z_k` / `lehami_z_v` (episode, step 0..12, token, dim; step 0 = 추출된 상태), DINO-WM `dinowm_visual_z` (episode, step 0..12, patch, 384, float16), episode 식별자.
+- `s<seed>/dinowm_decoded/<level>_<number>.png`: DINO-WM 체크포인트에 decoder 가 있을 때만 (위 줄 실제, 아래 줄 decoder 출력). decoder 가 없으면 건너뛰고 이유가 `qualitative.json` 의 `skipped` 에 기록된다. decoder 가 학습된 것인지는 코드가 확인하지 않는다; 단계별 픽셀 MSE (`dinowm_decoded.mse_to_real_by_step_0_1_scale`) 가 같이 기록된다. LeHami 는 decoder 가 없다 (latent 만 저장).
+- 그림의 수치는 이 실행의 출력 (features, probe.json, metrics.jsonl, 체크포인트) 에서만 온다. 정성적 자료이며 판정, 주장에 쓰지 않는다 (사용 전 리뷰 필요).
+
 ## 실행 방법
 - 로컬 selftest (CPU, conda `lab07`): `~/miniconda3/envs/lab07/bin/python experiments/026_lehami_cloth_size/run.py --selftest`
-- pod (L40S 48 GB, 125 GB RAM, 여유 디스크 약 249 GB; `DINO_ENV=/workspace/dinowm/envs/dino_wm`, `DINO_WORK=/root/exp024/dinowm`, 저장소 `/root/exp024/mylab`): `cd /root/exp024/mylab && bash experiments/026_lehami_cloth_size/pod_026.sh`. 순서: 데이터와 체크포인트 rclone 내려받기 -> ood-pull 코드 -> 025 가 끝날 때까지 대기 (`WAIT_FOR_025=0` 으로 끔) -> 캐시 생성과 검증 -> `--check` -> `--smoke` -> (스모크 종료 코드 0 이면) 본 실행. 단계마다 최대 3회. 로그 `experiments/026_lehami_cloth_size/pod_026.log`. 종료 코드는 스크립트 머리말.
-- 수동: `python experiments/026_lehami_cloth_size/run.py --check | --smoke | (본 실행)`; 단계 단위 `--stages train extract_lehami extract_dinowm probe`, `--force`, `--no_upload`. 필요한 환경 변수: `source thread0/repro/env.sh` 의 값과 `DINOWM_SRC` (ood-pull worktree).
-- 산출: `experiments/026_lehami_cloth_size/outputs/` (git 에 없음; `s<seed>/{train.json, extract_lehami.json, extract_dinowm.json, probe.json, features_*.npz, train/last.pt}`, `logs/`, `plan.json`, `results.json`), 끝에 `gdrive_rw:exp026_work/<name>` 로 업로드 (스모크 `<name>_smoke`). 요약본이 이 폴더의 `results.json` (스모크 `results_smoke.json`) 로 복사된다.
+- (이전 pod 기록, 참고용) pod (L40S 48 GB, 125 GB RAM, 여유 디스크 약 249 GB; `DINO_ENV=/workspace/dinowm/envs/dino_wm`, `DINO_WORK=/root/exp024/dinowm`, 저장소 `/root/exp024/mylab`): `cd /root/exp024/mylab && bash experiments/026_lehami_cloth_size/pod_026.sh`. 순서: 데이터와 체크포인트 rclone 내려받기 -> ood-pull 코드 -> 025 가 끝날 때까지 대기 (`WAIT_FOR_025=0` 으로 끔) -> 캐시 생성과 검증 -> `--check` -> `--smoke` -> (스모크 종료 코드 0 이면) 본 실행. 단계마다 최대 3회. 로그 `experiments/026_lehami_cloth_size/pod_026.log`. 종료 코드는 스크립트 머리말.
+- 수동: `python experiments/026_lehami_cloth_size/run.py --check | --smoke | (본 실행)`; 단계 단위 `--stages train extract_lehami extract_dinowm probe qualitative`, `--force`, `--no_upload`. 필요한 환경 변수: `source thread0/repro/env.sh` 의 값과 `DINOWM_SRC` (ood-pull worktree).
+- 산출: `experiments/026_lehami_cloth_size/outputs/` (git 에 없음; `s<seed>/{train.json, extract_lehami.json, extract_dinowm.json, probe.json, qualitative.json, features_*.npz, train/last.pt}`, `qualitative/`, `logs/`, `plan.json`, `results.json`), 끝에 `gdrive_rw:exp026_work/<name>` 로 업로드 (스모크 `<name>_smoke`). 요약본이 이 폴더의 `results.json` (스모크 `results_smoke.json`) 로 복사된다.
 - 재개: 같은 명령을 다시 실행하면 끝난 단계는 건너뛰고, 학습은 `train/last.pt` 에서 이어간다 (총 step 수가 같아야 한다).
 
 ## 내려받는 데이터 크기 (추정, `rclone size` 로 일부만 측정)

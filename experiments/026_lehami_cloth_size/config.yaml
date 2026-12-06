@@ -5,7 +5,12 @@ approved: true           # user confirmed 2026-12-05: confirm hypothesis. budget
 output_dir: experiments/026_lehami_cloth_size/outputs   # relative to the repository root; not tracked by git
 thread0_dir: thread0     # LeHami's frozen DINOv2 encoder (models.dino) comes from here, as in 024
 device: auto
-stages: [train, extract_lehami, extract_dinowm, probe]
+stages: [train, extract_lehami, extract_dinowm, probe, qualitative]   # qualitative: added 2026-12-06 (user request), not part of the verdict
+
+# user request 2026-12-06 ("queue 026 with tf32 and save qualitative results for it"): TF32 matmul / cudnn in every stage's process
+# (train, extract_*, probe, qualitative), set before any model is built and recorded in each stage json and in provenance.
+# Missing key = torch defaults (the behaviour before this request). amp: true (train) is unchanged.
+precision: tf32
 
 drive:
   remote: gdrive_rw:exp026_work   # the output directory is copied to <remote>/<name> at the end (smoke: <name>_smoke)
@@ -43,6 +48,15 @@ data:
   probe_train_per_level: 225            # 4 sizes x 225 = 900 probe-training rows (022 used 900), first 225 of the mid4 selection per size
   test_per_level: 100                   # 9 sizes x 100 = 900 test rows
   frame_cache: {dir: $DINO_WORK/frame_cache/cloth_sim}   # lehami/cloth_cache.py; uint8 224x224, speed only
+
+# qualitative stage (user request 2026-12-06): outputs/qualitative/. Subset rule: the first per_level test episodes of each of the 9 levels
+# (test rows are in episode-number order) -> 2 x 9 = 18 episodes. predicted area ratios: ridge refit (probe stage code, probe seeds below)
+# on the probe stage's features. DINO-WM decoded frames only if the checkpoint has a decoder (else skipped and the reason recorded).
+qualitative:
+  per_level: 2
+  probe_seeds: [0]
+  save_latents: true
+  dinowm_decode: true
 
 encoder: {kind: dinov2, name: dinov2_vits14}
 
@@ -96,3 +110,4 @@ smoke:                  # every stage at a tiny size; verdict is forced to not_e
     limit: {train_per_level: 16, val_per_level: 4, probe_train_per_level: 8, test_per_level: 4}
   train: {total_steps: 40, steps_per_epoch: 20, batch_size: 8, num_workers: 4, max_val_batches: 4}
   rollout: {batch_episodes: 8}
+  qualitative: {per_level: 2, probe_seeds: [0]}   # 2 of the 4 smoke test episodes per level (18 in all); every qualitative output is made at smoke size

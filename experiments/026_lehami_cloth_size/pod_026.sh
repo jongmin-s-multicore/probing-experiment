@@ -1,18 +1,29 @@
 #!/usr/bin/env bash
-# Run on the RunPod pod (L40S, 125 GB RAM, ~249 GB free disk) from the repository root, e.g.
-#   cd /root/exp024/mylab && bash experiments/026_lehami_cloth_size/pod_026.sh
-# Pod facts: DINO_ENV=/workspace/dinowm/envs/dino_wm, DINO_WORK=/root/exp024/dinowm (exported below if you did not).
+# THIS pod (4x A100 SXM 80 GB, US-MD-1, repo /workspace/mylab, 128 visible cores but a CPU quota of ~54; other jobs may be using the
+# GPUs). Run from anywhere:
+#   bash /workspace/mylab/experiments/026_lehami_cloth_size/pod_026.sh
+# (the older L40S layout, repo /root/exp024/mylab, still works if DINO_WORK etc. are exported before the call.)
 #
 # Steps (each retried up to 3 times, CLAUDE.md retry limit; exit codes of every attempt go to pod_026.log):
 #   1. download the data (mid4 train splits, ind_train metadata for the action statistics, all 9 test splits) and the three
-#      DINO-WM mid4 checkpoints (epoch 15) from Google Drive with rclone;
+#      DINO-WM mid4 checkpoints (epoch 15) from Google Drive with rclone;                         [no GPU]
 #   2. thread0 branch hanbin5/ood-pull as a separate git worktree $DINO_WORK/ood_pull_src (DINOWM_SRC; thread0's checked-out commit
-#      is not changed): the model code that the DINO-WM checkpoints need;
-#   3. wait until experiment 025 is not running any more (WAIT_FOR_025=0 skips the wait);
-#   4. build the frame cache (lehami/cloth_cache.py) and verify it;
-#   5. --check, --smoke, and only if the smoke exited 0 the main run (config approved: true).
-# Exit codes: 0 all done, 1 environment, 3 download failed, 4 ood-pull code, 5 cache failed, 10 check failed, 11 smoke failed,
-# 12 main run failed (after 3 attempts).
+#      is not changed): the model code that the DINO-WM checkpoints need;                         [no GPU]
+#   3. (WAIT_FOR_025=1 only) wait until experiment 025 is not running; default 0 here (025 does not run on this pod);
+#   4. build the frame cache (lehami.cloth_cache) and verify it;                                  [no GPU, CPU decode]
+#   5. --check;                                                                                   [no GPU]
+#   6. --smoke (needs one free GPU; honours CUDA_VISIBLE_DEVICES).
+# The script STOPS after the smoke. It never starts the main run: schedule the per-seed training yourself (README, "Run on the A100 pod").
+#
+# Environment overrides:
+#   POD_ENV=/workspace/dinowm/pod_env.sh   sourced first when it exists (DATASET_DIR, DINO_TRAIN, DINO_WORK, DINO_ENV)
+#   STOP_AFTER=smoke|check|cache|ckpts     stop (exit 0) after that step; "cache" = data + checkpoints + worktree + cache, no GPU needed
+#   EXP026_CACHE_WORKERS=8                 decode processes of the frame cache (spawn pool; other jobs use the CPUs)
+#   CLOTH_NUM_WORKERS=12                   DataLoader workers of a training process (overrides train.num_workers=12; keep <= 16); not used by this script
+#   EXP026_SMOKE_WORKERS=4                 the same for the smoke (the config's smoke value)
+#   EXP026_DRIVE_REMOTES="gdrive gdrive_rw"  rclone remotes tried in this order (the pod has gdrive_rw)
+# Exit codes: 0 done (or STOP_AFTER reached), 1 environment, 3 download failed, 4 ood-pull code, 5 cache failed, 10 check failed,
+# 11 smoke failed (after 3 attempts).
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 ROOT=$(pwd)
@@ -20,11 +31,19 @@ EXP=experiments/026_lehami_cloth_size
 LOG="$EXP/pod_026.log"
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
 
-export DINO_WORK=${DINO_WORK:-/root/exp024/dinowm}
+POD_ENV=${POD_ENV:-/workspace/dinowm/pod_env.sh}
+# shellcheck disable=SC1090
+[ -f "$POD_ENV" ] && source "$POD_ENV"
+export DINO_WORK=${DINO_WORK:-/workspace/dinowm}
 export DINO_ENV=${DINO_ENV:-/workspace/dinowm/envs/dino_wm}
 # shellcheck disable=SC1091
 source thread0/repro/env.sh || { say "cannot source thread0/repro/env.sh"; exit 1; }
-export DINOWM_SRC=${DINOWM_SRC:-$DINO_WORK/ood_pull_src}
+[ -n "${DINOWM_SRC:-}" ] || export DINOWM_SRC="$DINO_WORK/ood_pull_src"   # an empty DINOWM_SRC (pod_env.sh) counts as unset
+CACHE_WORKERS=${EXP026_CACHE_WORKERS:-8}
+STOP_AFTER=${STOP_AFTER:-smoke}
+# the env python first (hydra, decord, ...); a conda-style env has bin/python
+[ -x "$DINO_ENV/bin/python" ] && export PATH="$DINO_ENV/bin:$PATH"
+stop_if() { if [ "$STOP_AFTER" = "$1" ]; then say "STOP_AFTER=$1 reached"; exit 0; fi; }
 
 DRIVE_DATA='[data]/[cloth-sim] cloth_move'
 DRIVE_DATA_ROOT="dino-wm-videos/$DRIVE_DATA"
@@ -101,7 +120,7 @@ ood_pull_code() {
 }
 
 build_cache() {
-  python -m lehami.cloth_cache --config "$EXP/config.yaml" || return 1
+  python -m lehami.cloth_cache --config "$EXP/config.yaml" --workers "$CACHE_WORKERS" || return 1
   python -m lehami.cloth_cache --config "$EXP/config.yaml" --verify 20
 }
 
@@ -115,11 +134,18 @@ df -h "$DINO_WORK" 2>/dev/null | tail -1 | tee -a "$LOG"
 command -v rclone >/dev/null || { say "rclone not installed"; exit 1; }
 python -c "import torch, decord, hydra, omegaconf, einops, torchvision; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())" 2>&1 | tee -a "$LOG"
 
+ensure_plot_pkgs() {
+  python -c "import matplotlib, PIL" 2>/dev/null && return 0
+  python -m pip install --quiet matplotlib pillow && python -c "import matplotlib, PIL"
+}
+
 retry download_data download_data || { say "STOP: data download failed 3 times"; exit 3; }
 retry download_ckpts download_ckpts || { say "STOP: checkpoint download failed 3 times"; exit 3; }
 retry ood_pull_code ood_pull_code || { say "STOP: could not get thread0 branch hanbin5/ood-pull"; exit 4; }
+retry plot_packages ensure_plot_pkgs || { say "STOP: matplotlib / pillow (qualitative stage) are not importable and pip install failed"; exit 1; }
+stop_if ckpts
 
-if [ "${WAIT_FOR_025:-1}" = "1" ]; then
+if [ "${WAIT_FOR_025:-0}" = "1" ]; then
   while pgrep -f '025_lehami_alpha_sweep/(run\.py|pod_next\.sh)|lehami\.alpha_sweep' >/dev/null; do
     say "experiment 025 is still running; waiting 120 s"; sleep 120
   done
@@ -127,9 +153,10 @@ if [ "${WAIT_FOR_025:-1}" = "1" ]; then
 fi
 
 retry build_cache build_cache || { say "STOP: frame cache build failed 3 times"; exit 5; }
+stop_if cache
 attempt_run check --check || { say "STOP: check failed 3 times"; exit 10; }
-attempt_run smoke --smoke || { say "STOP: smoke failed 3 times"; exit 11; }
+stop_if check
+CLOTH_NUM_WORKERS=${EXP026_SMOKE_WORKERS:-4} attempt_run smoke --smoke || { say "STOP: smoke failed 3 times"; exit 11; }
 say "smoke exit 0; stage seconds and the projected full training time are in $EXP/results_smoke.json (seeds.*.train.projected_full_train_seconds)"
-attempt_run main || { say "STOP: main run failed 3 times (see $EXP/outputs/logs and results.json)"; exit 12; }
-say "DONE: main run exit 0; results in $EXP/results.json, outputs uploaded by the runner"
+say "STOPPED after the smoke on purpose: the main run is not started by this script. Per-seed training: README 'Run on the A100 pod'."
 exit 0

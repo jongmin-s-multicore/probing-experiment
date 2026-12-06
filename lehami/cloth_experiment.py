@@ -10,7 +10,15 @@ Per training seed ``s`` (stages in this order, each in its own subprocess, ``<ou
 * ``train``           LeHami on the DINO-WM mid4 episodes (frame cache), resumes from ``train/last.pt``;
 * ``extract_lehami``  rollout from frame 0 (single frame, real actions), pooled [mean Z_V | mean Z_K] at steps 0..12;
 * ``extract_dinowm``  the same for the DINO-WM mid4 checkpoint of the same seed number (epoch 15), patch-mean z[:384];
-* ``probe``           the 002 / 022 ridge read-out per step (+ label permutation control), both models.
+* ``probe``           the 002 / 022 ridge read-out per step (+ label permutation control), both models;
+* ``qualitative``     (optional, only when listed in the config's ``stages``; 026 since 2026-12-06) plots / frames / latents of a
+                      fixed subset of test episodes, ``lehami.cloth_qualitative``; not part of the verdict.
+
+Optional top-level config key ``precision: tf32 | fp32`` (``lehami.planning_precision.apply_stage``): set in every unit
+process before any model is built and recorded in each unit json and in the provenance; a missing key leaves the torch
+defaults (027 and older configs run as before). Optional env ``CLOTH_NUM_WORKERS`` overrides ``train.num_workers`` (recorded).
+Per-seed GPU parallelism: ``--unit SEED STAGE`` runs one unit in this process (e.g. ``CUDA_VISIBLE_DEVICES=1 ... --unit 1 train``);
+a later call without ``--unit`` skips every unit whose json exists.
 
 ``results.json`` collects every stage result found on disk and the verdict of ``lehami.verdict.judge_paired``; at the
 end the output directory is copied to ``drive.remote/<name>`` with rclone. Same stage / retry / resume conventions as
@@ -63,7 +71,7 @@ from .train import fit, resolve_device, set_seed
 from .verdict import judge
 
 DATASET = "cloth_size"
-STAGES = ("train", "extract_lehami", "extract_dinowm", "probe")
+STAGES = ("train", "extract_lehami", "extract_dinowm", "probe", "qualitative")
 MODEL_STAGE = {"lehami": "extract_lehami", "dinowm": "extract_dinowm"}
 log = exp.log
 
@@ -302,7 +310,8 @@ def stage_train(cfg: Dict[str, Any], seed: int, device: torch.device) -> Dict[st
                              with_proprio=use_proprio)
     val_ds = cd.ClothClips(plan, cache_dir, cd.train_entries(plan, "val"), seq_len, dcfg["frameskip"],
                            start_stride=tcfg.get("val_start_stride", 8), with_proprio=use_proprio)
-    kw = dict(batch_size=tcfg["batch_size"], num_workers=tcfg.get("num_workers", 0), collate_fn=cd.collate_clips,
+    num_workers = int(os.environ.get("CLOTH_NUM_WORKERS") or tcfg.get("num_workers", 0))
+    kw = dict(batch_size=tcfg["batch_size"], num_workers=num_workers, collate_fn=cd.collate_clips,
               pin_memory=torch.cuda.is_available())
     train_loader = DataLoader(train_ds, shuffle=True, drop_last=len(train_ds) > tcfg["batch_size"], **kw)
     val_loader = DataLoader(val_ds, shuffle=False, **kw)
@@ -328,7 +337,7 @@ def stage_train(cfg: Dict[str, Any], seed: int, device: torch.device) -> Dict[st
         full_run_reference_steps=ref, seconds_per_step_last_epoch=last,
         projected_full_train_seconds=None if last is None else last * ref,
         num_train_clips=len(train_ds), num_val_clips=len(val_ds), num_train_episodes=len(train_ds.entries),
-        num_val_episodes=len(val_ds.entries), amp=use_amp, batch_size=tcfg["batch_size"],
+        num_val_episodes=len(val_ds.entries), amp=use_amp, num_workers=num_workers, batch_size=tcfg["batch_size"],
         trainable_parameters=sum(p.numel() for p in model.parameters() if p.requires_grad), model_config=model.config)
     return summary
 
@@ -378,14 +387,24 @@ def stage_extract_dinowm(cfg, seed, device):
     return extract(cfg, seed, device, "dinowm")
 
 
+def stage_qualitative(cfg, seed, device):
+    from . import cloth_qualitative
+
+    return cloth_qualitative.stage_qualitative(cfg, seed, device, sys.modules[__name__])
+
+
 STAGE_FUNCTIONS = {"train": stage_train, "extract_lehami": stage_extract_lehami, "extract_dinowm": stage_extract_dinowm,
-                   "probe": stage_probe}
+                   "probe": stage_probe, "qualitative": stage_qualitative}
 
 
 def run_unit(cfg: Dict[str, Any], seed: int, stage: str) -> int:
+    from . import planning_precision
+
+    precision = planning_precision.apply_stage(cfg)  # every stage, before any model is built (missing key: torch defaults)
     device = resolve_device(cfg.get("device", "auto"))
     start = time.time()
     result = STAGE_FUNCTIONS[stage](cfg, seed, device)
+    result.update(precision)
     result.update(stage_seconds=time.time() - start, device=str(device),
                   gpu=torch.cuda.get_device_name(device) if device.type == "cuda" else None)
     result["non_finite_keys"] = find_non_finite(result)
@@ -400,6 +419,10 @@ def missing_prerequisite(cfg: Dict[str, Any], seed: int, stage: str) -> Optional
     sd = seed_dir(cfg, seed)
     if stage == "extract_lehami" and not (sd / "train.json").is_file():
         return "train is not done"
+    if stage == "qualitative":
+        for needed in ("train", "probe") + tuple(MODEL_STAGE[m] for m in probe_models(cfg)):
+            if not (sd / f"{needed}.json").is_file():
+                return f"{needed} is not done"
     if stage == "probe":
         for model in probe_models(cfg):
             st = MODEL_STAGE[model]
@@ -440,6 +463,15 @@ def check_problems(cfg: Dict[str, Any], stages: Sequence[str]) -> List[str]:
         total_steps_and_epochs(cfg["train"])
     except ValueError as error:
         problems.append(str(error))
+    if cfg.get("precision") not in (None, "tf32", "fp32"):
+        problems.append(f"precision must be tf32 or fp32, got {cfg.get('precision')!r}")
+    if "qualitative" in stages:
+        q = cfg.get("qualitative") or {}
+        if int(q.get("per_level", 2)) > int(cfg["data"]["test_per_level"]):
+            problems.append("qualitative.per_level exceeds data.test_per_level")
+        missing_q = [m for m in ("matplotlib", "PIL") if importlib.util.find_spec(m) is None]
+        if missing_q:
+            problems.append(f"qualitative stage: packages not importable: {', '.join(missing_q)}")
     unknown = [m for m in probe_models(cfg) if m not in MODEL_STAGE]
     if unknown:
         problems.append(f"probe.models: unknown models {unknown}; known are {list(MODEL_STAGE)}")
@@ -547,6 +579,7 @@ def main(argv=None) -> int:
     exp.write_json(out_dir / "plan.json", plan_record)
     results: Dict[str, Any] = {"name": cfg["name"], "seeds": seeds, "provenance": exp.provenance(cfg, config_path, args.smoke),
                                "plan": plan_record}
+    results["provenance"]["precision"] = cfg.get("precision") or "not set (torch defaults)"
     errors: Dict[Tuple[int, str], Dict[str, Any]] = {}
 
     def save() -> None:
@@ -571,10 +604,13 @@ def main(argv=None) -> int:
                 stage_file.unlink(missing_ok=True)
                 if stage == "train":
                     shutil.rmtree(sd / "train", ignore_errors=True)
-                    for dep in ("extract_lehami", "probe"):
+                    for dep in ("extract_lehami", "probe", "qualitative"):
                         (sd / f"{dep}.json").unlink(missing_ok=True)
                 if stage in ("extract_lehami", "extract_dinowm"):
                     (sd / "probe.json").unlink(missing_ok=True)
+                    (sd / "qualitative.json").unlink(missing_ok=True)
+                if stage == "probe":
+                    (sd / "qualitative.json").unlink(missing_ok=True)
             if stage_file.is_file():
                 log(f"{label}: already done, skipped")
                 continue
