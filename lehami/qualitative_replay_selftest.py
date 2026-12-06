@@ -143,6 +143,14 @@ def replan_checks() -> None:
         check("subset pairs: picked rows in order, goal_H kept", list(d["state_0"]) == [3, 1, 8] and list(d["state_g"]) == [6, 2, 16]
               and d["goal_H"] == 5 and d["gt_actions"] is None and list(d["obs_g"]["visual"]) == [3.0, 1.0, 8.0])
 
+        from .diag_dmc_replan import first_divergence
+
+        a1 = np.zeros((6, 1), np.float32)
+        a2 = a1.copy()
+        a2[4] = 1e-7
+        check("first_divergence: identical -> None, differs at 4, length mismatch -> shorter length",
+              first_divergence(a1, a1.copy()) is None and first_divergence(a1, a2) == 4 and first_divergence(a1, a1[:3]) == 3)
+
         # --- config equality check (re-plan vs original unit json)
         from . import planning_precision as pp
         from .experiment import load_config
