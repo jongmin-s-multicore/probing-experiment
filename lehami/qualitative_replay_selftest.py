@@ -143,6 +143,46 @@ def replan_checks() -> None:
         check("subset pairs: picked rows in order, goal_H kept", list(d["state_0"]) == [3, 1, 8] and list(d["state_g"]) == [6, 2, 16]
               and d["goal_H"] == 5 and d["gt_actions"] is None and list(d["obs_g"]["visual"]) == [3.0, 1.0, 8.0])
 
+        # --- config equality check (re-plan vs original unit json)
+        from . import planning_precision as pp
+        from .experiment import load_config
+
+        base = {"planning_precision": "tf32", "allow_tf32": True, "allow_tf32_cudnn": True, "alpha": 0.0, "checkpoint": "a/best.pt",
+                "checkpoint_sha256": "abc", "protocol": {"n_evals": 50, "seed": 99, "goal_file_path": "/x.pkl", "objective": {"alpha": 0},
+                                                         "planner": {"sub_planner": {"num_samples": 300}}},
+                "planner_applied": {"k": 5}, "data": {"sha": "1"}}
+        c_ok = rp.compare_configs(base, dict(base, protocol=dict(base["protocol"], n_evals=6, goal_file_path="/sub.pkl")))
+        check("compare_configs: equal despite subset n_evals / pairs path", c_ok["_all_equal"], str(c_ok))
+        no_prec = {k: v for k, v in base.items() if k not in ("planning_precision", "allow_tf32", "allow_tf32_cudnn")}
+        c_bad = rp.compare_configs(base, no_prec)
+        check("compare_configs flags the missing precision record", not c_bad["_all_equal"] and c_bad["planning_precision"] == "only_in_original")
+        c_obj = rp.compare_configs(base, dict(base, alpha=1.0))
+        check("compare_configs flags a different objective alpha", c_obj["alpha"]["status"] == "differs")
+        rec = pp.apply({"planning_precision": "tf32"}, True)
+        st = rp.stamp({"episodes": []}, rec, ["plan", 0, "x"])
+        check("stamp records planning_precision / allow_tf32 / allow_tf32_cudnn / unit / smoke / finished_at",
+              st["planning_precision"] == "tf32" and st["allow_tf32"] is True and st["allow_tf32_cudnn"] is True
+              and st["unit"] == ["plan", 0, "x"] and st["smoke"] is False and "finished_at" in st)
+        check("stamp of a re-plan equals the original's precision record", rp.compare_configs(base, st)["planning_precision"] == "equal")
+        # every real config of the covered experiments resolves to a target and a precision
+        got = {}
+        for name in ("024_lehami_pusht_rope", "028_b1_dinowm_pusht", "031_s1_pusht_cem_tune", "032_s1_pusht_upgrade1", "033_s1_cartpole_upgrade1",
+                     "034_s1_ballcup_upgrade1", "035_s2_pusht_upgrade2", "036_s2_pusht_damping", "037_s2_pusht_proprio",
+                     "038_s2_cartpole_upgrade2", "039_s2_ballcup_upgrade2", "044_token_sweep_cartpole"):
+            try:
+                ec = qr.REPO_ROOT / "experiments" / name
+                c, _ = load_config(ec / "config.yaml", False)
+                try:
+                    ts = rp.build_targets(c, ec, 0)
+                except SystemExit as e:        # 033 / 034 / 038 / 039: label needs the selection file, absent locally
+                    ts = [] if "not known yet" in str(e) else None
+                got[name] = (pp.precision_of(c), [str(t.orig_json.relative_to(c["output_dir"])) for t in ts] if ts is not None else None)
+            except Exception as err:
+                got[name] = ("ERR", repr(err)[:120])
+        bad = {k: v for k, v in got.items() if v[0] == "ERR" or v[1] is None}
+        check("real configs: precision read and target built for 12 experiments", not bad, str(bad))
+        print("   resolved:", {k: v for k, v in got.items()})
+
         # --- replan end to end with mock targets
         exp, out = tmp / "exp", tmp / "outputs"
         exp.mkdir()

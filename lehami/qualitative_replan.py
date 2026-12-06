@@ -86,6 +86,48 @@ def write_subset_pairs(src: Path, ids: List[int], dst: Path) -> Path:
     return dst
 
 
+def stamp(res: Dict[str, Any], precision: Optional[Dict[str, Any]], unit: List[Any]) -> Dict[str, Any]:
+    """The fields the runners add to a unit json: the precision record of ``planning_precision.apply``, smoke, unit, time."""
+    import datetime
+
+    if precision:
+        res.update(precision)
+    res.update(smoke=False, unit=unit, finished_at=datetime.datetime.now().isoformat(timespec="seconds"))
+    return res
+
+
+# fields that must be equal between the original unit json and the re-plan (config resolved the same way); dotted = nested
+COMPARE_KEYS = ["planning_precision", "allow_tf32", "allow_tf32_cudnn", "protocol", "planner_applied", "setting", "setting_id",
+                "alpha", "checkpoint", "checkpoint_sha256", "model_weights", "weights_used", "model_config", "cem", "lambda_k", "r",
+                "label", "multiple", "obs_history", "record_steps", "plan_seed", "data", "effective_setting", "model"]
+# differences that are expected by construction (subset batch): removed from 'protocol' before comparing
+EXPECTED_PROTOCOL_DIFF = ("n_evals", "goal_file_path")
+
+
+def _norm(key: str, v: Any) -> Any:
+    if key == "protocol" and isinstance(v, dict):
+        v = {k: x for k, x in v.items() if k not in EXPECTED_PROTOCOL_DIFF}
+    if key == "effective_setting" and isinstance(v, dict):
+        v = {k: x for k, x in v.items() if k != "planner_last"}  # iterations / check log depend on the batch
+    return json.loads(json.dumps(v, default=str, sort_keys=True))
+
+
+def compare_configs(orig: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
+    """Per key of COMPARE_KEYS present in either unit json: equal / differs / only_in_original / only_in_replan."""
+    out: Dict[str, Any] = {}
+    for k in COMPARE_KEYS:
+        a, b = k in orig, k in new
+        if not a and not b:
+            continue
+        if a and b:
+            x, y = _norm(k, orig[k]), _norm(k, new[k])
+            out[k] = "equal" if x == y else {"status": "differs", "original": x, "replan": y}
+        else:
+            out[k] = "only_in_original" if a else "only_in_replan"
+    out["_all_equal"] = all(v == "equal" for k, v in out.items() if k != "_all_equal")
+    return out
+
+
 def _fresh(path: Path) -> Path:
     if path.exists():
         shutil.rmtree(path)  # inside qualitative/ only
@@ -110,7 +152,7 @@ def _dmc_target(cfg: Dict[str, Any], seed: int, label: str, sub: str) -> Target:
     def run(ids: List[int], work: Path, pairs: Path) -> Dict[str, Any]:
         from . import planning_precision
 
-        planning_precision.apply(cfg, True)
+        precision = planning_precision.apply(cfg, True)
         keep = dr.episode_ids
         dr.episode_ids = lambda c, which, smoke: list(ids)  # unit_plan looks it up at call time
         try:
@@ -118,7 +160,7 @@ def _dmc_target(cfg: Dict[str, Any], seed: int, label: str, sub: str) -> Target:
         finally:
             dr.episode_ids = keep
         res["qualitative_replan"] = {"note": DMC_NOTE, "init_seeds": list(ids)}
-        return res
+        return stamp(res, precision, ["plan", seed, sub])
 
     return Target(label, orig, "dmc", run)
 
@@ -136,7 +178,7 @@ def _targets_pusht_arms(cfg: Dict[str, Any], seed: int) -> List[Target]:
     def run(ids, work, pairs):
         from . import planning_precision
 
-        planning_precision.apply(cfg, True)
+        precision = planning_precision.apply(cfg, True)
         plan_spec = spec["plan"]
         planner, setting = resolve_arm("default", plan_spec, REPO_ROOT, p["wallclock_select"])
         alpha = float(((plan_spec.get("lehami_overrides") or {}).get("objective") or {}).get("alpha", 0))
@@ -147,7 +189,7 @@ def _targets_pusht_arms(cfg: Dict[str, Any], seed: int) -> List[Target]:
         model = bench.load_model(p["dir"] / f"s{seed}" / "train" / "best.pt", _device(cfg))
         res = backend.plan_arm(model, planner, pairs, work, _device(cfg), alpha, int(ov["seed"]), len(ids))
         res.update(arm="default", setting=setting, planner_applied=planner_setting(planner))
-        return res
+        return stamp(res, precision, ["plan", seed, "default"])
 
     return [Target("default", orig, "pusht", run, p["pairs"])]
 
@@ -164,14 +206,14 @@ def _targets_pusht_024(cfg: Dict[str, Any], seed: int) -> List[Target]:
     def run(ids, work, pairs):
         from . import planning_precision
 
-        planning_precision.apply(cfg, True)
+        precision = planning_precision.apply(cfg, True)
         spec = copy.deepcopy(spec0)
         spec["plan"]["pairs_file"] = str(pairs)
         spec["plan"]["overrides"]["n_evals"] = len(ids)
         set_seed(seed)
         bench = make_benchmark(spec, seed, cfg["thread0_dir"])
         model = bench.load_model(out / f"s{seed}" / "train" / "best.pt", _device(cfg))
-        return bench.plan(model, work, _device(cfg), pairs)
+        return stamp(bench.plan(model, work, _device(cfg), pairs), precision, ["pusht", seed, "plan"])
 
     return [Target("plan", orig, "pusht", run, pairs0)]
 
@@ -188,7 +230,7 @@ def _targets_tune(cfg: Dict[str, Any], seed: int) -> List[Target]:
     def run(ids, work, pairs):
         from . import planning_precision
 
-        planning_precision.apply(cfg, True)
+        precision = planning_precision.apply(cfg, True)
         plan_spec = pt.plan_spec_of(cfg)
         setting = read_selected(p["selected"], plan_spec)
         planner = setting_planner(setting, plan_spec)
@@ -205,7 +247,7 @@ def _targets_tune(cfg: Dict[str, Any], seed: int) -> List[Target]:
         model = bench.load_model(p["ckpt"](seed), _device(cfg))
         res = backend.plan_arm(model, planner, pairs, work, _device(cfg), alpha, int(ov["seed"]), len(ids))
         res.update(setting_id=setting.get("setting_id"), setting=setting, planner_applied=planner_setting(planner))
-        return res
+        return stamp(res, precision, ["evaluate_selected", None, seed])
 
     return [Target("selected", orig, "pusht", run, p["eval_pairs"])]
 
@@ -223,7 +265,7 @@ def _targets_dinowm(cfg: Dict[str, Any], seed: int) -> List[Target]:
     def run(ids, work, pairs):
         from . import planning_precision
 
-        planning_precision.apply(cfg, True)
+        precision = planning_precision.apply(cfg, True)
         use_thread0(cfg["thread0_dir"])
         train_json_f = dw.unit_file(cfg, ("train", None, None))
         train_json = json.loads(train_json_f.read_text()) if train_json_f.is_file() else None
@@ -235,7 +277,7 @@ def _targets_dinowm(cfg: Dict[str, Any], seed: int) -> List[Target]:
         res = de.run_plan(bench, wm, "default", src["alpha"], plan_spec, pairs, work, REPO_ROOT, int(model_cfg.num_hist))
         res["checkpoint"] = dict(src)
         res["model"] = "vision_only"
-        return res
+        return stamp(res, precision, ["plan", "vision_only", "default"])
 
     return [Target("vision_only/default", orig, "pusht", run, p["pairs"])]
 
@@ -374,6 +416,7 @@ def replan(experiment: Path, n: int, seed: int, out: Optional[Path], list_only: 
                     res = json.loads(unit_out.read_text())
                     meta["replan_seconds"] = None
                     meta["reused_existing"] = True
+                meta["config_check"] = compare_configs(data, res)
                 outcomes = outcomes_of(res, ids, t.kind)
                 if replayer is None:
                     import yaml
