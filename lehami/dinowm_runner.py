@@ -281,6 +281,67 @@ def verify_reuse(baseline: Dict[str, Any], cfg) -> Dict[str, Any]:
                                "whether the same planning code revision was used on the pod"]}
 
 
+def _selected_setting_id(path: Path) -> Optional[str]:
+    data = json.loads(Path(path).read_text())
+    for node in (data, data.get("planner"), data.get("selected")):
+        if isinstance(node, dict) and node.get("setting_id") is not None:
+            return str(node["setting_id"])
+    return None
+
+
+def tuned_copy_decision(cfg, stage: str, model: str, arm: str, smoke: bool) -> Dict[str, Any]:
+    """``tuned_copy_if_identical`` (user approval 2026-12-06): decides what the tuned unit does.
+
+    Returns ``{"action": "run"|"copy"|"wait", "reason": ..., "source": Path, "setting_id": ...}``. Strict: anything that cannot be
+    compared, or differs, is ``run`` (the old behaviour). ``wait``: identical, but the default file of the same model is not there yet."""
+    if arm != "tuned" or stage not in ("plan", "efficiency") or not cfg.get("tuned_copy_if_identical"):
+        return {"action": "run", "reason": "rule off or not a tuned plan/efficiency unit"}
+    try:
+        from . import dinowm_eval as de
+
+        plan_spec = cfg["datasets"]["pusht"]["plan"]
+        d = de.arm_planner("default", plan_spec, REPO_ROOT)
+        t = de.arm_planner("tuned", plan_spec, REPO_ROOT)  # also checks the file's budget and success_check against this config
+        chosen = de.read_tuned_planner(REPO_ROOT / plan_spec["arms"]["tuned"]["planner_file"], plan_spec)
+        if chosen.get("warm_start") is None:
+            return {"action": "run", "reason": "selected planner file has no warm_start field"}
+        if json.loads(json.dumps(d, sort_keys=True, default=str)) != json.loads(json.dumps(t, sort_keys=True, default=str)):
+            return {"action": "run", "reason": "resolved planner differs from the default arm"}
+        # the budget / schedule are the same by construction (the same plan_spec); the objective alpha is the model's, same for both arms
+        sub, k = d["sub_planner"], int(d["n_taken_actions"])
+        plain = int(sub["horizon"]) == k == int(plan_spec["success_check"]["every_actions"])
+        if not plain and bool(chosen["warm_start"]) != True:  # warm_start only is a no-op when horizon == k == check_every
+            return {"action": "run", "reason": "warm_start differs and the planner is not the plain shape"}
+        sid = _selected_setting_id(REPO_ROOT / plan_spec["arms"]["tuned"]["planner_file"])
+    except Exception as error:  # noqa: BLE001
+        return {"action": "run", "reason": f"cannot compare ({type(error).__name__}: {error})"}
+    src = unit_file(cfg, (stage, model, "default"))
+    rel = str(src.relative_to(REPO_ROOT)) if src.is_absolute() and REPO_ROOT in src.parents else str(src)
+    if not src.is_file():
+        return {"action": "wait", "reason": "identical; default result not there yet", "source": src, "missing": [f"default result: {src}"]}
+    try:
+        data = json.loads(src.read_text())
+        eff = data.get("effective_setting") if stage == "plan" else data.get("planner")
+        if stage == "plan":
+            ok = (isinstance(data.get("episodes"), dict) and data.get("metrics") is not None and isinstance(eff, dict)
+                  and all(eff.get(key) == val for key, val in (
+                      ("n_taken_actions", k), ("horizon", int(sub["horizon"])), ("num_samples", int(sub["num_samples"])),
+                      ("topk", int(sub["topk"])), ("opt_steps", int(sub["opt_steps"])), ("var_scale", sub["var_scale"]),
+                      ("planner_class", d["_target_"]))))
+        else:
+            es = (eff or {}).get("sub_planner") or {}
+            ok = (data.get("total_ms_per_action_median") is not None and isinstance(eff, dict)
+                  and int(eff.get("n_taken_actions", -1)) == k and int(eff.get("max_iter", -1)) == int(d["max_iter"])
+                  and all(es.get(key) == sub[key] for key in ("horizon", "num_samples", "topk", "opt_steps", "var_scale")))
+        ok = ok and data.get("unit") == [stage, model, "default"] and bool(data.get("smoke")) == bool(smoke) and data.get("arm") == "default"
+    except Exception as error:  # noqa: BLE001
+        return {"action": "run", "reason": f"default file unreadable ({type(error).__name__}: {error})"}
+    if not ok:
+        return {"action": "run", "reason": "default file incomplete or its recorded setting differs"}
+    return {"action": "copy", "source": src, "source_rel": rel, "setting_id": sid, "data": data,
+            "reason": "selected setting identical to default; deterministic rerun verified on 036 s0"}
+
+
 def run_unit(cfg, smoke: bool, unit: List[str], reuse: bool) -> int:
     from .benchmarks import file_sha256, jsonable
     from .evaluate import find_non_finite, null_non_finite
@@ -297,6 +358,24 @@ def run_unit(cfg, smoke: bool, unit: List[str], reuse: bool) -> int:
     spec = cfg["datasets"]["pusht"]
     seed = cfg["seeds"][0]
     start = time.time()
+    decision = tuned_copy_decision(cfg, stage, model, arm, smoke) if stage in ("plan", "efficiency") and arm == "tuned" else {"action": "run"}
+    if decision["action"] == "wait":
+        log(f"WAITING {unit}: {'; '.join(decision['missing'])} (tuned planner identical to default: copy, not run)")
+        return 2
+    if decision["action"] == "copy":
+        result = dict(decision["data"])
+        result.update(arm="tuned", setting_id=decision["setting_id"], copied_from=decision["source_rel"],
+                      copy_reason=decision["reason"], copied_at=datetime.datetime.now().isoformat(timespec="seconds"))
+        if isinstance(result.get("unit"), list):
+            result["unit"] = [stage, model, "tuned"]
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps(result, indent=2, allow_nan=False))
+        tmp.replace(out_file)
+        log(f"{unit}: tuned planner identical to default -> copied {decision['source_rel']}")
+        return 0
+    if decision.get("reason", "").startswith(("resolved", "cannot", "default file", "selected", "warm")):
+        log(f"{unit}: tuned_copy_if_identical on but running the unit: {decision['reason']}")
     if stage == "pairs":
         from . import dinowm_eval as de
         from .benchmarks import use_thread0
@@ -417,6 +496,10 @@ def collect(cfg, errors: Dict[str, Any], waiting: Dict[str, List[str]]) -> Dict[
             comparisons[arm] = dict(paired_bootstrap(a["episodes"]["success"], b["episodes"]["success"],
                                                      pb["n_resamples"], pb["seed"], pb["level"]),
                                     definition="success(vision_only) - success(proprio_released), same pairs file")
+    for key, node in out.items():  # a tuned unit that is a labelled copy of the default result stays visibly marked
+        if isinstance(node, dict) and node.get("copied_from"):
+            node["is_copy"] = True
+            node["copy_note"] = f"copy of {node['copied_from']} ({node.get('copy_reason')})"
     return {"units": out, "comparisons_vision_only_minus_proprio_released": comparisons}
 
 

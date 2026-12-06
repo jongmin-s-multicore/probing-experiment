@@ -10,6 +10,8 @@ thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder,
 device: auto
 planning_precision: tf32   # 2026-12-06 (user approval): TF32 matmuls in planning-type units only (plan/efficiency/search/...); missing key = fp32. Train/evaluate/rollout_long unchanged. notes/specs/planning_precision_tf32.md
 
+tuned_copy_if_identical: true   # user approval 2026-12-06 ~16:00 KST: if arm 'tuned' resolves to the same planner as 'default', plan/efficiency for 'tuned' are written as a labelled copy of the finished default result (copied_from / copy_reason / copied_at) instead of being run. Basis: 036 s0 plan_default.json vs plan_tuned.json (LeHami, TF32, same pairs and seed) identical except arm, setting_id, timing. Missing key = false (run it)
+
 drive:
   remote: gdrive_rw:exp028_041_work   # the output directory is copied to <remote>/<name> at the end; null disables the upload
   flags: []
