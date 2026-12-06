@@ -140,6 +140,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         import torch
 
         torch.use_deterministic_algorithms(True, warn_only=True)
+    from . import planning_precision
+
+    planning_precision.apply(cfg, True)  # once here so the recorded env below is the env the runs see (earlier version recorded it before apply)
     label = dr.primary_label(cfg, a.seed)
     sub = f"eval/{label}"
     orig = json.loads(dr.unit_file(cfg, ("plan", a.seed, sub)).read_text())
@@ -151,7 +154,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     rep: Dict[str, Any] = {"experiment": Path(a.experiment).name, "unit": ["plan", a.seed, sub], "variant": {"fp32": a.fp32, "deterministic": a.deterministic},
                            "original": {"returns": orig_ret, "precision": orig.get("planning_precision"), "plan_seed": orig.get("plan_seed"),
                                         "mean_return": orig.get("return")},
-                           "init_seeds": ids, "env": env_report()}
+                           "init_seeds": ids, "env_after_planning_precision_apply": env_report()}
 
     def save():
         (out_dir / "diag.json").write_text(json.dumps(rep, indent=2, default=str))
@@ -164,7 +167,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         res, acts, secs = run_once(cfg, a.seed, sub, ids)
         acts_all.append(acts)
         runs.append({"repeat": r, "seconds": round(secs, 1), "returns": {int(e["init_seed"]): float(e["return"]) for e in res["episodes"]},
-                     "reach": {int(e["init_seed"]): float(e["reach"]) for e in res["episodes"]}, "planning_precision": res.get("planning_precision")})
+                     "reach": {int(e["init_seed"]): float(e["reach"]) for e in res["episodes"]},
+                     "note": "unit_plan's result has no planning_precision key (run_unit adds it), so none is recorded per run"})
         save()
     rep["isolated"] = {"runs": runs, "first_divergence_step_between_run0_and_run1": (
         {str(i): first_divergence(acts_all[0][i], acts_all[1][i]) for i in ids} if len(acts_all) > 1 else None),
