@@ -82,8 +82,29 @@ def unit_file(cfg, unit: Unit) -> Path:
             "plan": sd / f"plan_{arm}.json", "efficiency": sd / f"efficiency_{arm}.json"}[stage]
 
 
+def skipped_arms(cfg) -> Dict[str, str]:
+    """Plan arms switched off by ``skip_arms: {arm: reason}`` in the config (user decision 2026-12-06: ``wallclock``)."""
+    return dict(cfg.get("skip_arms") or {})
+
+
+def skipped_report(cfg) -> Dict[str, Any]:
+    """results.json entry for skipped arms; an existing ``wallclock_select.json`` is reported as information only."""
+    out: Dict[str, Any] = {}
+    for arm, reason in skipped_arms(cfg).items():
+        node: Dict[str, Any] = {"status": "skipped by user decision", "reason": reason}
+        if arm == "wallclock":
+            f = unit_file(cfg, ("wallclock_select", None, None))
+            if f.is_file():
+                from .pusht_protocol import read_json
+
+                node["wallclock_select_info_only"] = read_json(f)
+        out[arm] = node
+    return out
+
+
 def all_units(cfg, stages: List[str]) -> List[Unit]:
-    plan_arms = list(cfg["datasets"]["pusht"]["plan"]["arms"])
+    skip = skipped_arms(cfg)
+    plan_arms = [a for a in cfg["datasets"]["pusht"]["plan"]["arms"] if a not in skip]
     units: List[Unit] = []
     for seed in cfg["seeds"]:
         for stage in ("train", "evaluate", "rollout_long"):
@@ -353,7 +374,8 @@ def collect(cfg, smoke: bool, errors: Dict[str, Any], waiting: Dict[str, List[st
                              "pairs_sha256": sorted({str(v["pairs_sha256"]) for v in entries.values()}),
                              "sources": {k: v["source"] for k, v in entries.items()}}
         report_only[name] = node or {"status": "missing"}
-    return {"units": units, "summary": summary, "verdict": verdict, "report_only": report_only}
+    return {"units": units, "summary": summary, "verdict": verdict, "report_only": report_only,
+            "skipped_arms": skipped_report(cfg)}
 
 
 def main(argv=None) -> int:

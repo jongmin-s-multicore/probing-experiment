@@ -1,6 +1,8 @@
 name: "037_s2_pusht_proprio"
 plan_id: "Exp 031b"        # ID in the user's plan of 2026-12-05
 hypothesis: "H037 (notes/hypotheses.md '## 후보 X: DINO-WM 공정 비교와 LeHami 1차 / 2차 업그레이드'; proposed by the main session 2026-12-05, NOT confirmed by the user)"
+skip_arms:                 # user decision 2026-12-06: the 'wallclock' arm is not run (not used by any criterion or gate); its config block below is kept for reference
+  wallclock: "skipped by user decision 2026-12-06"
 seeds: [0, 1, 2]         # LeHami training seeds; paired by number with the reference experiments. The planning seed is 99
 approved: true           # APPROVAL: user 2026-12-06 ~01:25 KST, main run on the 4x A100 pod (US-MD-1); DINO-WM at the equal 20k-step budget
 gpu: null                # one GPU per experiment: run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported

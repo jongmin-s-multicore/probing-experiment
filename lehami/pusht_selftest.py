@@ -531,12 +531,25 @@ def _upgrade_flow(chk: Checker, src: Dict[str, Any], here: Path, tmp: Path) -> N
             e = out / f"s{s}" / f"efficiency_{arm}.json"
             ran_all &= e.is_file()
     chk.check(f"{name} flow 2: every plan and efficiency file exists", ran_all)
-    wall = json.loads((out / "wallclock_select.json").read_text())
-    chk.check(f"{name} flow 2: wallclock picks the largest S (reference 1e9 ms) = 32, topk 3 (10 %)",
-              wall["num_samples"] == 32 and wall["topk"] == 3 and not wall["exceeds_reference"], json.dumps(wall)[:200])
-    wp_ = json.loads((out / "s0" / "plan_wallclock.json").read_text())
-    chk.check(f"{name} flow 2: plan_wallclock used S = 32 on the tuned H and k",
-              wp_["setting"]["S"] == 32 and wp_["setting"]["H"] == 10 and wp_["setting"]["k"] == 2, str(wp_["setting"]))
+    if "wallclock" in pusht_runner.skipped_arms(cfg):  # user decision 2026-12-06: no wallclock unit is scheduled or run
+        chk.check(f"{name} flow 2: wallclock skipped by config: no wallclock_select / plan_wallclock file, no wallclock unit listed",
+                  not (out / "wallclock_select.json").exists() and not (out / "s0" / "plan_wallclock.json").exists()
+                  and not any(u[0] == "wallclock_select" or u[2] == "wallclock" for u in pusht_runner.all_units(cfg, list(pusht_runner.STAGES))))
+        info_file = out / "wallclock_select.json"
+        info_file.write_text(json.dumps({"num_samples": 4800}))  # an earlier wallclock_select result: reported as information only
+        pusht_runner.main(["--config", str(cfg_path), "--no_upload"])
+        skipped = json.loads((tmp / "out" / "results.json").read_text()).get("skipped_arms", {}).get("wallclock", {})
+        chk.check(f"{name} flow 2: results.json skipped_arms.wallclock = skipped by user decision, old wallclock_select shown as info, not run",
+                  skipped.get("status") == "skipped by user decision" and skipped.get("wallclock_select_info_only") == {"num_samples": 4800}
+                  and "wallclock_select" not in json.loads((tmp / "out" / "results.json").read_text())["units"], str(skipped))
+        info_file.unlink()
+    else:
+        wall = json.loads((out / "wallclock_select.json").read_text())
+        chk.check(f"{name} flow 2: wallclock picks the largest S (reference 1e9 ms) = 32, topk 3 (10 %)",
+                  wall["num_samples"] == 32 and wall["topk"] == 3 and not wall["exceeds_reference"], json.dumps(wall)[:200])
+        wp_ = json.loads((out / "s0" / "plan_wallclock.json").read_text())
+        chk.check(f"{name} flow 2: plan_wallclock used S = 32 on the tuned H and k",
+                  wp_["setting"]["S"] == 32 and wp_["setting"]["H"] == 10 and wp_["setting"]["k"] == 2, str(wp_["setting"]))
     results = json.loads((tmp / "out" / "results.json").read_text())
     verdict = results["verdict"]
     chk.check(f"{name} flow 2: every criterion evaluable on the fixture references",
@@ -570,7 +583,8 @@ def _upgrade_flow(chk: Checker, src: Dict[str, Any], here: Path, tmp: Path) -> N
 
 
 def plan_arms(src: Dict[str, Any]) -> List[str]:
-    return list(src["datasets"]["pusht"]["plan"]["arms"])
+    skip = src.get("skip_arms") or {}
+    return [a for a in src["datasets"]["pusht"]["plan"]["arms"] if a not in skip]
 
 
 # ------------------------------------------------------------------------------------------------ 031 flow

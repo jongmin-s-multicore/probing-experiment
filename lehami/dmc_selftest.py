@@ -117,6 +117,8 @@ def t_runner_logic():
     units = R.all_units(cfg, list(R.STAGES))
     keys = [R.unit_key(u) for u in units]
     assert "plan/s0/ratio" in keys and "plan/s1/search/m3" in keys and "plan/random" in keys and "plan/s0/wallclock" in keys
+    skip_keys = [R.unit_key(u) for u in R.all_units(dict(cfg, skip_arms={"wallclock": "x"}), list(R.STAGES))]
+    assert not any("wallclock" in k for k in skip_keys) and set(keys) - set(skip_keys) == {"plan/s0/wallclock", "plan/s1/wallclock"}
     assert "plan/s0/eval/selected" in keys  # pooled selection: one extra arm at the selected multiple
     assert len(keys) == len(set(keys))
     smoke_cfg = dict(cfg, name="x_smoke")

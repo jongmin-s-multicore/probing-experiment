@@ -209,13 +209,19 @@ def all_units(cfg: Dict[str, Any], stages: List[str]) -> List[Unit]:
         for seed in cfg["seeds"]:
             if lehami:
                 units += [("plan", seed, sub) for sub, _ in eval_labels(cfg, seed)]
-                units.append(("plan", seed, "wallclock"))
+                if "wallclock" not in skipped_arms(cfg):
+                    units.append(("plan", seed, "wallclock"))
             else:
                 units.append(("plan", seed, "eval/dinowm"))
         units.append(("plan", None, "random"))
     if "efficiency" in stages:
         units += [("efficiency", seed, "default") for seed in cfg["seeds"]]
     return units
+
+
+def skipped_arms(cfg: Dict[str, Any]) -> Dict[str, str]:
+    """Plan arms switched off by ``skip_arms: {arm: reason}`` in the config (user decision 2026-12-06: ``wallclock``)."""
+    return dict(cfg.get("skip_arms") or {})
 
 
 def unit_key(unit: Unit) -> str:
@@ -868,7 +874,8 @@ def collect(cfg: Dict[str, Any], smoke: bool, errors: Dict[str, Any], waiting: D
     summary["data"] = info
     extra_waiting: List[str] = []
     verdict = judge(cfg, summary, info, smoke, extra_waiting) if (cfg.get("criteria") and summary.get("plan")) else {}
-    return {"units": units, "summary": summary, "data": info, "verdict": verdict, "verdict_waiting_for": sorted(set(extra_waiting))}
+    return {"units": units, "summary": summary, "data": info, "verdict": verdict, "verdict_waiting_for": sorted(set(extra_waiting)),
+            "skipped_arms": {a: {"status": "skipped by user decision", "reason": r} for a, r in skipped_arms(cfg).items()}}
 
 
 def wait_reasons(cfg: Dict[str, Any], unit: Unit) -> List[str]:
@@ -907,7 +914,7 @@ def check(cfg: Dict[str, Any], args) -> int:
         if not pr["ok"]:
             problems.append(f"rendering with MUJOCO_GL={backend} does not work here (egl: libEGL + a Mesa / NVIDIA ICD; osmesa: libosmesa6)")
     stages = args.stages or cfg["stages"]
-    if "wallclock" in ((cfg.get("plan") or {}).get("arms") or {}):
+    if "wallclock" in ((cfg.get("plan") or {}).get("arms") or {}) and "wallclock" not in skipped_arms(cfg):
         ref = reference_efficiency_file(cfg)
         if ref is not None:
             log(f"wallclock time reference: {ref}")
