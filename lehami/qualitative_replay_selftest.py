@@ -176,7 +176,8 @@ def replan_checks() -> None:
         got = {}
         for name in ("024_lehami_pusht_rope", "028_b1_dinowm_pusht", "031_s1_pusht_cem_tune", "032_s1_pusht_upgrade1", "033_s1_cartpole_upgrade1",
                      "034_s1_ballcup_upgrade1", "035_s2_pusht_upgrade2", "036_s2_pusht_damping", "037_s2_pusht_proprio",
-                     "038_s2_cartpole_upgrade2", "039_s2_ballcup_upgrade2", "044_token_sweep_cartpole"):
+                     "038_s2_cartpole_upgrade2", "039_s2_ballcup_upgrade2", "044_token_sweep_cartpole",
+                     "029_b2_dinowm_cartpole", "030_b3_dinowm_ballcup"):
             try:
                 ec = qr.REPO_ROOT / "experiments" / name
                 c, _ = load_config(ec / "config.yaml", False)
@@ -188,7 +189,25 @@ def replan_checks() -> None:
             except Exception as err:
                 got[name] = ("ERR", repr(err)[:120])
         bad = {k: v for k, v in got.items() if v[0] == "ERR" or v[1] is None}
-        check("real configs: precision read and target built for 12 experiments", not bad, str(bad))
+        check("real configs: precision read and target built for 14 experiments (incl. 029 / 030 DINO-WM)", not bad, str(bad))
+        check("029 / 030 resolve to plan_eval_dinowm.json (no refusal any more)",
+              got["029_b2_dinowm_cartpole"][1] == ["s0/plan_eval_dinowm.json"] and got["030_b3_dinowm_ballcup"][1] == ["s0/plan_eval_dinowm.json"], str((got["029_b2_dinowm_cartpole"], got["030_b3_dinowm_ballcup"])))
+        ck = tmp / "m.pth"
+        ck.write_bytes(b"abc")
+        ci = rp.ckpt_info(ck)
+        check("ckpt_info: path + sha256 of the file (missing file -> sha None)", ci["sha256"] == hashlib.sha256(b"abc").hexdigest() and rp.ckpt_info(tmp / "none")["sha256"] is None)
+        check("extra provenance only in the re-plan does not count as a mismatch",
+              rp.compare_configs({"alpha": 0.0}, {"alpha": 0.0, "checkpoint": "x"})["_all_equal"])
+        # --max-episodes 1: 1 success + 1 fail; only fails -> 1; Push-T estimate scaled by the batch
+        check("max-episodes 1: one success + one fail", qr.select_episodes([0, 1, 0, 1], 1) == [(1, "success"), (0, "fail")])
+        check("max-episodes 1: only failures -> one episode, only successes -> one", qr.select_episodes([0, 0, 0], 1) == [(0, "fail")]
+              and qr.select_episodes([1, 1], 1) == [(0, "success")])
+        info_p = {"ids": list(range(50)), "seconds": [None] * 50}
+        est = rp.estimate_minutes(info_p, {"stage_seconds": 6000.0}, [(0, "success"), (1, "fail")], "pusht")
+        check("Push-T estimate: 6000 s x 2/50 + 1 min = 5.0 min, upper bound 101.0", est["estimated_gpu_minutes"] == 5.0 and est["upper_bound_minutes"] == 101.0, str(est))
+        info_d = {"ids": [1000, 1001], "seconds": [2400.0, 1800.0]}
+        est = rp.estimate_minutes(info_d, {}, [(0, "fail")], "dmc")
+        check("DMC DINO-WM estimate from plan_seconds_total: 40 min + 1 = 41.0", est["estimated_gpu_minutes"] == 41.0, str(est))
         print("   resolved:", {k: v for k, v in got.items()})
 
         # --- replan end to end with mock targets

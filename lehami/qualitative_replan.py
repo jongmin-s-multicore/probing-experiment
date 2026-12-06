@@ -18,7 +18,7 @@ Which unit (default arm only):
     Push-T 032 / 035 / 036 / 037  pusht/s<seed>/plan_default.json    (pusht_runner arm default)
     Push-T 031                  evaluate_selected/s<seed>.json       (the selected setting)
     028 DINO-WM                 pusht/plan_vision_only_default.json  (NOT proprio_released, it has visuals already)
-    029 / 030                   refused (skipped by user decision, cost)
+    029 / 030 DINO-WM DMC       plan eval/dinowm of the seed (plan_eval_dinowm.json), dmc_runner mode 'dinowm' (user 2026-12-07)
 Same planner settings and planning_precision as the original. DMC: per-episode seeding (generator_for(plan_seed, init_seed),
 batch size 1) so the plans reproduce the original up to GPU non-determinism; the recorded and the replanned return are both
 stored with a 'differs' flag. Push-T: a batch of just the picked pairs from the same pairs file, so the batch composition
@@ -96,6 +96,13 @@ def stamp(res: Dict[str, Any], precision: Optional[Dict[str, Any]], unit: List[A
     return res
 
 
+def ckpt_info(path) -> Dict[str, Any]:
+    from .benchmarks import file_sha256
+
+    p = Path(path)
+    return {"path": str(p), "sha256": file_sha256(p) if p.is_file() else None}
+
+
 # fields that must be equal between the original unit json and the re-plan (config resolved the same way); dotted = nested
 COMPARE_KEYS = ["planning_precision", "allow_tf32", "allow_tf32_cudnn", "protocol", "planner_applied", "setting", "setting_id",
                 "alpha", "checkpoint", "checkpoint_sha256", "model_weights", "weights_used", "model_config", "cem", "lambda_k", "r",
@@ -124,7 +131,8 @@ def compare_configs(orig: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]
             out[k] = "equal" if x == y else {"status": "differs", "original": x, "replan": y}
         else:
             out[k] = "only_in_original" if a else "only_in_replan"
-    out["_all_equal"] = all(v == "equal" for k, v in out.items() if k != "_all_equal")
+    # a key only the re-plan has (extra provenance) is information, not a mismatch
+    out["_all_equal"] = all(v in ("equal", "only_in_replan") for k, v in out.items() if k != "_all_equal")
     return out
 
 
@@ -159,7 +167,13 @@ def _dmc_target(cfg: Dict[str, Any], seed: int, label: str, sub: str) -> Target:
             res = dr.unit_plan(cfg, False, seed, sub)
         finally:
             dr.episode_ids = keep
-        res["qualitative_replan"] = {"note": DMC_NOTE, "init_seeds": list(ids)}
+        if dr.mode(cfg) == "dinowm":  # the runner's own resolution (dmc_runner.load_dinowm / dinowm_eval.load_wm)
+            tj = json.loads(dr.unit_file(cfg, ("train", seed, "-")).read_text())
+            epoch = str(cfg["dinowm"]["train"].get("checkpoint", "latest"))
+            ckpt = Path(tj["ckpt_base_path"]) / "outputs" / tj["model_name"] / "checkpoints" / f"model_{epoch}.pth"
+        else:  # dmc_runner.load_lehami
+            ckpt = dr.seed_dir(cfg, seed) / "train" / "best.pt"
+        res["qualitative_replan"] = {"note": DMC_NOTE, "init_seeds": list(ids), "checkpoint": ckpt_info(ckpt)}
         return stamp(res, precision, ["plan", seed, sub])
 
     return Target(label, orig, "dmc", run)
@@ -186,9 +200,13 @@ def _targets_pusht_arms(cfg: Dict[str, Any], seed: int) -> List[Target]:
         seed_everything(seed)
         bench = make_benchmark(spec, seed, cfg["thread0_dir"])
         backend = pr._backend(bench)
-        model = bench.load_model(p["dir"] / f"s{seed}" / "train" / "best.pt", _device(cfg))
+        ckpt = p["dir"] / f"s{seed}" / "train" / "best.pt"
+        model = bench.load_model(ckpt, _device(cfg))
         res = backend.plan_arm(model, planner, pairs, work, _device(cfg), alpha, int(ov["seed"]), len(ids))
         res.update(arm="default", setting=setting, planner_applied=planner_setting(planner))
+        # the provenance block of pusht_runner.run_unit
+        res.update(model_seed=seed, checkpoint=str(ckpt), checkpoint_sha256=ckpt_info(ckpt)["sha256"],
+                   weights_used=getattr(model, "weights_used", None), model_config=model.config)
         return stamp(res, precision, ["plan", seed, "default"])
 
     return [Target("default", orig, "pusht", run, p["pairs"])]
@@ -212,8 +230,11 @@ def _targets_pusht_024(cfg: Dict[str, Any], seed: int) -> List[Target]:
         spec["plan"]["overrides"]["n_evals"] = len(ids)
         set_seed(seed)
         bench = make_benchmark(spec, seed, cfg["thread0_dir"])
-        model = bench.load_model(out / f"s{seed}" / "train" / "best.pt", _device(cfg))
-        return stamp(bench.plan(model, work, _device(cfg), pairs), precision, ["pusht", seed, "plan"])
+        ckpt = out / f"s{seed}" / "train" / "best.pt"
+        model = bench.load_model(ckpt, _device(cfg))
+        res = bench.plan(model, work, _device(cfg), pairs)
+        res["qualitative_replan"] = {"checkpoint": ckpt_info(ckpt), "weights_used": getattr(model, "weights_used", None)}
+        return stamp(res, precision, ["pusht", seed, "plan"])
 
     return [Target("plan", orig, "pusht", run, pairs0)]
 
@@ -244,9 +265,11 @@ def _targets_tune(cfg: Dict[str, Any], seed: int) -> List[Target]:
             from .pusht_eval import Thread0Arms
 
             backend = Thread0Arms(bench)
-        model = bench.load_model(p["ckpt"](seed), _device(cfg))
+        ckpt = p["ckpt"](seed)
+        model = bench.load_model(ckpt, _device(cfg))
         res = backend.plan_arm(model, planner, pairs, work, _device(cfg), alpha, int(ov["seed"]), len(ids))
         res.update(setting_id=setting.get("setting_id"), setting=setting, planner_applied=planner_setting(planner))
+        res.update(model_seed=seed, checkpoint=str(ckpt), checkpoint_sha256=ckpt_info(ckpt)["sha256"])  # as pusht_tune.run_unit
         return stamp(res, precision, ["evaluate_selected", None, seed])
 
     return [Target("selected", orig, "pusht", run, p["eval_pairs"])]
@@ -277,6 +300,8 @@ def _targets_dinowm(cfg: Dict[str, Any], seed: int) -> List[Target]:
         res = de.run_plan(bench, wm, "default", src["alpha"], plan_spec, pairs, work, REPO_ROOT, int(model_cfg.num_hist))
         res["checkpoint"] = dict(src)
         res["model"] = "vision_only"
+        ck = Path(src["ckpt_base_path"]) / "outputs" / src["model_name"] / "checkpoints" / f"model_{src['model_epoch']}.pth"
+        res["qualitative_replan"] = {"checkpoint": ckpt_info(ck)}
         return stamp(res, precision, ["plan", "vision_only", "default"])
 
     return [Target("vision_only/default", orig, "pusht", run, p["pairs"])]
@@ -301,8 +326,8 @@ def build_targets(cfg: Dict[str, Any], experiment: Path, seed: int) -> List[Targ
             return _targets_pusht_arms(cfg, seed)
         return _targets_pusht_024(cfg, seed)
     if (cfg.get("data") or {}).get("manifest"):
-        if dr.mode(cfg) == "dinowm":
-            raise SystemExit("DMC DINO-WM (029 / 030): not re-planned by user decision (cost)")
+        if dr.mode(cfg) == "dinowm":  # 029 / 030: the runner's plan unit is ("plan", seed, "eval/dinowm") (dmc_runner.all_units)
+            return [_dmc_target(cfg, seed, "dinowm", "eval/dinowm")]
         if cfg.get("settings"):  # 044
             mod = _load_run_py(experiment)
             out = []
@@ -329,9 +354,12 @@ def estimate_minutes(info: Dict[str, Any], data: Dict[str, Any], picks, kind: st
         basis = "sum of plan_seconds_total of the picked episodes in the original unit json + 1 min start-up (estimate)"
     else:
         s = data.get("stage_seconds")
-        m = (float(s) / 60.0 + LOAD_MINUTES) if s else None
-        basis = ("upper bound: stage_seconds of the original 50-pair unit + 1 min start-up; a batch of <= 6 pairs is "
-                 "expected to be faster (estimate)")
+        n_total = max(len(info["ids"]), 1)
+        m = (float(s) / 60.0 * len(picks) / n_total + LOAD_MINUTES) if s else None
+        upper = (float(s) / 60.0 + LOAD_MINUTES) if s else None
+        basis = (f"stage_seconds of the original {n_total}-pair unit x {len(picks)}/{n_total} (the batch is cut to {len(picks)} pairs; "
+                 "CEM cost is assumed proportional to the batch) + 1 min start-up (estimate); upper_bound_minutes = the whole unit's time")
+        return {"estimated_gpu_minutes": None if m is None else round(m, 1), "upper_bound_minutes": None if upper is None else round(upper, 1), "basis": basis}
     return {"estimated_gpu_minutes": None if m is None else round(m, 1), "basis": basis}
 
 
