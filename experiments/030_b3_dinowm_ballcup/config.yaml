@@ -8,6 +8,7 @@ spec: notes/specs/exp028_041_program_spec.md   # the shared protocol; this file 
 output_dir: experiments/030_b3_dinowm_ballcup/outputs   # relative to the repository root; not tracked by git
 thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner); not modified
 device: auto
+planning_precision: tf32   # 2026-12-06 (user approval): TF32 matmuls in planning-type units only (plan/efficiency/search/...); missing key = fp32. Train/evaluate/rollout_long unchanged. notes/specs/planning_precision_tf32.md
 
 drive:
   remote: gdrive_rw:exp028_041_work   # the output directory is copied to <remote>/<name> at the end; null disables the upload

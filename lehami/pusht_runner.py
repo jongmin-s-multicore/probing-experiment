@@ -209,7 +209,10 @@ def run_unit(cfg, smoke: bool, unit: List[str]) -> int:
     from .pusht_protocol import (planner_setting, resolve_arm, write_json_atomic)
     from .train import resolve_device, set_seed as seed_everything
 
+    from . import planning_precision
+
     stage = unit[0]
+    precision = planning_precision.apply(cfg, stage in ("plan", "efficiency", "wallclock_select"))  # before any model is built
     seed = None if unit[1] == "-" else int(unit[1])
     arm = None if unit[2] == "-" else unit[2]
     p = paths(cfg)
@@ -268,6 +271,8 @@ def run_unit(cfg, smoke: bool, unit: List[str]) -> int:
     else:
         raise ValueError(f"unit {unit} is not run by this runner")
     result.update(provenance)
+    if precision:
+        result.update(precision)
     result.update(stage_seconds=time.time() - start, smoke=smoke, unit=[stage, seed, arm],
                   finished_at=datetime.datetime.now().isoformat(timespec="seconds"))
     result["non_finite_keys"] = find_non_finite(result)

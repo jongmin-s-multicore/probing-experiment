@@ -286,7 +286,10 @@ def run_unit(cfg, smoke: bool, unit: List[str], reuse: bool) -> int:
     from .evaluate import find_non_finite, null_non_finite
     from .train import resolve_device
 
+    from . import planning_precision
+
     stage = unit[0]
+    precision = planning_precision.apply(cfg, stage in ("plan", "efficiency"))  # before any model is built or loaded
     model = None if unit[1] == "-" else unit[1]
     arm = None if unit[2] == "-" else unit[2]
     p = paths(cfg)
@@ -358,6 +361,8 @@ def run_unit(cfg, smoke: bool, unit: List[str], reuse: bool) -> int:
 
     result.update(stage_seconds=time.time() - start, smoke=smoke, unit=[stage, model, arm],
                   gpu=_gpu(), finished_at=datetime.datetime.now().isoformat(timespec="seconds"))
+    if precision:
+        result.update(precision)
     result["non_finite_keys"] = find_non_finite(result)
     out_file.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_file.with_suffix(".tmp")

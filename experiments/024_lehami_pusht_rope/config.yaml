@@ -5,6 +5,7 @@ approved: true           # APPROVAL: user approval 2026-12-04 for RunPod, answer
 output_dir: experiments/024_lehami_pusht_rope/outputs   # relative to the repository root; not tracked by git
 thread0_dir: thread0     # the DINO-WM repository (data loaders, DINOv2 encoder, simulators, planner)
 device: auto
+planning_precision: tf32   # 2026-12-06 (user approval): TF32 matmuls in planning-type units only (plan/efficiency/search/...); missing key = fp32. Train/evaluate/rollout_long unchanged. notes/specs/planning_precision_tf32.md
 stages: [train, evaluate, plan, untrained, baseline]
 
 drive:

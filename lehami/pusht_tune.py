@@ -267,7 +267,10 @@ def run_unit(cfg, config_path: Path, smoke: bool, unit: List[str]) -> int:
     from .pusht_protocol import (planner_setting, read_json, read_selected, setting_planner, write_json_atomic)
     from .train import resolve_device, set_seed
 
+    from . import planning_precision
+
     stage = unit[0]
+    precision = planning_precision.apply(cfg, stage in ("search", "evaluate_selected", "efficiency"))  # before any model is loaded
     cid = None if unit[1] == "-" else unit[1]
     seed = None if unit[2] == "-" else int(unit[2])
     ids = grid_ids(cfg, config_path, smoke)
@@ -325,6 +328,8 @@ def run_unit(cfg, config_path: Path, smoke: bool, unit: List[str]) -> int:
     result.update(model_seed=model_seed, checkpoint=str(ckpt), checkpoint_sha256=file_sha256(ckpt),
                   stage_seconds=time.time() - start, smoke=smoke, unit=[stage, cid, seed],
                   finished_at=datetime.datetime.now().isoformat(timespec="seconds"))
+    if precision:
+        result.update(precision)
     result["non_finite_keys"] = find_non_finite(result)
     write_json_atomic(out_file, result)
     return 0

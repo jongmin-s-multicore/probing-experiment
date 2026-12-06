@@ -628,7 +628,10 @@ def run_unit(cfg, smoke: bool, unit: List[str]) -> int:
     from .benchmarks import jsonable
     from .evaluate import find_non_finite, null_non_finite
 
+    from . import planning_precision
+
     stage = unit[0]
+    precision = planning_precision.apply(cfg, stage in ("plan", "efficiency"))  # before any model is built or loaded
     seed = None if unit[1] == "-" else int(unit[1])
     sub = unit[2]
     start = time.time()
@@ -648,6 +651,8 @@ def run_unit(cfg, smoke: bool, unit: List[str]) -> int:
                   finished_at=datetime.datetime.now().isoformat(timespec="seconds"))
     if "data" not in result:
         result["data"] = data_info(cfg)
+    if precision:
+        result.update(precision)
     result["non_finite_keys"] = find_non_finite(result)
     out = unit_file(cfg, (stage, seed, sub))
     out.parent.mkdir(parents=True, exist_ok=True)

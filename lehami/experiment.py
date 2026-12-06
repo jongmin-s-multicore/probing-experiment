@@ -246,6 +246,9 @@ def write_json(path: Path, data: Dict[str, Any]) -> None:
 def run_unit(cfg: Dict[str, Any], overrides: Dict[str, Any], unit: List[str]) -> int:
     """Runs one stage in this process and writes its result file. Errors propagate to the exit code."""
     name, seed_text, stage = unit
+    from . import planning_precision
+
+    precision = planning_precision.apply(cfg, stage in ("plan", "untrained", "baseline"))  # before any model is built
     seed = None if seed_text == "-" else int(seed_text)
     model_seed = cfg["seeds"][0] if seed is None else seed
     bench = make_benchmark(cfg["datasets"][name], model_seed, cfg["thread0_dir"])
@@ -258,6 +261,8 @@ def run_unit(cfg: Dict[str, Any], overrides: Dict[str, Any], unit: List[str]) ->
         device=str(device),
         gpu=torch.cuda.get_device_name(device) if device.type == "cuda" else None,
     )
+    if precision:
+        result.update(precision)
     result["non_finite_keys"] = find_non_finite(result)
     write_json(unit_dir(dataset_dir, seed) / f"{stage}.json", result)
     return 0
@@ -344,6 +349,7 @@ def provenance(cfg: Dict[str, Any], config_path: Path, smoke: bool) -> Dict[str,
     }
     if cfg.get("section"):
         out["section"] = cfg["section"]
+    out["planning_precision"] = cfg.get("planning_precision", "fp32")  # planning-type units only; missing key = fp32
     return out
 
 
