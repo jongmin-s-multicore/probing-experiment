@@ -1,0 +1,118 @@
+name: "044_token_sweep_cartpole"
+plan_id: "Candidate Z"
+hypothesis: "H044 (notes/hypotheses.md '## 후보 Z'; user confirmed hypothesis and threshold 2026-12-06 ~18:40 KST)"
+seeds: [0, 1, 2]         # LeHami training seeds, the same numbers as 033 (the reference (8, 8) result of seed s is paired with seed s). The planning seed is 99
+approved: true           # user confirmed hypothesis Z and threshold 2026-12-06 ~18:40 KST; GPU run on the 4x A100 pod (US-MD-1) after the 028-039 work (user option A); main run only after --smoke passes
+gpu: null                # run.py --gpu N sets CUDA_VISIBLE_DEVICES before torch is imported (per process; several trainings may share one GPU)
+output_dir: experiments/044_token_sweep_cartpole/outputs   # outputs/<setting>/s<seed>/ ; relative to the repository root; not tracked by git
+thread0_dir: thread0
+device: auto
+planning_precision: tf32   # as 033: TF32 matmuls in planning-type units only (plan); train / evaluate unchanged
+
+drive:
+  remote: gdrive_rw:exp028_041_work   # as 033; the final run copies the output directory to <remote>/<name>; null disables the upload
+  flags: []
+
+# The only thing that differs between settings is (num_v_tokens, num_k_tokens). Everything else is 033's config.
+settings:
+  v16k8:  {num_v_tokens: 16, num_k_tokens: 8}
+  v8k16:  {num_v_tokens: 8,  num_k_tokens: 16}
+  v16k16: {num_v_tokens: 16, num_k_tokens: 16}
+
+# Units per (setting, seed): train -> evaluate -> plan/ratio -> plan/eval/m0.
+# Kept from 033's runner path: train, evaluate (teacher-forced open-loop error, cheap), plan/ratio (variance ratio r; the runner's plan unit
+# reads it even for lambda_K = 0, so it is kept; it does not enter the cost at m0).
+# Left out: rollout_long, the lambda search (m0.3 / m1 / m3), plan/eval/m1, selected, the wallclock arm, efficiency, the random control.
+stages: [train, evaluate, plan]
+
+depends_on:
+  dataset: experiments/040_d1_dmc_cartpole_data/outputs/dataset/manifest.json
+  reference_033: experiments/033_s1_cartpole_upgrade1/outputs   # s<seed>/plan_eval_m0.json of the (8, 8) reference; NOT retrained
+
+reference:
+  setting: v8k8
+  tokens: {num_v_tokens: 8, num_k_tokens: 8}
+  experiment: 033_s1_cartpole_upgrade1
+  dir: experiments/033_s1_cartpole_upgrade1/outputs
+  file: plan_eval_m0.json   # per seed: <dir>/s<seed>/<file>
+
+criteria:
+  H044: {rule: any_setting_mean_gain, metric: return, margin: 20, arms: [default]}
+  # setting c is 'improved' if seed mean(return_c) - seed mean(return_(8,8) of 033) >= 20 (same init states). H044 criterion_met if at
+  # least one setting is improved, criterion_not_met if none is (all settings evaluable), not_evaluable otherwise or for a smoke run.
+
+model:                     # 033's values; only the two token counts come from `settings`
+  dim: 128
+  num_heads: 4
+  history: 2
+  num_substeps: 1
+  static_init_prob: 0.5
+  action_injection: adaln_zero   # U1
+  num_v_tokens: 8          # overwritten per setting
+  num_k_tokens: 8          # overwritten per setting
+  v_self_attention_layers: 0
+  damping: false
+
+data:
+  from: experiments/040_d1_dmc_cartpole_data/outputs/dataset
+  manifest: experiments/040_d1_dmc_cartpole_data/outputs/dataset/manifest.json
+  goal_image: experiments/040_d1_dmc_cartpole_data/outputs/dataset/goal.png
+  frameskip: 1
+  image_size: 224
+  encoder: dinov2_vits14
+  split: manifest
+
+train:                     # 033's values: 10 epochs x 2000 batches = 20k optimizer steps
+  epochs: 10
+  batch_size: 32
+  rollout_horizon: 4
+  lr: 3.0e-4
+  weight_decay: 0.01
+  amp: true
+  num_workers: 12
+  max_train_batches: 2000
+  max_val_batches: 100
+  ema: {decay: 0.999, use_for_eval: true}
+
+evaluate:
+  horizons: [1, 2, 4, 8]
+  batch_size: 32
+  num_workers: 12
+  max_batches: 50
+
+plan:                      # 033's values
+  runner: dmc_mpc
+  seed: 99
+  eval_init_seeds: {base: 1000, n: 20}
+  tune_init_seeds: {base: 2000, n: 10}   # unused here (no search); kept so the config sections equal 033's
+  episode_record_steps: 250
+  obs_history: 2
+  cost: {mode: last}
+  arms:
+    default:
+      cem: {horizon: 10, n_taken_actions: 5, num_samples: 300, topk: 30, opt_steps: 10, warm_start: true}
+  lambda_k:
+    judged: [0]            # only the m0 arm
+    variance_ratio: {split: val, max_batches: 50}
+
+metrics:
+  return: {range: [0, 1000]}
+  reach: {reward_min: 0.8}
+  hold: {reward_min: 0.8, last_env_steps: 200}
+
+report:                    # not part of the verdict rule
+  per_seed: true
+  std_ddof: 1
+  paired_bootstrap: {n_resamples: 10000, seed: 0, level: 0.95}
+
+# Applied on top of everything above by --smoke -> results_smoke.json; the verdict of a smoke run is not_evaluable.
+smoke:
+  seeds: [0, 1]
+  data: {limit: {train_episodes: 8, val_episodes: 2}}
+  train: {epochs: 1, batch_size: 4, max_train_batches: 3, max_val_batches: 2, num_workers: 2}
+  evaluate: {batch_size: 4, max_batches: 2, num_workers: 2}
+  plan:
+    eval_init_seeds: {n: 2}
+    episode_record_steps: 10
+    arms:
+      default: {cem: {num_samples: 16, topk: 4, opt_steps: 2}}
